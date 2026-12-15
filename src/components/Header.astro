@@ -1,0 +1,45 @@
+---
+import { site } from "@/config/site";
+---
+
+<header class="header">
+  <a class="wordmark" href="/" aria-label={`${site.name}, home`}>{site.name}</a>
+  <a class="resume" href={site.resumePath}>Résumé</a>
+</header>
+
+<style>
+  .header {
+    position: absolute;
+    inset: 0 0 auto 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--s-5) var(--page-x);
+    max-width: var(--page-max);
+    margin-inline: auto;
+  }
+  .wordmark {
+    font-size: var(--step-1);
+    font-weight: 600;
+    font-stretch: var(--wdth-h1);
+    letter-spacing: -0.02em;
+    line-height: 1;
+    padding-block: var(--s-2);
+  }
+  .resume {
+    padding: var(--s-2) 0;
+    font-size: var(--step-0);
+    font-weight: var(--w-control);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 5px;
+    text-decoration-color: rgb(255 255 255 / 0.35);
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .resume:hover {
+      text-decoration-color: var(--ink);
+    }
+  }
+</style>

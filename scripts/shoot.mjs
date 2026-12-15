@@ -1,0 +1,73 @@
+#!/usr/bin/env node
+/**
+ * Review-gate screenshots. Run against a preview server:
+ *   npm run build && npm run preview   (in another terminal)
+ *   node scripts/shoot.mjs [baseUrl] [outDir]
+ * Uses the locally installed Chrome (no Playwright browser download).
+ */
+import { chromium } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+
+const base = process.argv[2] ?? "http://127.0.0.1:4321";
+const outDir = process.argv[3] ?? ".screens";
+mkdirSync(outDir, { recursive: true });
+
+const all = [
+  { name: "390", width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 },
+  { name: "768", width: 768, height: 1024, isMobile: true, deviceScaleFactor: 1 },
+  { name: "1440", width: 1440, height: 900, isMobile: false, deviceScaleFactor: 1 },
+];
+// VIEWPORTS=390,1440 (default) or any subset of 390,768,1440
+const wanted = (process.env.VIEWPORTS ?? "390,1440").split(",");
+const viewports = all.filter((v) => wanted.includes(v.name));
+
+const browser = await chromium.launch({ channel: "chrome" });
+for (const vp of viewports) {
+  const ctx = await browser.newContext({
+    viewport: { width: vp.width, height: vp.height },
+    deviceScaleFactor: vp.deviceScaleFactor,
+    isMobile: vp.isMobile,
+    hasTouch: vp.isMobile,
+  });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+  await page.goto(base + "/", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.fonts.ready);
+
+  const shot = (name) => page.screenshot({ path: `${outDir}/${vp.name}-${name}.png` });
+
+  await page.waitForTimeout(3200);
+  await shot("hero-1");
+  for (const i of [1, 2]) {
+    await page.locator("[data-bar]").nth(i).click();
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(3200);
+    await shot(`hero-${i + 1}`);
+  }
+
+  // Bring the console to the top of the viewport (that is what starts the run), then catch it mid-run.
+  await page.evaluate(() => {
+    const el = document.querySelector("#trace-console");
+    if (el) window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 80);
+  });
+  await page.waitForTimeout(1500);
+  await shot("ask-running");
+  await page.waitForTimeout(4500);
+  await shot("ask-done");
+  await page.locator("[data-prompt]").nth(1).click();
+  await page.waitForFunction(() => !document.querySelector("[data-run]:not([hidden]) :is(.is-pending, .is-running)"), null, { timeout: 15000 });
+  await page.waitForTimeout(700); // let the last reveal transition settle
+  // The dock hides while scrolling down; an element capture taller than the viewport would
+  // otherwise freeze it over the bottom of the console.
+  const hideDock = await page.addStyleTag({ content: ".dock { visibility: hidden !important; }" });
+  await page.locator("#trace-console").screenshot({ path: `${outDir}/${vp.name}-ask-hire.png` });
+  await hideDock.evaluate((el) => el.remove());
+
+  await page.screenshot({ path: `${outDir}/${vp.name}-full.png`, fullPage: true });
+  if (errors.length) console.log(vp.name, "page errors:", errors);
+  await ctx.close();
+}
+await browser.close();
+console.log("saved to", outDir);

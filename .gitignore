@@ -1,0 +1,22 @@
+# build output
+dist/
+.astro/
+
+# dependencies
+node_modules/
+
+# logs / env
+npm-debug.log*
+.env
+.env.*
+!.env.example
+
+# test artifacts
+test-results/
+playwright-report/
+.screens/
+
+# raw hero video sources (encoded outputs are committed)
+src/assets/hero/raw/
+
+.DS_Store

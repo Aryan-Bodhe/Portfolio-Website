@@ -1,0 +1,313 @@
+#!/usr/bin/env node
+/**
+ * Generates the hero backdrops from Aryan's own project data (no stock, no decoration):
+ *   routes.svg   — airports + hub-to-hub routes from Expedia-Flight-Pricing-Analysis (01. Dataset/data/airportsData.csv)
+ *   balltree.svg — median-split Ball Tree (port of lib/MedianSplitConstruction.cpp) over Datasets/csv/2D_Moons.csv
+ *   spans.svg     — one agent request drawn as a trace (illustrative structure: model calls, tool calls, approval wait)
+ *   *-portrait.svg — phone compositions (spans, balltree, pipelines), drawn for the text column
+ *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
+ *
+ * Output goes to src/assets/art/*.svg and is committed; rerun with `node scripts/gen-art.mjs` after changes.
+ * Every drawable element carries class "a" and a --i custom property so the hero can replay it in order.
+ */
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+
+const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const out = (name, svg) => writeFileSync(join(root, "src/assets/art", name), svg);
+const W = 1920;
+const H = 1080;
+const f = (n) => Math.round(n * 10) / 10;
+
+const readCsv = (file) => {
+  const [head, ...rows] = readFileSync(join(root, "scripts/data", file), "utf8").trim().split(/\r?\n/);
+  const keys = head.split(",");
+  return rows.map((r) => Object.fromEntries(r.split(",").map((v, i) => [keys[i], v])));
+};
+
+const svgOpen = (label) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${label}">`;
+
+/* ---------------------------------------------------------------- routes */
+{
+  // Albers equal-area conic for the contiguous US.
+  const rad = Math.PI / 180;
+  const [phi1, phi2, phi0, lam0] = [29.5 * rad, 45.5 * rad, 37.5 * rad, -96 * rad];
+  const n = (Math.sin(phi1) + Math.sin(phi2)) / 2;
+  const C = Math.cos(phi1) ** 2 + 2 * n * Math.sin(phi1);
+  const rho0 = Math.sqrt(C - 2 * n * Math.sin(phi0)) / n;
+  const albers = (lat, lon) => {
+    const rho = Math.sqrt(C - 2 * n * Math.sin(lat * rad)) / n;
+    const theta = n * (lon * rad - lam0);
+    return [rho * Math.sin(theta), rho0 - rho * Math.cos(theta)];
+  };
+
+  const airports = readCsv("airports.csv")
+    .map((a) => ({ code: a.AirportCode, lat: +a.Lat, lon: +a.Long }))
+    .filter((a) => a.lat > 24 && a.lat < 50 && a.lon > -125 && a.lon < -66);
+  const HUBS = ["ATL", "BOS", "CLT", "DEN", "DFW", "DTW", "EWR", "IAD", "JFK", "LAX", "LGA", "MIA", "OAK", "ORD", "PHL", "SFO"];
+
+  const pts = airports.map((a) => ({ ...a, p: albers(a.lat, a.lon) }));
+  const xs = pts.map((a) => a.p[0]);
+  const ys = pts.map((a) => a.p[1]);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  // Frame: weighted to the upper right, leaving the lower left dark for the headline.
+  const box = { x: 760, y: 60, w: 1100, h: 630 };
+  const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
+  const proj = ([x, y]) => [box.x + (x - minX) * s + (box.w - (maxX - minX) * s) / 2, box.y + (maxY - y) * s];
+  for (const a of pts) a.xy = proj(a.p);
+
+  const byCode = Object.fromEntries(pts.map((a) => [a.code, a]));
+  const hubs = HUBS.map((c) => byCode[c]).filter(Boolean);
+
+  let i = 0;
+  const arcs = [];
+  for (let a = 0; a < hubs.length; a++) {
+    for (let b = a + 1; b < hubs.length; b++) {
+      const [x1, y1] = hubs[a].xy;
+      const [x2, y2] = hubs[b].xy;
+      const [dx, dy] = [x2 - x1, y2 - y1];
+      const len = Math.hypot(dx, dy);
+      let [nx, ny] = [-dy / len, dx / len];
+      if (ny > 0) [nx, ny] = [-nx, -ny]; // always bow upward
+      const k = 0.2 * len;
+      const [cx, cy] = [(x1 + x2) / 2 + nx * k, (y1 + y2) / 2 + ny * k];
+      arcs.push({ len, d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}` });
+    }
+  }
+  arcs.sort((p, q) => p.len - q.len); // short hops draw first
+
+  const dots = pts
+    .filter((a) => !HUBS.includes(a.code))
+    .sort((p, q) => p.xy[0] - q.xy[0])
+    .map((a) => `<circle class="a dot" style="--i:${i++}" cx="${f(a.xy[0])}" cy="${f(a.xy[1])}" r="1.7"/>`);
+  i = 0;
+  const arcEls = arcs.map((a) => `<path class="a arc" style="--i:${i++}" pathLength="1" d="${a.d}"/>`);
+  i = 0;
+  const hubEls = hubs.map(
+    (h) =>
+      `<g class="a hub" style="--i:${i++}"><circle cx="${f(h.xy[0])}" cy="${f(h.xy[1])}" r="9"/><circle cx="${f(h.xy[0])}" cy="${f(h.xy[1])}" r="3.2"/></g>`,
+  );
+
+  out(
+    "routes.svg",
+    `${svgOpen("Flight routes between 16 hub airports")}<g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g></svg>\n`,
+  );
+  console.log(`routes.svg: ${pts.length} airports, ${hubs.length} hubs, ${arcs.length} routes`);
+}
+
+/* -------------------------------------------------------------- balltree */
+{
+  const data = readCsv("moons-2d.csv").map((r) => ({ x: +r.Feature1, y: +r.Feature2, t: +r.Target }));
+  const LEAF = 3; // the C++ project used 50 for MNIST; 3 shows the structure on 100 points
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const median = (set) => {
+    const m = (vals) => {
+      const v = [...vals].sort((a, b) => a - b);
+      const k = v.length;
+      return k % 2 ? v[(k - 1) / 2] : (v[k / 2 - 1] + v[k / 2]) / 2;
+    };
+    return { x: m(set.map((p) => p.x)), y: m(set.map((p) => p.y)) };
+  };
+  const farthest = (set, from) => set.reduce((best, p) => (dist(p, from) > best[1] ? [p, dist(p, from)] : best), [set[0], -1]);
+
+  const balls = [];
+  const build = (set, depth) => {
+    const c = median(set);
+    balls.push({ c, r: farthest(set, c)[1], depth });
+    if (set.length <= LEAF) return;
+    const p1 = farthest(set, c)[0];
+    const p2 = farthest(set, p1)[0];
+    const L = [];
+    const R = [];
+    for (const p of set) (dist(p, p1) <= dist(p, p2) ? L : R).push(p);
+    if (!L.length || !R.length) return;
+    build(L, depth + 1);
+    build(R, depth + 1);
+  };
+  build(data, 0);
+
+  const xs = data.map((p) => p.x);
+  const ys = data.map((p) => p.y);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const maxDepth = Math.max(...balls.map((b) => b.depth));
+  balls.sort((a, b) => a.depth - b.depth || b.r - a.r);
+  const byX = [...data].sort((a, b) => a.x - b.x);
+
+  // box: where the points go. fits: keep only balls inside this rectangle (the phone frame drops
+  // the huge top-level balls, which would spill over the caption and the headline).
+  const draw = ({ box, ptR, fits }) => {
+    const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
+    const P = (p) => [box.x + (p.x - minX) * s, box.y + (maxY - p.y) * s];
+    let i = 0;
+    const circles = balls
+      .map((b) => ({ b, c: P(b.c), r: Math.max(b.r * s, ptR + 1) }))
+      .filter(({ c, r }) => !fits || (c[0] - r >= fits.x && c[0] + r <= fits.x + fits.w && c[1] - r >= fits.y && c[1] + r <= fits.y + fits.h))
+      .map(
+        ({ b, c, r }) =>
+          `<circle class="a ball" style="--i:${i++};--d:${b.depth}" data-depth="${b.depth}" pathLength="1" cx="${f(c[0])}" cy="${f(c[1])}" r="${f(r)}"/>`,
+      );
+    i = 0;
+    const points = byX.map((p) => {
+      const [cx, cy] = P(p);
+      return `<circle class="a pt pt${p.t}" style="--i:${i++}" cx="${f(cx)}" cy="${f(cy)}" r="${ptR}"/>`;
+    });
+    return { markup: `<g class="balls" style="--max-depth:${maxDepth}">${circles.join("")}</g><g class="pts">${points.join("")}</g>`, n: circles.length };
+  };
+
+  const wide = draw({ box: { x: 1110, y: 96, w: 760, h: 450 }, ptR: 3.4 });
+  out("balltree.svg", `${svgOpen("Ball Tree partition of a two-moons dataset")}${wide.markup}</svg>\n`);
+  // Portrait: the text column's width (see spans-portrait), the moons inset so nested balls fit.
+  const PW = 352;
+  const PH = 196;
+  const phone = draw({ box: { x: 22, y: 22, w: PW - 44, h: PH - 44 }, ptR: 2.4, fits: { x: -6, y: -6, w: PW + 12, h: PH + 12 } });
+  out(
+    "balltree-portrait.svg",
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="Ball Tree partition of a two-moons dataset">${phone.markup}</svg>\n`,
+  );
+  console.log(`balltree.svg: ${data.length} points, ${wide.n} balls, depth ${maxDepth}; portrait keeps ${phone.n} balls`);
+}
+
+/* ----------------------------------------------------------------- spans */
+{
+  // One agent request as a trace, timeline 0–15 s (COMET's p50 was about 15 s).
+  // Drawn like a trace viewer at poster scale: each span is a line from a start dot to an end cap,
+  // children hang from their parent's bar at their own start time, and the wait for human
+  // approval is the one bright element. The 15 s end bleeds off the right edge on purpose.
+  // [label, depth, start s, end s, kind, on the critical path]
+  const spans = [
+    ["request", 0, 0, 15, "root", false],
+    ["plan", 1, 0.15, 2.6, "model", true],
+    ["tool call", 2, 2.75, 3.9, "tool", false],
+    ["tool call", 2, 2.75, 5.3, "tool", true],
+    ["tool call", 2, 2.9, 4.4, "tool", false],
+    ["reason", 1, 5.45, 7.9, "model", true],
+    ["approval", 2, 8.0, 10.6, "wait", true],
+    ["tool call", 2, 10.7, 11.6, "tool", false],
+    ["tool call", 2, 10.7, 12.1, "tool", true],
+    ["answer", 1, 12.25, 14.8, "model", true],
+  ];
+  const T = 15;
+  const parentOf = (r) => {
+    for (let k = r - 1; k >= 0; k--) if (spans[k][1] === spans[r][1] - 1) return k;
+    return -1;
+  };
+  // g: the drawing's geometry. The wide frame is the backdrop; the portrait one is a phone's own
+  // composition, the whole trace inside the page margins (stroke widths are set per frame in CSS).
+  const draw = (g) => {
+    const X = (t) => g.x0 + (t / T) * (g.x1 - g.x0);
+    const grid = [0, 5, 10, 15].map((t) => `<line x1="${f(X(t))}" y1="0" x2="${f(X(t))}" y2="${g.h}"/>`);
+    let i = 0;
+    const rows = spans.map(([label, , a, b, kind, crit], r) => {
+      const y = g.top + r * g.rowH;
+      const [xa, xb] = [f(X(a)), f(X(b))];
+      const p = parentOf(r);
+      const link = p < 0 ? "" : `<path class="link" d="M${xa} ${f(g.top + p * g.rowH + g.cap * 0.4)}V${f(y - g.cap)}"/>`;
+      const dash = kind === "wait" ? "" : ' pathLength="1"';
+      const cap = kind === "wait" ? "" : `<path class="cap" d="M${xb} ${f(y - g.cap)}V${f(y + g.cap)}"/>`;
+      return (
+        `<g class="a span ${kind}${crit ? " crit" : ""}" style="--i:${i++};--start:${a / T};--len:${(b - a) / T}"><title>${label}</title>` +
+        `${link}<path class="bar"${dash} d="M${xa} ${y}H${xb}"/>${cap}<circle class="dot" cx="${xa}" cy="${y}" r="${g.r}"/></g>`
+      );
+    });
+    return `<g class="grid">${grid.join("")}</g><g class="rows">${rows.join("")}</g>`;
+  };
+
+  // Wide: the 15 s end bleeds off the right edge on purpose.
+  out("spans.svg", `${svgOpen("Trace of one agent request")}${draw({ x0: 520, x1: 2010, top: 112, rowH: 50, cap: 10, r: 7, h: H })}</svg>\n`);
+  // Portrait: the trace's own width (352 units, about a phone's text column) with no margins, so
+  // the page places it on the text column; overflow shows the strokes on the edges.
+  const PW = 352;
+  const PH = 220;
+  out(
+    "spans-portrait.svg",
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="Trace of one agent request">` +
+      `${draw({ x0: 0, x1: PW, top: 4, rowH: 23.4, cap: 5, r: 3.5, h: PH })}</svg>\n`,
+  );
+  console.log(`spans.svg, spans-portrait.svg: ${spans.length} spans`);
+}
+
+/* ------------------------------------------------------------- pipelines */
+{
+  // An illustration of COMET's scale: 106 small DAGs (the Airflow pipelines it watches), one of
+  // them failing. The field runs off the top and right edges and fades out with distance from the
+  // failure, so it never sits as a box behind the headline. Shapes are seeded, so builds are stable.
+  let seed = 106;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  // Seven rows, so the field ends well above the slide's caption; it runs off the right instead.
+  const COLS = 16;
+  const ROWS = 7;
+  const cw = 128;
+  const ch = 88;
+  // The failure sits right of the headline and below the header. It is in the grid's second
+  // column, so the field starts well clear of the headline's right edge and runs off the right
+  // of the frame; on phones it sits high enough to stay above the copy.
+  const FAIL = [2, 1]; // row, col
+  const focal = { x: 1500, y: 330 };
+  const origin = { x: focal.x - (FAIL[1] + 0.5) * cw, y: focal.y - (FAIL[0] + 0.5) * ch };
+  // 112 cells; drop the six farthest from the failure so exactly 106 remain.
+  const all = [];
+  for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) all.push([r, c]);
+  const centre = ([r, c]) => [origin.x + (c + 0.5) * cw, origin.y + (r + 0.5) * ch];
+  const dist = (cell) => Math.hypot(centre(cell)[0] - focal.x, centre(cell)[1] - focal.y);
+  const cells = [...all].sort((p, q) => dist(p) - dist(q)).slice(0, 106);
+
+  const gw = cw * 0.62;
+  const gh = ch * 0.46;
+  const R = 700; // fade radius
+  const dagOf = new Map();
+  const dags = cells.map((cell, n) => {
+    const [cx0, cy] = centre(cell);
+    const left = cx0 - gw / 2;
+    const k = 3 + Math.floor(rand() * 3); // columns of tasks
+    const cols = Array.from({ length: k }, (_, j) => (j === 0 || j === k - 1 ? 1 : 1 + Math.floor(rand() * 3)));
+    const pts = cols.map((m, j) =>
+      Array.from({ length: m }, (_, q) => [left + (j * gw) / (k - 1), cy + (m === 1 ? 0 : (q / (m - 1) - 0.5) * gh)]),
+    );
+    const key = ([x, y]) => `${f(x)} ${f(y)}`;
+    const edges = [];
+    for (let j = 1; j < k; j++) {
+      const prev = pts[j - 1];
+      pts[j].forEach((to, q) => {
+        const from = prev[Math.min(prev.length - 1, Math.round((q / Math.max(1, pts[j].length - 1)) * (prev.length - 1)))];
+        edges.push(`M${key(from)}L${key(to)}`);
+      });
+      prev.forEach((from, q) => {
+        // every task feeds at least one downstream task
+        if (!edges.some((e) => e.startsWith(`M${key(from)}L`))) edges.push(`M${key(from)}L${key(pts[j][Math.min(pts[j].length - 1, q)])}`);
+      });
+    }
+    const failed = cell[0] === FAIL[0] && cell[1] === FAIL[1];
+    const failAt = failed ? Math.floor(k / 2) : -1; // the failed task; everything after it is blocked
+    const nodes = pts
+      .flatMap((col, j) => col.map(([x, y]) => [x, y, j]))
+      .map(([x, y, j]) => {
+        const cls = j === failAt ? "node fail" : failed && j > failAt ? "node blocked" : "node";
+        return `<circle class="${cls}" cx="${f(x)}" cy="${f(y)}" r="${j === failAt ? 7 : 4}"/>`;
+      });
+    const fade = Math.max(0, 1 - dist(cell) / R);
+    // The column nearest the headline is quieter, so the field recedes toward the copy.
+    const lean = Math.min(1, 0.45 + (0.55 * (cx0 - origin.x)) / (2 * cw));
+    // and the bottom rows fade out, so the field never sits behind the caption.
+    const sink = Math.min(1, Math.max(0, (760 - cy) / 200));
+    const tone = failed ? 1 : f((0.08 + 0.5 * fade ** 1.4) * lean * sink * (rand() < 0.14 ? 1.6 : 1));
+    const g = `<g class="a dag${failed ? " is-failed" : ""}" style="--i:${n};--o:${tone}"><path class="edges" d="${edges.join("")}"/>${nodes.join("")}</g>`;
+    dagOf.set(`${cell[0]},${cell[1]}`, g);
+    return g;
+  });
+
+  out("pipelines.svg", `${svgOpen("106 pipelines, one failing")}${dags.join("")}</svg>\n`);
+  // Portrait: the four-by-four block of the field that holds the failure, cropped by viewBox.
+  const block = [];
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (dagOf.has(`${r},${c}`)) block.push(dagOf.get(`${r},${c}`));
+  const vb = { x: origin.x + (cw - gw) / 2 - 8, y: origin.y + (ch - gh) / 2 - 10, w: 3 * cw + gw + 16, h: 3 * ch + gh + 20 };
+  out(
+    "pipelines-portrait.svg",
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="16 of the pipelines, one failing">${block.join("")}</svg>\n`,
+  );
+  console.log(`pipelines.svg: ${dags.length} DAGs, failure at ${focal.x},${focal.y} (${f(focal.x / W)} of width)`);
+}

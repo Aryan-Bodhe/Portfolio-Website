@@ -1,0 +1,133 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+
+const activeSlide = (page: Page) => page.locator("[data-slide].is-active");
+
+test.describe("home", () => {
+  test("renders without console errors", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
+    await page.goto("/");
+    await expect(page.locator("h1")).toHaveText(/I build AI agents that ask before they.act\./);
+    await expect(page).toHaveTitle(/Aryan Bodhe/);
+    // Only the chosen question's run is shown.
+    await expect(page.locator("[data-run]:visible")).toHaveCount(1);
+    expect(errors).toEqual([]);
+  });
+
+  test("hero: bars, arrow keys and the pause button", async ({ page }) => {
+    await page.goto("/");
+    await page.locator("[data-bar]").nth(1).click();
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
+    await expect(page.locator("[data-slide]").first()).toHaveAttribute("aria-hidden", "true");
+
+    await page.locator("[data-bar]").nth(1).focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "3 of 3");
+    await page.keyboard.press("ArrowRight");
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+
+    const pause = page.locator("[data-pause]");
+    await expect(pause).toHaveAttribute("aria-pressed", "false");
+    await pause.click();
+    await expect(pause).toHaveAttribute("aria-pressed", "true");
+    await expect(pause).toHaveAccessibleName("Play slideshow");
+  });
+
+  test("hero autoplays, and holds while the pointer is over it", async ({ page, isMobile }) => {
+    await page.goto("/");
+    await page.addStyleTag({ content: ":root{--hero-interval:1200ms}" });
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3", { timeout: 6000 });
+    test.skip(isMobile, "hover hold is a pointer-device behaviour");
+    await page.mouse.move(700, 300);
+    await expect(page.locator("[data-hero]")).toHaveClass(/is-held/);
+    await page.waitForTimeout(1800);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
+  });
+
+  test("trace: each question finishes and shows its actions", async ({ page }) => {
+    await page.goto("/");
+    const console_ = page.locator("#trace-console");
+    await console_.scrollIntoViewIfNeeded();
+
+    await page.locator("[data-prompt='hire']").click();
+    await expect(page.locator("[data-prompt='hire']")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
+    const hire = page.locator("[data-run='hire']");
+    await expect(hire.locator(".step--gate")).toHaveClass(/is-done/, { timeout: 8000 });
+    await expect(hire.getByText("Waiting for your approval.")).toBeVisible();
+    await expect(hire.getByRole("link", { name: /^Approve and (book|email)$/ })).toHaveAttribute(
+      "href",
+      /^(mailto:|https:\/\/cal\.com\/)/,
+    );
+
+    await page.locator("[data-prompt='thinking']").click();
+    const thinking = page.locator("[data-run='thinking']");
+    await expect(thinking.locator(".step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
+    await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
+    await expect(thinking.getByText(/JEE Advanced AIR 2415/)).toBeVisible();
+    await expect(page.locator("[data-run='hire']")).toBeHidden();
+  });
+
+  test("trace: a chosen question is not restarted by the scroll-in autoplay", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.querySelector("#ask")?.scrollIntoView({ block: "start" }));
+    // Count how many times the hire run starts (its plan step entering the pending state).
+    await page.evaluate(() => {
+      const w = window as unknown as { starts: number };
+      w.starts = 0;
+      const plan = document.querySelector("[data-run='hire'] [data-step]")!;
+      let wasPending = false;
+      new MutationObserver(() => {
+        const pending = plan.classList.contains("is-pending");
+        if (pending && !wasPending) w.starts++;
+        wasPending = pending;
+      }).observe(plan, { attributes: true, attributeFilter: ["class"] });
+    });
+    await page.locator("[data-prompt='hire']").click();
+    const hire = page.locator("[data-run='hire']");
+    // Scroll the console fully into view only once the run is under way.
+    await expect(hire.locator("[data-step]").first()).toHaveClass(/is-done/);
+    await page.evaluate(() => document.querySelector("#trace-console")?.scrollIntoView({ block: "start" }));
+    await expect(hire.locator(".step--gate")).toHaveClass(/is-done/, { timeout: 8000 });
+    expect(await page.evaluate(() => (window as unknown as { starts: number }).starts)).toBe(1);
+  });
+
+  test("dock links point at page sections", async ({ page }) => {
+    await page.goto("/");
+    const hrefs = await page.locator(".dock a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    expect(hrefs).toEqual(["/#experience", "/#projects", "/#about", "/#hire"]);
+  });
+
+  test("has no serious accessibility violations", async ({ page }) => {
+    await page.goto("/");
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+});
+
+test.describe("reduced motion", () => {
+  test.use({ reducedMotion: "reduce" });
+
+  test("no autoplay; trace shows its finished state at once", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-hero]")).not.toHaveClass(/is-autoplay/);
+    await expect(page.locator("[data-pause]")).toHaveAttribute("aria-pressed", "true");
+    await page.locator("#trace-console").scrollIntoViewIfNeeded();
+    await page.locator("[data-prompt='thinking']").click();
+    await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("content is readable", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect(page.locator("[data-run='shipped']")).toBeVisible();
+    await expect(page.getByText(/COMET at Expedia, May–Jul 2026/)).toBeVisible();
+  });
+});

@@ -1,0 +1,67 @@
+---
+import { Font } from "astro:assets";
+import "@/styles/global.css";
+import { site } from "@/config/site";
+import Header from "@/components/Header.astro";
+import Dock from "@/components/Dock.astro";
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Absolute path of the OG image, e.g. /og/home.png */
+  ogImage?: string;
+}
+
+const { title, description = site.description, ogImage } = Astro.props;
+const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, ${site.role}`;
+const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
+
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: site.name,
+  jobTitle: site.role,
+  url: site.url,
+  email: `mailto:${site.email}`,
+  alumniOf: {
+    "@type": "CollegeOrUniversity",
+    name: "Indian Institute of Technology Hyderabad",
+    sameAs: "https://www.iith.ac.in",
+  },
+  sameAs: [site.socials.github, site.socials.linkedin],
+  knowsAbout: ["AI agents", "Large language models", "Data engineering", "Machine learning"],
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.site ?? site.url).href} />}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <Font cssVariable="--font-mona" preload />
+    <Font cssVariable="--font-monaspace" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+  </head>
+  <body>
+    <a class="skip-link btn btn--solid" href="#main">Skip to content</a>
+    <Header />
+    <main id="main">
+      <slot />
+    </main>
+    <Dock />
+  </body>
+</html>

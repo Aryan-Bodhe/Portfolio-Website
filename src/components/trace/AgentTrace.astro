@@ -1,0 +1,477 @@
+---
+import { runs } from "@/data/traces";
+import { site } from "@/config/site";
+import ToolGraph from "./ToolGraph.astro";
+
+const bookHref = site.calUrl ?? `mailto:${site.email}?subject=${encodeURIComponent("Agent project")}`;
+const approveLabel = site.calUrl ? "Approve and book" : "Approve and email";
+const toolCount = (n: number) => `${n} tool ${n === 1 ? "call" : "calls"}`;
+const callsIn = (run: (typeof runs)[number]) => run.steps.length + (run.gate ? 1 : 0);
+
+/* Pacing weights (trace.ts turns them into durations): plan, answer, approval gate. */
+const PLAN_MS = 900;
+const ANSWER_MS = 700;
+const GATE_MS = 400;
+---
+
+<section class="ask scene" id="ask" aria-labelledby="ask-title" data-trace>
+  <div class="page layout">
+    <div class="intro">
+      <h2 class="t-h2" id="ask-title">Ask my portfolio</h2>
+      <p class="t-lead">The agent is scripted. Every fact it returns is real. Pick a&nbsp;question.</p>
+      <div class="prompts" role="group" aria-label="Questions">
+        {
+          runs.map((run, i) => (
+            <button
+              class="prompt"
+              type="button"
+              aria-pressed={i === 0 ? "true" : "false"}
+              aria-controls="trace-console"
+              data-prompt={run.id}
+            >
+              <span>{run.prompt}</span>
+              <span class="prompt-run" aria-hidden="true" data-run-label>
+                Run
+              </span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="graph-side">
+        <ToolGraph />
+      </div>
+    </div>
+
+    <div class="console" id="trace-console" role="region" aria-label="Scripted agent run">
+      <div class="head">
+        <p class="kind">Scripted run</p>
+        <p class="count" data-count>{toolCount(callsIn(runs[0]))}</p>
+        <button class="replay" type="button" data-replay>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.2v2.9h2.9"></path></svg>
+          Replay
+        </button>
+      </div>
+
+      <div class="graph-wrap">
+        <ToolGraph />
+      </div>
+
+      <div class="runs">
+        {
+          runs.map((run, r) => {
+            return (
+              <ol
+                class="steps"
+                role="list"
+                data-run={run.id}
+                data-count-label={toolCount(callsIn(run))}
+                hidden={r !== 0}
+                aria-label={`Steps for: ${run.prompt}`}
+              >
+                <li class="step is-done" data-step data-node="plan" data-ms={PLAN_MS}>
+                  <span class="status" aria-hidden="true" />
+                  <p class="call">Plan</p>
+                  <div class="result">
+                    <p>{run.plan}</p>
+                  </div>
+                </li>
+                {run.steps.map((step) => (
+                  <li class="step is-done" data-step data-node={step.node} data-ms={step.ms}>
+                    <span class="status" aria-hidden="true" />
+                    <p class="call">{step.tool}<wbr /><span class="args">({step.args ?? ""})</span></p>
+                    <div class="result">
+                      <p>{step.result}</p>
+                    </div>
+                  </li>
+                ))}
+                <li class="step step--answer is-done" data-step data-node="answer" data-ms={ANSWER_MS}>
+                  <p class="answer-label">Answer</p>
+                  <p class="answer-text">{run.answer}</p>
+                  {!run.gate && (
+                    <div class="actions">
+                      {run.actions.map((a, i) =>
+                        a.kind === "link" ? (
+                          <a class:list={["btn", { "btn--solid": i === 0 }]} href={a.href}>
+                            {a.label}
+                          </a>
+                        ) : null,
+                      )}
+                    </div>
+                  )}
+                </li>
+                {run.gate && (
+                  <li class="step step--gate is-done" data-step data-ms={GATE_MS}>
+                    <span class="status" aria-hidden="true" />
+                    <p class="call">{run.gate.tool}<wbr /><span class="args">({run.gate.args})</span></p>
+                    <div class="result">
+                      <p>Waiting for your approval.</p>
+                    </div>
+                    <div class="actions">
+                      {run.actions.map((a) =>
+                        a.kind === "book" ? (
+                          <a class="btn btn--solid" href={bookHref}>
+                            {approveLabel}
+                          </a>
+                        ) : a.kind === "copy-email" ? (
+                          <button class="btn" type="button" data-copy-email={site.email} data-done-label="Email copied">
+                            {a.label}
+                          </button>
+                        ) : (
+                          <a class="btn" href={a.href}>
+                            {a.label}
+                          </a>
+                        ),
+                      )}
+                    </div>
+                  </li>
+                )}
+              </ol>
+            );
+          })
+        }
+      </div>
+      <p class="visually-hidden" aria-live="polite" data-live></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { initTrace } from "@/scripts/trace";
+  initTrace();
+</script>
+
+<style>
+  .layout {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    row-gap: var(--s-7);
+  }
+  /* Wide screens: questions with the graph under them on the left, the log on the right, a full
+     column of air between them. */
+  .intro {
+    grid-column: 1 / span 5;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-5);
+  }
+  .intro .t-lead {
+    max-width: 30ch;
+  }
+  .console {
+    grid-column: 7 / -1;
+    align-self: start;
+  }
+
+  /* Questions: a plain list of rows, not chips. */
+  .prompts {
+    display: grid;
+    margin-top: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  .prompt {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s-4);
+    width: 100%;
+    padding-block: var(--s-4);
+    border-bottom: 1px solid var(--line-2);
+    color: var(--ink-2);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+    font-weight: var(--w-control);
+    text-align: left;
+    transition: color var(--dur-hover) var(--ease-out);
+  }
+  .prompt-run {
+    flex: none;
+    font-size: var(--step--1);
+    letter-spacing: 0;
+    color: var(--ink-3);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition:
+      color var(--dur-hover) var(--ease-out),
+      text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .prompt:hover {
+      color: var(--ink);
+    }
+    .prompt:hover .prompt-run {
+      color: var(--ink);
+      text-decoration-color: currentColor;
+    }
+  }
+  .prompt[aria-pressed="true"] {
+    color: var(--ink);
+  }
+
+  .graph-side {
+    padding-top: var(--s-5);
+  }
+  .graph-side :global(.graph) {
+    max-height: 200px;
+  }
+
+  /* Console: a media-radius surface, no outline; hairlines only inside. */
+  .console {
+    border-radius: var(--r-media);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  /* Right padding + Replay's own padding = --s-6, matching the left edge. */
+  .head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    padding: var(--s-3) var(--s-4) var(--s-3) var(--s-6);
+    border-bottom: 1px solid var(--line);
+  }
+  .kind,
+  .count {
+    white-space: nowrap;
+  }
+  .kind {
+    font-weight: var(--w-control);
+  }
+  .count {
+    flex: 1;
+    color: var(--ink-3);
+  }
+  .replay {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    height: var(--control-h);
+    padding-inline: var(--s-4);
+    border-radius: var(--r-pill);
+    font-size: var(--step--1);
+    font-weight: var(--w-control);
+    color: var(--ink-2);
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+  .replay svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  @media (hover: hover) {
+    .replay:hover {
+      color: var(--ink);
+      background: var(--surface-2);
+    }
+  }
+
+  .graph-wrap {
+    display: none;
+    padding: var(--s-5) var(--s-6);
+    border-bottom: 1px solid var(--line);
+  }
+  .graph-wrap :global(.graph) {
+    max-height: 184px;
+  }
+
+  /* Log. Pending results collapse. Side by side, the list keeps its finished height for the
+     whole run (trace.ts locks it) and the answer waits at its foot. */
+  .steps {
+    display: flex;
+    flex-direction: column;
+    padding-block: var(--s-4) var(--s-3);
+  }
+  .steps[hidden] {
+    display: none;
+  }
+  .step {
+    display: grid;
+    grid-template-columns: 14px minmax(0, 1fr);
+    column-gap: var(--s-4);
+    padding: var(--s-3) var(--s-6);
+  }
+  /* The status sits on the first line of the call, however it wraps. */
+  .status {
+    grid-column: 1;
+    grid-row: 1;
+    align-self: start;
+    margin-top: calc((1lh - 14px) / 2);
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--ink-3);
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      border-color var(--dur-hover) var(--ease-out);
+  }
+  .call {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    font-weight: var(--w-control);
+    overflow-wrap: break-word;
+    transition: color var(--dur-hover) var(--ease-out);
+  }
+  /* A call may wrap only before its arguments (the <wbr>), never inside them. */
+  .args {
+    font-weight: var(--w-body);
+    color: var(--ink-3);
+    white-space: nowrap;
+  }
+  .result,
+  .answer-label,
+  .answer-text,
+  .actions {
+    grid-column: 2;
+  }
+  .result {
+    display: grid;
+    grid-template-rows: 1fr;
+    transition:
+      grid-template-rows var(--dur-reveal) var(--ease-out),
+      opacity var(--dur-reveal) var(--ease-out);
+  }
+  .result > p {
+    overflow: hidden;
+    min-height: 0;
+    padding-top: var(--s-1);
+    max-width: 62ch;
+    color: var(--ink-2);
+  }
+  .answer-text,
+  .actions {
+    transition:
+      opacity var(--dur-reveal) var(--ease-out),
+      transform var(--dur-reveal) var(--ease-out);
+  }
+  /* trace.ts measures the finished height with transitions off, then locks it for the run. */
+  .steps.is-measuring,
+  .steps.is-measuring * {
+    transition: none !important;
+  }
+
+  .step--answer {
+    margin-top: auto;
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line);
+  }
+  .answer-label {
+    font-size: var(--step--1);
+    color: var(--ink-3);
+  }
+  .answer-text {
+    padding-top: var(--s-1);
+    font-size: var(--step-2);
+    line-height: var(--step-2-lh);
+    letter-spacing: var(--step-2-track);
+    max-width: 30ch;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: var(--s-4);
+  }
+  /* The approval request is addressed to the reader, so it is set apart from the log as an inset
+     card; its status and call stay on the log's columns (inset + padding = the rows' padding). */
+  .step--gate {
+    margin: var(--s-2) var(--s-4) 0;
+    padding: var(--s-4);
+    border-radius: var(--r-surface);
+    background: var(--surface-2);
+    transition: opacity var(--dur-reveal) var(--ease-out);
+  }
+
+  /* States: server-rendered as done; trace.ts switches them while a run plays.
+     Pending is a hollow ring, done a dot, running a white spinner. */
+  .step.is-done .status {
+    border-color: transparent;
+    background: radial-gradient(circle, var(--ink-2) 0 3.5px, transparent 4px);
+  }
+  /* A finished gate is still waiting on a person: yellow ring around a yellow dot. */
+  .step--gate.is-done .status {
+    border-color: var(--signal);
+    background: radial-gradient(circle, var(--signal) 0 2.5px, transparent 3px);
+  }
+  .step.is-pending .call {
+    color: var(--ink-3);
+  }
+  .step.is-pending .result,
+  .step.is-running .result {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  .step.is-pending :is(.answer-text, .actions),
+  .step.is-running :is(.answer-text, .actions) {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  .step--gate.is-pending {
+    opacity: 0;
+  }
+  .step.is-running .status {
+    border-color: var(--ink);
+    border-top-color: transparent;
+    animation: spin 700ms linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+
+  /* Stacked: the graph moves back into the console. The console's height is not locked
+     here, so it grows as the run plays: the answer and the gate take no space until they arrive. */
+  @media (max-width: 1279px) {
+    .intro,
+    .console {
+      grid-column: 1 / -1;
+    }
+    .graph-side {
+      display: none;
+    }
+    .graph-wrap {
+      display: grid;
+    }
+    .step.is-pending :is(.answer-text, .actions),
+    .step.is-running :is(.answer-text, .actions),
+    .step--gate.is-pending {
+      display: none;
+    }
+    @starting-style {
+      .step.is-done :is(.answer-text, .actions),
+      .step--gate {
+        opacity: 0;
+      }
+    }
+  }
+  @media (max-width: 560px) {
+    .graph-wrap {
+      display: none;
+    }
+    .head {
+      padding-inline: var(--s-4) 0;
+    }
+    .step {
+      column-gap: var(--s-3);
+      padding-inline: var(--s-4);
+    }
+    .step--gate {
+      margin-inline: var(--s-2);
+      padding-inline: var(--s-2);
+    }
+    .prompt {
+      font-size: var(--step-0);
+    }
+    .actions > :global(*) {
+      flex: 1 1 100%;
+    }
+  }
+</style>

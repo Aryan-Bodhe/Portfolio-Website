@@ -1,0 +1,96 @@
+---
+/**
+ * Functional DAG of the portfolio agent (in the spirit of Airflow's graph view):
+ * question → plan → one of four lookups → answer. Nodes light up as the run calls them.
+ */
+import { graph } from "@/data/traces";
+
+const COL_X = [0, 132, 252, 410];
+const COL_W = [92, 76, 118, 84];
+const ROW_Y = (row: number) => 6 + row * 44;
+const H = 28;
+const VIEW_W = COL_X[3] + COL_W[3];
+const VIEW_H = ROW_Y(3) + H + 6;
+
+const nodes = graph.nodes.map((n) => ({
+  ...n,
+  x: COL_X[n.col],
+  y: ROW_Y(n.row),
+  w: COL_W[n.col],
+}));
+const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+const edges = graph.edges.map(([from, to]) => {
+  const a = byId[from];
+  const b = byId[to];
+  const x1 = a.x + a.w;
+  const y1 = a.y + H / 2;
+  const x2 = b.x;
+  const y2 = b.y + H / 2;
+  const mx = (x1 + x2) / 2;
+  return { from, to, d: `M${x1} ${y1}C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}` };
+});
+---
+
+<svg class="graph" viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} role="img" aria-label="Agent graph: question, plan, a lookup in experience, projects, education or services, then the answer." data-graph>
+  <g class="edges">
+    {edges.map((e) => <path d={e.d} data-from={e.from} data-to={e.to} />)}
+  </g>
+  <g class="nodes">
+    {
+      nodes.map((n) => (
+        <g class="node" data-node={n.id}>
+          <rect x={n.x + 0.5} y={n.y + 0.5} width={n.w - 1} height={H - 1} rx="6" />
+          <text x={n.x + n.w / 2} y={n.y + H / 2 + 4.5} text-anchor="middle">
+            {n.label}
+          </text>
+        </g>
+      ))
+    }
+  </g>
+</svg>
+
+<style>
+  .graph {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+  }
+  .edges path {
+    fill: none;
+    stroke: var(--line-2);
+    stroke-width: 1;
+    transition: stroke var(--dur-reveal) var(--ease-out);
+  }
+  .edges path.is-lit {
+    stroke: var(--ink-2);
+  }
+  .node rect {
+    fill: var(--surface);
+    stroke: var(--line-2);
+    stroke-width: 1;
+    transition:
+      fill var(--dur-hover) var(--ease-out),
+      stroke var(--dur-hover) var(--ease-out);
+  }
+  .node text {
+    fill: var(--ink-3);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: var(--w-control);
+    transition: fill var(--dur-hover) var(--ease-out);
+  }
+  .node.is-done rect {
+    stroke: var(--ink-2);
+  }
+  .node.is-done text {
+    fill: var(--ink);
+  }
+  /* Running is white, inverted like the dock's active item; yellow is kept for "waiting on a person". */
+  .node.is-running rect {
+    fill: var(--ink);
+    stroke: var(--ink);
+  }
+  .node.is-running text {
+    fill: var(--canvas);
+  }
+</style>

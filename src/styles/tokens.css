@@ -1,0 +1,111 @@
+/* Design tokens. Documented in docs/design.md — keep the two in sync. */
+:root {
+  /* Colour */
+  --canvas: #000000;
+  --ink: #ffffff;
+  --ink-2: #a3a3a3; /* 8.3:1 on black */
+  --ink-3: #858585; /* 5.7:1 on black, 5.1:1 on --surface */
+  --surface: #121212;
+  --surface-2: #1b1b1b;
+  --line: rgb(255 255 255 / 0.09);
+  --line-2: rgb(255 255 255 / 0.16);
+  --signal: #ffe14d;
+  --on-signal: #000000;
+
+  /* Families (CSS variables provided by Astro's <Font />) */
+  --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
+  --font-code: var(--font-monaspace), ui-monospace, "SFMono-Regular", monospace;
+
+  /* Type scale — size / line-height / tracking / weight / width */
+  --step--1: 0.875rem;
+  --step--1-lh: 1.45;
+
+  --step-0: 1.0625rem;
+  --step-0-lh: 1.6;
+
+  --step-1: clamp(1.25rem, 1.18rem + 0.3vw, 1.375rem);
+  --step-1-lh: 1.45;
+  --step-1-track: -0.01em;
+
+  --step-2: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem);
+  --step-2-lh: 1.25;
+  --step-2-track: -0.015em;
+
+  --step-3: clamp(2.125rem, 1.5rem + 2.6vw, 3.5rem);
+  --step-3-lh: 1.08;
+  --step-3-track: -0.025em;
+
+  --step-4: clamp(2.75rem, 1.3rem + 5.6vw, 6rem);
+  --step-4-lh: 1;
+  --step-4-track: -0.035em;
+
+  --step-5: clamp(4.5rem, 1rem + 13vw, 13rem);
+  --step-5-lh: 0.92;
+  --step-5-track: -0.04em;
+
+  --w-body: 400;
+  --w-meta: 450;
+  --w-control: 500;
+  --w-display: 520;
+  --w-marquee: 560;
+
+  --wdth-body: 100%;
+  --wdth-h3: 104%;
+  --wdth-h2: 108%;
+  --wdth-h1: 110%;
+  --wdth-marquee: 125%;
+
+  --measure: 68ch;
+
+  /* Space (4px base) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4rem;
+  --s-9: 6rem;
+  --s-10: 8rem;
+  --s-11: 12rem;
+
+  --page-x: clamp(20px, 5vw, 72px);
+  --page-max: 1440px;
+  --gutter: clamp(16px, 2vw, 24px);
+  --scene-y: clamp(88px, 11vw, 160px);
+  --dock-clear: 104px; /* room kept free above the floating dock */
+  --dock-bottom: var(--s-5);
+  --dock-h: 54px; /* 42px items + 5px padding each side + 1px border each side */
+
+  /* Shape */
+  --r-media: 28px;
+  --r-surface: 16px;
+  --r-pill: 999px;
+
+  /* Controls */
+  --control-h: 44px;
+  --control-h-lg: 52px;
+  --control-px: 22px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
+  --dur-press: 120ms;
+  --dur-hover: 220ms;
+  --dur-reveal: 480ms;
+  --dur-slide: 900ms;
+  --hero-interval: 7s;
+
+  /* Focus */
+  --focus-ring: 2px solid var(--signal);
+  --focus-offset: 3px;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --r-media: 20px;
+    --dock-clear: 96px;
+  }
+}

@@ -1,0 +1,136 @@
+---
+const items = [
+  { href: "/#experience", id: "experience", label: "Experience" },
+  { href: "/#projects", id: "projects", label: "Projects" },
+  { href: "/#about", id: "about", label: "About" },
+  { href: "/#hire", id: "hire", label: "Hire me", strong: true },
+];
+---
+
+<nav class="dock" aria-label="Sections">
+  <ul role="list">
+    {
+      items.map((item) => (
+        <li>
+          <a href={item.href} data-section={item.id} class:list={{ strong: item.strong }}>
+            {item.label}
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</nav>
+
+<script>
+  // Out of the way while reading down the page, back on any scroll up or keyboard focus.
+  const dock = document.querySelector<HTMLElement>(".dock");
+  if (dock) {
+    let lastY = window.scrollY;
+    window.addEventListener(
+      "scroll",
+      () => {
+        const y = window.scrollY;
+        if (Math.abs(y - lastY) < 8) return;
+        dock.classList.toggle("is-hidden", y > lastY && y > window.innerHeight * 0.5);
+        lastY = y;
+      },
+      { passive: true },
+    );
+    dock.addEventListener("focusin", () => dock.classList.remove("is-hidden"));
+  }
+
+  const links = [...document.querySelectorAll<HTMLAnchorElement>(".dock a[data-section]")];
+  const sections = links
+    .map((a) => document.getElementById(a.dataset.section ?? ""))
+    .filter((el): el is HTMLElement => el !== null);
+
+  if (sections.length) {
+    const setActive = (id: string | null) => {
+      for (const a of links) {
+        const on = a.dataset.section === id;
+        a.classList.toggle("is-active", on);
+        if (on) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      }
+    };
+    const visible = new Map<string, boolean>();
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) visible.set(e.target.id, e.isIntersecting);
+        const current = sections.find((s) => visible.get(s.id));
+        setActive(current ? current.id : null);
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    sections.forEach((s) => io.observe(s));
+  }
+</script>
+
+<style>
+  /* Its own material, so it never reads as part of whatever scrolls under it: a solid fill a step
+     lighter than --surface, a brighter edge and a dark halo. No blur: frosted glass smears over
+     white buttons and is a template look. */
+  .dock {
+    position: fixed;
+    left: 50%;
+    bottom: max(var(--dock-bottom), env(safe-area-inset-bottom));
+    z-index: 50;
+    transform: translateX(-50%);
+    padding: 5px;
+    border-radius: var(--r-pill);
+    background: rgb(30 30 30);
+    border: 1px solid rgb(255 255 255 / 0.12);
+    box-shadow:
+      0 0 0 1px rgb(0 0 0 / 0.7),
+      0 12px 40px rgb(0 0 0 / 0.7);
+  }
+  .dock {
+    transition: transform var(--dur-reveal) var(--ease-out);
+  }
+  .dock.is-hidden {
+    transform: translate(-50%, calc(100% + var(--dock-bottom) + var(--s-3)));
+  }
+  ul {
+    display: flex;
+    gap: 2px;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    height: 42px;
+    padding-inline: 18px;
+    border-radius: var(--r-pill);
+    font-size: var(--step--1);
+    font-weight: var(--w-control);
+    color: var(--ink-2);
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    a:hover {
+      color: var(--ink);
+      background: rgb(255 255 255 / 0.08);
+    }
+  }
+  /* The one conversion link reads a step brighter than the rest. */
+  a.strong {
+    color: var(--ink);
+  }
+  a.is-active {
+    color: var(--canvas);
+    background: var(--ink);
+  }
+  @media (max-width: 420px) {
+    a {
+      padding-inline: 12px;
+    }
+  }
+  @media (max-width: 370px) {
+    a {
+      padding-inline: 9px;
+    }
+  }
+</style>

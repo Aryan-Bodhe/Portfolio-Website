@@ -1,0 +1,43 @@
+---
+import { site } from "@/config/site";
+const year = new Date().getFullYear();
+---
+
+<footer class="footer page">
+  <p class="t-meta">© {year} {site.name}</p>
+  <ul role="list" class="links">
+    <li><a href={`mailto:${site.email}`}>Email</a></li>
+    <li><a href={site.socials.github}>GitHub</a></li>
+    <li><a href={site.socials.linkedin}>LinkedIn</a></li>
+    <li><a href={site.resumePath}>Résumé</a></li>
+  </ul>
+</footer>
+
+<style>
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding-top: var(--s-7);
+    padding-bottom: calc(var(--dock-clear) + var(--s-5));
+    border-top: 1px solid var(--line);
+  }
+  .links {
+    display: flex;
+    gap: var(--s-5);
+    font-size: var(--step--1);
+    font-weight: var(--w-control);
+    color: var(--ink-2);
+  }
+  .links a {
+    padding-block: var(--s-2);
+    transition: color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .links a:hover {
+      color: var(--ink);
+    }
+  }
+</style>

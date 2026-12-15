@@ -1,0 +1,226 @@
+@import "./tokens.css";
+
+/* Reset */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+* {
+  margin: 0;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  color-scheme: dark;
+  scroll-padding-top: var(--s-6);
+}
+body {
+  min-height: 100svh;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: var(--step-0-lh);
+  font-weight: var(--w-body);
+  font-stretch: var(--wdth-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
+}
+img,
+picture,
+video,
+svg,
+canvas {
+  display: block;
+  max-width: 100%;
+}
+input,
+button,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+a {
+  color: inherit;
+  text-decoration: none;
+}
+h1,
+h2,
+h3,
+h4 {
+  font-weight: var(--w-display);
+  text-wrap: balance;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
+}
+ul[role="list"],
+ol[role="list"] {
+  list-style: none;
+  padding: 0;
+}
+
+/* Selection, focus, scrollbar */
+::selection {
+  background: var(--signal);
+  color: var(--on-signal);
+}
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+:focus:not(:focus-visible) {
+  outline: none;
+}
+html {
+  scrollbar-color: #333 var(--canvas);
+  scrollbar-width: thin;
+}
+
+/* Type roles */
+.t-h1 {
+  font-size: var(--step-4);
+  line-height: var(--step-4-lh);
+  letter-spacing: var(--step-4-track);
+  font-weight: var(--w-display);
+  font-stretch: var(--wdth-h1);
+}
+.t-h2 {
+  font-size: var(--step-3);
+  line-height: var(--step-3-lh);
+  letter-spacing: var(--step-3-track);
+  font-weight: var(--w-display);
+  font-stretch: var(--wdth-h2);
+}
+.t-h3 {
+  font-size: var(--step-2);
+  line-height: var(--step-2-lh);
+  letter-spacing: var(--step-2-track);
+  font-weight: var(--w-display);
+  font-stretch: var(--wdth-h3);
+}
+.t-lead {
+  font-size: var(--step-1);
+  line-height: var(--step-1-lh);
+  letter-spacing: var(--step-1-track);
+  color: var(--ink-2);
+}
+.t-meta {
+  font-size: var(--step--1);
+  line-height: var(--step--1-lh);
+  font-weight: var(--w-meta);
+  color: var(--ink-3);
+}
+.t-code {
+  font-family: var(--font-code);
+  font-size: 0.875em;
+  letter-spacing: 0;
+}
+.nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Layout */
+.page {
+  width: 100%;
+  max-width: var(--page-max);
+  margin-inline: auto;
+  padding-inline: var(--page-x);
+}
+.scene {
+  padding-block: var(--scene-y);
+}
+
+/* Controls */
+.btn {
+  --btn-bg: transparent;
+  --btn-fg: var(--ink);
+  --btn-border: var(--line-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  min-height: var(--control-h);
+  padding-inline: var(--control-px);
+  border-radius: var(--r-pill);
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-size: var(--step-0);
+  font-weight: var(--w-control);
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-hover) var(--ease-out),
+    border-color var(--dur-hover) var(--ease-out),
+    color var(--dur-hover) var(--ease-out),
+    transform var(--dur-press) var(--ease-press);
+}
+.btn:active {
+  transform: translateY(1px);
+}
+.btn--solid {
+  --btn-bg: var(--ink);
+  --btn-fg: var(--canvas);
+  --btn-border: var(--ink);
+}
+.btn--lg {
+  min-height: var(--control-h-lg);
+}
+@media (hover: hover) {
+  .btn:hover {
+    --btn-bg: var(--surface-2);
+    --btn-border: var(--line-2);
+  }
+  .btn--solid:hover {
+    --btn-bg: #d9dde1;
+    --btn-border: #d9dde1;
+  }
+}
+
+/* Utilities */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+.skip-link {
+  position: absolute;
+  top: var(--s-3);
+  left: var(--s-3);
+  z-index: 100;
+  transform: translateY(-200%);
+  transition: transform var(--dur-hover) var(--ease-out);
+}
+.skip-link:focus-visible {
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

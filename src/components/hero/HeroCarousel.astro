@@ -1,0 +1,367 @@
+---
+import { heroSlides } from "@/config/site";
+import HeroArt from "./HeroArt.astro";
+
+const total = heroSlides.length;
+---
+
+<section class="hero" id="top" aria-roledescription="carousel" aria-label="Introduction" data-hero>
+  <div class="slides" data-slides>
+    {
+      heroSlides.map((s, i) => (
+        <div
+          class:list={["slide", { "is-active": i === 0, "slide--art": !s.video }]}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${i + 1} of ${total}`}
+          aria-hidden={i === 0 ? undefined : "true"}
+          inert={i === 0 ? undefined : true}
+          data-slide
+        >
+          <div class="media">
+            {s.video ? (
+              <video
+                class="video"
+                muted
+                loop
+                playsinline
+                preload={i === 0 ? "auto" : "none"}
+                poster={s.video.poster}
+                aria-hidden="true"
+                data-video
+              >
+                {s.video.webm && <source src={s.video.webm} type="video/webm" />}
+                <source src={s.video.mp4} type="video/mp4" />
+              </video>
+            ) : (
+              <HeroArt art={s.art} playing={i === 0} />
+            )}
+          </div>
+          <div class="scrim" aria-hidden="true" />
+          <div class="copy">
+            {i === 0 ? <h1 class="t-h1 headline">{s.headline}</h1> : <h2 class="t-h1 headline">{s.headline}</h2>}
+            <p class="t-lead sub">{s.sub}</p>
+            <a class="btn btn--solid btn--lg cta" href={s.cta.href}>
+              {s.cta.label}
+            </a>
+          </div>
+          {!s.video && (
+            <div class="caption-wrap">
+              <p class="caption">{s.caption}</p>
+            </div>
+          )}
+        </div>
+      ))
+    }
+  </div>
+
+  <div class="controls">
+    <div class="bars">
+      {
+        heroSlides.map((_, i) => (
+          <button
+            class:list={["bar", { "is-active": i === 0 }]}
+            type="button"
+            aria-label={`Show slide ${i + 1} of ${total}`}
+            aria-current={i === 0 ? "true" : undefined}
+            data-bar
+          >
+            <span class="fill" />
+          </button>
+        ))
+      }
+    </div>
+    <button class="pause" type="button" aria-label="Pause slideshow" aria-pressed="false" data-pause hidden>
+      <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="1"></rect><rect x="9.5" y="2.5" width="3" height="11" rx="1"></rect></svg>
+      <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 2.9v10.2a.8.8 0 0 0 1.2.7l8.4-5.1a.8.8 0 0 0 0-1.4L5.7 2.2a.8.8 0 0 0-1.2.7Z"></path></svg>
+    </button>
+  </div>
+</section>
+
+<script>
+  import { initHero } from "@/scripts/hero";
+  initHero();
+</script>
+
+<style>
+  .hero {
+    position: relative;
+    height: 100svh;
+    min-height: 620px;
+    max-height: 1200px;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .slides {
+    position: absolute;
+    inset: 0;
+    touch-action: pan-y;
+  }
+  .slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity var(--dur-slide) var(--ease-in-out),
+      visibility 0s linear var(--dur-slide);
+  }
+  .slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity var(--dur-slide) var(--ease-in-out);
+  }
+  .media,
+  .scrim {
+    position: absolute;
+    inset: 0;
+  }
+  .video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Fixed scrim, whatever the backdrop (art now, video later): the copy column and the
+     bottom band stay dark enough for white text. */
+  .scrim {
+    background:
+      linear-gradient(to top, rgb(0 0 0 / 0.96) 0%, rgb(0 0 0 / 0.8) 24%, rgb(0 0 0 / 0) 58%),
+      linear-gradient(to right, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.7) 30%, rgb(0 0 0 / 0) 62%);
+  }
+
+  .copy,
+  .caption-wrap,
+  .controls {
+    position: absolute;
+    left: 0;
+    right: 0;
+    max-width: var(--page-max);
+    margin-inline: auto;
+    padding-inline: var(--page-x);
+  }
+  .copy {
+    bottom: calc(var(--dock-clear) + var(--s-8));
+    display: grid;
+    justify-items: start;
+    gap: var(--s-5);
+  }
+  .headline {
+    max-width: 15ch;
+    /* On short landscape screens the art scales with height but type with width; cap the
+       headline by height too so it keeps clear of the art and the header. */
+    font-size: min(var(--step-4), 11svh);
+  }
+  .sub {
+    max-width: 40ch;
+  }
+  .cta {
+    margin-top: var(--s-2);
+  }
+
+  /* Desktop: caption and controls sit bottom-right, the controls on the dock's centre line. */
+  .controls {
+    --controls-h: 36px;
+    bottom: calc(var(--dock-bottom) + (var(--dock-h) - var(--controls-h)) / 2);
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: var(--s-4);
+  }
+  .caption-wrap {
+    bottom: calc(var(--dock-bottom) + var(--dock-h) + var(--s-5));
+    display: flex;
+    justify-content: flex-end;
+  }
+  .caption {
+    max-width: 30ch;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .slide.is-active .copy > * {
+      animation: enter 800ms var(--ease-out) both;
+    }
+    .slide.is-active .sub {
+      animation-delay: 90ms;
+    }
+    .slide.is-active .cta {
+      animation-delay: 180ms;
+    }
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+  }
+
+  .bars {
+    display: flex;
+    gap: var(--s-2);
+  }
+  .bar {
+    position: relative;
+    width: 64px;
+    height: 24px;
+  }
+  .bar::before,
+  .fill {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 2px;
+    margin-top: -1px;
+    border-radius: 2px;
+  }
+  .bar::before {
+    right: 0;
+    background: rgb(255 255 255 / 0.28);
+  }
+  .fill {
+    width: 0;
+    background: var(--ink);
+  }
+  .bar.is-done .fill,
+  .bar.is-active .fill {
+    width: 100%;
+  }
+  /* Paused (or reduced motion), there is no running fill to mark the current slide, so the
+     slides already seen step back to grey. */
+  .hero:not(.is-autoplay) .bar.is-done .fill {
+    background: rgb(255 255 255 / 0.55);
+  }
+  .hero.is-autoplay .bar.is-active .fill {
+    width: 0;
+    animation: progress var(--hero-interval) linear forwards;
+  }
+  .hero.is-autoplay.is-held .bar.is-active .fill {
+    animation-play-state: paused;
+  }
+  @keyframes progress {
+    to {
+      width: 100%;
+    }
+  }
+  @media (hover: hover) {
+    .bar:hover::before {
+      background: rgb(255 255 255 / 0.5);
+    }
+  }
+
+  .pause {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--controls-h);
+    height: var(--controls-h);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-2);
+    color: var(--ink);
+    transition: background-color var(--dur-hover) var(--ease-out);
+  }
+  .pause[hidden] {
+    display: none;
+  }
+  .pause svg {
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+  }
+  .pause .icon-play,
+  .pause[aria-pressed="true"] .icon-pause {
+    display: none;
+  }
+  .pause[aria-pressed="true"] .icon-play {
+    display: block;
+  }
+  @media (hover: hover) {
+    .pause:hover {
+      background: var(--surface-2);
+    }
+  }
+
+  /* Below desktop the dock takes the bottom centre, so the progress bars move to the top
+     edge (the stories pattern) with the caption under them; the art starts below both. */
+  @media (max-width: 1023px) {
+    .scrim {
+      background:
+        linear-gradient(to bottom, rgb(0 0 0 / 0.75) 0, rgb(0 0 0 / 0) 180px),
+        linear-gradient(to top, rgb(0 0 0 / 0.96) 0%, rgb(0 0 0 / 0.8) 26%, rgb(0 0 0 / 0) 58%);
+    }
+    .controls {
+      top: 84px;
+      bottom: auto;
+      gap: var(--s-3);
+    }
+    .bars {
+      flex: 1;
+    }
+    .bar {
+      flex: 1;
+      width: auto;
+    }
+    .caption-wrap {
+      top: calc(84px + var(--controls-h, 36px) + var(--s-1));
+      bottom: auto;
+      justify-content: flex-start;
+    }
+    .caption {
+      max-width: 44ch;
+      font-size: 0.8125rem; /* a step below meta, so the headline is read first */
+    }
+    .copy {
+      bottom: calc(var(--dock-clear) + var(--s-5));
+    }
+  }
+  /* Narrow desktops: shorter bars, so the controls keep clear of the centred dock. */
+  @media (min-width: 1024px) and (max-width: 1199px) {
+    .bar {
+      width: 40px;
+    }
+  }
+  /* Portrait screens stack the art above the copy, and the copy's height varies by slide and
+     device. A fade tied to the copy's own top ends any code-drawn art before the headline
+     (line art behind letters reads as strike-through). A video slide keeps its full bleed. */
+  @media (max-aspect-ratio: 4/5) {
+    .slide--art .copy {
+      z-index: 0;
+    }
+    .slide--art .copy::before {
+      content: "";
+      position: absolute;
+      inset: -72px 0 0;
+      z-index: -1;
+      background: linear-gradient(to bottom, rgb(0 0 0 / 0), var(--canvas) 72px);
+    }
+  }
+  /* On phones, an art with its own portrait frame is sized to end above the copy (HeroArt),
+     so it needs no fade. */
+  @media (max-aspect-ratio: 4/5) and (max-width: 560px) {
+    .slide--art:has(:global(.has-portrait)) .copy::before {
+      display: none;
+    }
+  }
+  /* Short phones have no room for the art between the caption and the copy, so the caption
+     (which describes the art) goes and the art moves up into its place. */
+  @media (max-aspect-ratio: 4/5) and (max-height: 760px) {
+    .caption-wrap {
+      display: none;
+    }
+  }
+  /* A slide too cramped for its art drops it (HeroArt), and with it the caption that describes it. */
+  .slide.is-cramped .caption-wrap {
+    display: none;
+  }
+  @media (max-width: 640px) {
+    .copy {
+      gap: var(--s-4);
+    }
+    .sub {
+      font-size: var(--step-0);
+    }
+  }
+</style>
