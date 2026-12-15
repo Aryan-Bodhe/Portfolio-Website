@@ -2,7 +2,7 @@
 
 Where phase 1 stands, what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
-The folder is not a git repo and nothing has been committed.
+**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. `main` holds phase 1 as of the first commit (`98d093f`), including the half-applied round-5 fixes. From here on every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
 
 ## Phase 1: current state
 Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" scripted agent run.
@@ -92,12 +92,14 @@ It ran on `.screens/r15`, so it isn't pending: it came back while I was working.
   - the field's right-edge bleed at 1366, which is intentional.
 - *Your decision:* yellow currently marks both "waiting on a person" and the failing pipeline. My reasoning is that a failure is waiting on the on-call person.
 
-**Next session:**
+**Next session** (branch `phase1/round5-fixes` from `main`):
 1. Finish A–C.
 2. Run the tests and `npx astro check`.
 3. Shoot `.screens/r16` (including 375×667, 360×740, 430×932, 1024×768 and 1366×768).
 4. Run a fresh blind critique on r16. Rerunning on r15 would review the old state.
-5. Iterate until it finds nothing material, then gate 3.
+5. Iterate until it finds nothing material.
+6. Update this file, commit, and ask Aryan to push. He opens the PR and merges it.
+7. Then gate 3: present phase 1 for sign-off.
 
 ## Gate 3: notes for your sign-off
 - **Copy I wrote that you can revert:**

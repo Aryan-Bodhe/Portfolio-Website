@@ -1,0 +1,55 @@
+# Aryan Bodhe: portfolio site
+
+Aryan's primary home on the web, replacing LinkedIn. The audience is recruiters, freelance clients for AI agents, and his network.
+
+Sources of truth:
+- `docs/design.md`: the design system and the banned and required lists.
+- `docs/handoff.md`: current state and next steps.
+- `~/.claude/plans/wild-noodling-planet.md`: the approved plan.
+
+## Start of every session
+1. Read `docs/handoff.md`. It says where work stopped and what comes next.
+2. Run `git status -sb` and `git log --oneline -5`. Confirm you are on the right branch and the tree is clean.
+3. Pick the next unit of work from the handoff, create its branch, and work there.
+
+## Workflow: one branch and one PR per unit of work
+- **Never commit to `main`.** Branch from an up-to-date `main` and name the branch after the work, for example:
+  - `phase1/round5-fixes`
+  - `phase2/experience-section`
+  - `chore/ci`
+- **Keep each PR to one concern,** small enough to review in one sitting. Fill in `.github/pull_request_template.md`.
+- **Before asking to push**, make sure all of these pass:
+  - `npx astro check`: 0 errors, 0 warnings, 0 hints.
+  - `npm run build`: completes.
+  - `npx playwright test`: all pass. The mobile hover test is skipped by design.
+  - For a UI change: screenshots to `.screens/rNN` (the next round number). Review them yourself, then run the blind critique (see the review gates in `docs/design.md`) until it finds nothing material.
+- **Pushing and PRs:** push a branch only after Aryan says so. `gh` is not installed, so after a push Aryan opens the PR on GitHub. If `gh` gets installed, open the PR with it, again only once Aryan says so. Never merge: Aryan merges.
+- **Before the session ends:** update `docs/handoff.md` (state, what was applied or declined and why, next steps) in the same branch.
+- Commit messages: an imperative subject line, then the why. End with the attribution line the harness provides.
+
+## Commands
+- `npm run build`, then `npx astro preview`. Preview runs on port 4321. Stop it when you're done, using the PID of the process you started.
+- `npm run art` regenerates `src/assets/art/*.svg` from `scripts/gen-art.mjs`.
+- `VIEWPORTS=390,768,1440 node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` saves the review screenshots.
+- `npx playwright test` uses the system Chrome (`channel: "chrome"`), so there's no browser download.
+
+## Rules that are easy to break
+- **Phase gates:** don't start phase 2 until Aryan signs off phase 1 (gate 3). The handoff lists the sign-off questions.
+- **Facts:** use only Aryan's résumé (`~/Desktop/Corporate/Resume_Aryan_Bodhe.pdf`, Jul 2026) and his public GitHub repos. Describe Expedia/COMET at résumé level only, with no internals. Leave out CGPA and school marks.
+- **Privacy:**
+  - Never put his phone number on the site.
+  - The public `resume.pdf` must be a phone-free version that he exports.
+  - Don't open other people's résumés on disk.
+  - Don't send his name or email to outside services without asking him.
+- **Design:**
+  - Tokens only, no magic numbers.
+  - Yellow (`--signal`) only means "waiting on a person".
+  - No Uber brand assets, and nothing resembling walker0710.dev.
+  - Follow the copy rules in `docs/design.md`.
+- **Outward-facing steps** (pushing, GitHub settings, Cloudflare, buying the domain): confirm each one with Aryan first.
+
+## Environment quirks
+- Node is 22.23.3, so Astro is pinned to 7.4.1. Astro 7.4.2 and later need Node 22.23.4 or newer. The handoff has the upgrade plan.
+- Mona Sans: `tnum` gives a dotted zero, so don't use tabular figures in labels. It has no U+2011 or U+2010 glyph, so put a word joiner (`WJ` in `src/config/site.ts`) after a hyphen.
+- Lightning CSS collapses a prefixed and unprefixed `backdrop-filter` pair into the `-webkit-` one only, which Chrome ignores.
+- The global reset caps `svg` at `max-width: 100%`. Hero art overrides it.
