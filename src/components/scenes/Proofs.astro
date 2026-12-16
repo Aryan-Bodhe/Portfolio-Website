@@ -2,11 +2,11 @@
 /**
  * "From proofs to production": a pinned scene. The section is several screens tall; its stage
  * stays on screen while scrolling through it carries one very large line from right to left,
- * while cards of art from real projects rise behind it, in date order, each sized and placed by
- * its impact: the small early maths (ball tree, equation solver) at the screen's edges, Flight
- * pricing and NovaPlay further in, and Lucy and COMET, the largest, as a pair at the centre that
- * the scene ends on, tucked behind "production". The line stays in front of every card, so a card
- * never covers a word. Then the section releases into Experience.
+ * while cards of art from real projects rise behind it into one composition, each sized and placed
+ * by its impact rather than its date: Lucy and COMET, the largest, side by side at the centre with
+ * the line running across both; Flight pricing and NovaPlay next to them; the ball tree and the
+ * equation solver, the smallest, out in the corners. The line stays in front of every card, so a
+ * card never covers a word. Then the section releases into Experience.
  *
  * Pure CSS scroll-driven animation, plus a small script that measures the words so the line starts
  * and ends on a word boundary (no stray letters at either edge). Where scroll-driven animation isn't
@@ -21,37 +21,42 @@ interface Card {
   /** By impact: Lucy and COMET largest, then Flight pricing and NovaPlay, the solver, the ball tree. */
   size: "s" | "m" | "l" | "xl";
   tilt: number;
-  /** Which of the card's edges `x` places: its left edge, its middle or its right edge. */
+  /** Which of the card's edges `x` places: its left edge, its middle or its right edge (on a
+      portrait screen, `anchorPortrait` if given). */
   anchor: "start" | "center" | "end";
+  anchorPortrait?: "start" | "center" | "end";
   /** Where that edge sits, in % of the screen's width, and the card's top at the scene's start and
       end in % of its height: on a landscape screen, then on a portrait one. */
   x: number;
   y: [number, number];
   xPortrait: number;
   yPortrait: [number, number];
-  /** A card that rests tucked behind the line from above carries its caption on top, so the line
+  /** A card that rests across the line, above its partner, carries its caption on top, so the line
       never covers a caption. */
   captionAbove?: boolean;
 }
 const ANCHOR = { start: 0, center: 0.5, end: 1 } as const;
-/* In date order of arrival. At rest (the start and the end) only two cards show, one above the
-   line and one below, both above the dock's clearance. At the start, the 2024 and 2025 work sits
-   small at the screen's edges, clear of the line. At the end, Lucy and COMET sit side by side
-   about the screen's centre, each tucked into the line's lower-case letters by a third to four
-   fifths of their height: Lucy from above, COMET from below, the line in front. No two cards meet
-   while they are on screen together. All of this was checked by simulation on twelve screens,
-   from a 360px phone and a 375×620 Safari phone to 1920px, against where the letters measure.
-   Landscape, the cards rise in two columns, the impact growing towards the centre and down each
-   column, the larger cards a little faster (nearer). Portrait, the cards are too wide for
-   columns, so they rise as one evenly spaced column at one speed, alternating sides, and rest
-   clear of the line (it is too small there to tuck into). */
+/* Landscape, the scene ends on one composition, arranged around the centre by impact, a pinwheel:
+   Lucy and COMET side by side across the middle, Lucy a little higher, the line running in front
+   of both through their middles; Flight pricing above COMET and NovaPlay below Lucy; the solver
+   in the top-left corner and the ball tree in the bottom-right, smallest. The scene opens on just
+   the two corner cards, which barely drift (far away); the other four rise into place in two
+   lanes, one either side of the centre, and are all there when "production" arrives. A card that
+   ends over the dock's width stays above its clearance; the ball tree, right of the dock, may sit
+   lower. Captions stay clear of the line's letters.
+   Portrait, there is no room for all six around a line that small, so the cards rise as one evenly
+   spaced column at one speed, alternating sides, and the scene ends on Lucy above the line and
+   COMET below it, centred.
+   No two cards meet while both are on screen. All of this was checked by simulation on twelve
+   screens, from a 360px phone and a 375×620 Safari phone to 1920px, against where the letters
+   measure. */
 const cards: Card[] = [
-  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -5, anchor: "start", x: 4, y: [9, -111], xPortrait: 6, yPortrait: [6, -186] },
-  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, anchor: "end", x: 96, y: [60, -65], xPortrait: 94, yPortrait: [54, -138] },
-  { art: "routes", label: "Flight pricing, 2026", size: "l", tilt: 4, anchor: "center", x: 26, y: [102, -33], xPortrait: 37, yPortrait: [102, -90] },
-  { art: "pieces", label: "NovaPlay, 2026", size: "l", tilt: -3, anchor: "center", x: 74, y: [110, -25], xPortrait: 63, yPortrait: [150, -42] },
-  { art: "spans", label: "Lucy, 2026", size: "xl", tilt: -4, anchor: "end", x: 48, y: [153, 13], xPortrait: 88, yPortrait: [198, 6], captionAbove: true },
-  { art: "pipelines", label: "COMET at Expedia, 2026", size: "xl", tilt: 3, anchor: "start", x: 52, y: [184, 44], xPortrait: 12, yPortrait: [245, 53] },
+  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -5, anchor: "end", anchorPortrait: "start", x: 98, y: [76, 70], xPortrait: 6, yPortrait: [6, -186] },
+  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, anchor: "start", anchorPortrait: "end", x: 3, y: [9, 3], xPortrait: 94, yPortrait: [54, -138] },
+  { art: "routes", label: "Flight pricing, 2026", size: "l", tilt: 4, anchor: "center", x: 66, y: [102.5, 2.5], xPortrait: 37, yPortrait: [102, -90] },
+  { art: "pieces", label: "NovaPlay, 2026", size: "l", tilt: -3, anchor: "center", x: 24, y: [137.5, 60.5], xPortrait: 63, yPortrait: [150, -42] },
+  { art: "spans", label: "Lucy, 2026", size: "xl", tilt: -4, anchor: "end", x: 48, y: [102, 25], xPortrait: 88, yPortrait: [198, 6], captionAbove: true },
+  { art: "pipelines", label: "COMET at Expedia, 2026", size: "xl", tilt: 3, anchor: "start", x: 52, y: [135.5, 35.5], xPortrait: 12, yPortrait: [245, 53] },
 ];
 const words = ["From", "proofs", "to", "production"];
 ---
@@ -66,7 +71,7 @@ const words = ["From", "proofs", "to", "production"];
         cards.map((card) => (
           <figure
             class:list={["card", `card--${card.size}`, card.captionAbove && "card--caption-above"]}
-            style={`--tilt:${card.tilt}deg;--a:${ANCHOR[card.anchor]};--xl:${card.x}vw;--yl0:${card.y[0]}svh;--yl1:${card.y[1]}svh;--xp:${card.xPortrait}vw;--yp0:${card.yPortrait[0]}svh;--yp1:${card.yPortrait[1]}svh`}
+            style={`--tilt:${card.tilt}deg;--al:${ANCHOR[card.anchor]};--ap:${ANCHOR[card.anchorPortrait ?? card.anchor]};--xl:${card.x}vw;--yl0:${card.y[0]}svh;--yl1:${card.y[1]}svh;--xp:${card.xPortrait}vw;--yp0:${card.yPortrait[0]}svh;--yp1:${card.yPortrait[1]}svh`}
           >
             <div class="frame">
               <HeroArt art={card.art} frame="slide" />
@@ -219,6 +224,7 @@ const words = ["From", "proofs", "to", "production"];
       /* Each card carries its landscape and portrait places (inline, so the stylesheet picks). */
       .card,
       .card:nth-child(even) {
+        --a: var(--al);
         --x: var(--xl);
         --y0: var(--yl0);
         --y1: var(--yl1);
@@ -229,11 +235,10 @@ const words = ["From", "proofs", "to", "production"];
         margin: 0;
         animation: rise linear both;
       }
-      /* Sized by the screen's height as well as its width, so the resting pair, the line and the
-         dock fit one screen. The sizes step about 1 : 1.2 : 1.6 : 2.6: Lucy and COMET, tucked
-         into the line, are far the largest. */
+      /* Sized by the screen's height as well as its width, so all six, the line and the dock fit
+         one screen. The sizes step about 1 : 1.2 : 1.6 : 2.3: Lucy and COMET are far the largest. */
       .card--s {
-        --w: min(15vw, 19svh);
+        --w: min(13vw, 19svh);
       }
       .card--m {
         --w: min(18vw, 23svh);
@@ -242,7 +247,7 @@ const words = ["From", "proofs", "to", "production"];
         --w: min(24vw, 30svh);
       }
       .card--xl {
-        --w: min(36vw, 50svh);
+        --w: min(30vw, 44svh);
       }
       .card--caption-above {
         display: flex;
@@ -254,6 +259,7 @@ const words = ["From", "proofs", "to", "production"];
       @media (orientation: portrait) {
         .card,
         .card:nth-child(even) {
+          --a: var(--ap);
           --x: var(--xp);
           --y0: var(--yp0);
           --y1: var(--yp1);
