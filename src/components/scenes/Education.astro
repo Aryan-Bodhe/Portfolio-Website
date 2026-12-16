@@ -1,8 +1,10 @@
 ---
 /**
- * Education and ranks: the one section set centred. It leads with the rank that took Aryan to an
- * IIT as a single large sentence, then a quiet ledger of the other ranks and the hackathon prize.
- * Figures sit in sentences and rows, not stat tiles.
+ * Education and ranks: the one section set centred. It leads with the degree as a single large
+ * sentence, then the rank that got Aryan in, then a quiet ledger of the other ranks and the
+ * hackathon prize. Figures sit in sentences and rows, not stat tiles. The degree leads because it
+ * stays true for a whole career, while the ranks matter most now: in a few years they can leave
+ * the ledger and the lead line without the section changing shape.
  */
 import { achievements, degree, lead } from "@/data/education";
 import { NBSP, WJ } from "@/lib/format";
@@ -11,10 +13,10 @@ import { NBSP, WJ } from "@/lib/format";
 <section class="education scene" id="education" aria-labelledby="education-title">
   <div class="page inner">
     <h2 class="statement t-h1" id="education-title">
-      <span class="visually-hidden">Education: </span>All-{WJ}India rank{NBSP}{lead.rank} in {lead.exam}.
+      <span class="visually-hidden">Education: </span>{degree.programme} at{NBSP}{degree.school}.
     </h2>
     <p class="t-lead context">
-      {lead.exam} is {lead.explainer}. That rank took me to {degree.programme} at {degree.school}, class of{NBSP}{degree.classOf}.
+      {degree.award}, class of{NBSP}{degree.classOf}. I{NBSP}got in with an All-{WJ}India rank{NBSP}of{NBSP}{lead.rank} in {lead.exam}, {lead.explainer}.
     </p>
     <dl class="ledger">
       {
@@ -40,9 +42,11 @@ import { NBSP, WJ } from "@/lib/format";
   .statement {
     max-width: 14ch;
   }
+  /* Centred lines read best evened out: no word left alone on the last line. */
   .context {
     max-width: 40ch;
     margin-top: var(--s-5);
+    text-wrap: balance;
   }
   /* The ledger is a centred block whose rows read left to right, like a table. */
   .ledger {

@@ -2,6 +2,7 @@
 const items = [
   { href: "/#experience", id: "experience", label: "Experience" },
   { href: "/#projects", id: "projects", label: "Projects" },
+  { href: "/#education", id: "education", label: "Education" },
   { href: "/#about", id: "about", label: "About" },
   { href: "/#contact", id: "contact", label: "Let’s talk", strong: true },
 ];
@@ -176,19 +177,24 @@ const items = [
     ul {
       justify-content: space-between;
     }
-    /* Five items on a phone's width: the labels go semi-condensed (Mona Sans's width axis) and
-       the padding tightens, so nothing has to leave the dock. */
+    /* The home mark and five labels on a phone's width: the labels go condensed (Mona Sans's
+       width axis) and the padding tightens, so nothing has to leave the dock. A sixth item
+       (Writing, once it has posts) won't fit: phones would then need a menu. */
     a {
       font-stretch: var(--wdth-compact);
-      padding-inline: var(--s-3);
+      padding-inline: var(--s-2);
     }
     a.home {
       width: 38px;
     }
   }
+  /* The narrowest phones: the dock's inset and the gaps give up their last few pixels. */
   @media (max-width: 380px) {
-    a {
-      padding-inline: var(--s-2);
+    .dock {
+      padding: var(--s-1);
+    }
+    ul {
+      gap: 0;
     }
   }
 </style>

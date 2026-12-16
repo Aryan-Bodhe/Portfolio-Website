@@ -127,8 +127,17 @@ test.describe("home", () => {
   test("dock links point at page sections", async ({ page }) => {
     await page.goto("/");
     const hrefs = await page.locator(".dock a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(["/#top", "/#experience", "/#projects", "/#about", "/#contact"]);
+    expect(hrefs).toEqual(["/#top", "/#experience", "/#projects", "/#education", "/#about", "/#contact"]);
     await expect(page.locator(".dock a.home")).toHaveAccessibleName("Back to the top");
+  });
+
+  test("dock: every item fits, down to a 360px phone", async ({ page }) => {
+    for (const width of [360, 390, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto("/");
+      const over = await page.locator(".dock ul").evaluate((ul) => ul.scrollWidth - ul.clientWidth);
+      expect(over, `dock overflow at ${width}px`).toBe(0);
+    }
   });
 
   test("dock: a link glides to its section and lands on it, and the mark goes back to the top", async ({ page }) => {
@@ -168,10 +177,14 @@ test.describe("home", () => {
     ]);
   });
 
-  test("education: leads with the JEE Advanced rank, then the ledger", async ({ page }) => {
+  test("education: leads with the degree and the rank that got him in, then the ledger", async ({ page }) => {
     await page.goto("/#education");
     const section = page.locator("#education");
-    await expect(section.locator("h2")).toHaveText(/All-\u2060?India rank\s2,415 in JEE\sAdvanced\./);
+    await expect(section.locator("h2")).toHaveText(/Mathematics &\sComputing at\sIIT\sHyderabad\./);
+    await expect(section.locator(".context")).toContainText(/rank\sof\s2,415 in JEE\sAdvanced/);
+    // It comes after Projects, as the dock lists it.
+    const [projects, education] = await Promise.all(["#projects", "#education"].map((s) => topOf(page, s)));
+    expect(education).toBeGreaterThan(projects);
     await expect(section.locator("dt")).toHaveText(["JEE\u00A0Main", "UGEE", "MHT-\u2060CET", "Innov-\u2060AI-\u2060thon"]);
     // The hero's third slide sends people here.
     await expect(page.locator("a[href='#education']").first()).toBeAttached();

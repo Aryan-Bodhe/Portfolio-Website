@@ -7,7 +7,7 @@ import { NBSP, WJ } from "@/lib/format";
 export const degree = {
   school: `IIT${NBSP}Hyderabad`,
   schoolFull: "Indian Institute of Technology Hyderabad",
-  programme: "Mathematics & Computing",
+  programme: `Mathematics &${NBSP}Computing`,
   award: "B.Tech",
   years: `2023–${WJ}27`,
   classOf: 2027,
@@ -17,7 +17,7 @@ export const degree = {
 export const lead = {
   exam: `JEE${NBSP}Advanced`,
   rank: "2,415",
-  explainer: "the entrance exam for the IITs",
+  explainer: `the${NBSP}entrance exam for the${NBSP}IITs`,
 };
 
 export interface Achievement {
@@ -35,7 +35,7 @@ export const achievements: Achievement[] = [
   },
   {
     name: "UGEE",
-    what: "IIIT Hyderabad’s entrance exam",
+    what: `IIIT${NBSP}Hyderabad’s entrance exam`,
     result: `All-${WJ}India rank${NBSP}41`,
   },
   {
@@ -45,7 +45,7 @@ export const achievements: Achievement[] = [
   },
   {
     name: `Innov-${WJ}AI-${WJ}thon`,
-    what: "The AI hackathon at Elan & Nvision, IIT Hyderabad’s festival, for my team’s handwritten equation solver",
+    what: `The AI hackathon at Elan &${NBSP}Nvision, IIT${NBSP}Hyderabad’s festival, for my team’s handwritten equation solver`,
     result: `3rd${NBSP}prize`,
   },
 ];

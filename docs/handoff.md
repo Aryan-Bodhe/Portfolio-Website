@@ -1,6 +1,6 @@
 # Handoff (16 Dec 2026)
 
-Where the site stands (phase 1 accepted; phase 2 built, with a second round of your changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2 built, with three rounds of your changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
 **Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
 - PR #1 (`chore/session-setup`) is merged as `50144e4`.
@@ -261,7 +261,7 @@ About comes before Hire so the page order matches the dock (Experience, Projects
 **Copy for your voice pass** (facts from the résumé and public READMEs only)
 - **Experience summaries and points.** EGDQ and XCom are left out as internal names. The performance-review point names two of its three qualities.
 - **The goal calculator stands for your résumé's "Statistical Financial Planning Tool"**, going by its README. Correct me if that's wrong.
-- **Education:** "That rank took me to Mathematics & Computing at IIT Hyderabad".
+- **Education:** "That rank took me to Mathematics & Computing at IIT Hyderabad" (replaced in round 3, when the section began leading with the degree).
 - **All five case studies**, especially:
   - Lucy's "Version 1.0 runs on GPT-5.4-mini", from its README;
   - the flight model's findings, rounded from the README: $31, about $34, R² to two places.
@@ -291,7 +291,7 @@ You asked for these changes after going through the built site. Each change has 
 | `phase2/projects-loop` | `5d99427`, `6edac06` | Projects becomes a loop that opens on Lucy, with the last project at its left and the neighbours dimmed. It moves on every 7s, timed by a ring on its pause button. |
 | `phase2/contact` | `cc90a34`, `6d1b1a2` | "Hire me" becomes "Let’s talk" (`#contact`). Monochrome marks sit beside the GitHub, LinkedIn, email and résumé links. Footer links go two by two on phones. |
 | `phase2/scroll-feel` | `d5e24ff` | Glides run on one eased curve (`--ease-glide`): quick to pick up, fast through the middle, a soft landing. Links land exactly, even while the trace resizes. The dock gets a "Back to the top" mark and stays put on desktop. |
-| `phase2/proofs-impact` | `fe52b31`, and the commit after it | Proofs cards are sized by impact, 16:10 and bigger on laptops. The line stays in front of every card and centres above the dock. Card places are re-simulated so no two meet and none rests on the dock. |
+| `phase2/proofs-impact` | `fe52b31`, `889cf3c`, `700d23f`, `06bdaad` | Proofs cards are sized by impact, 16:10 and bigger on laptops. The line stays in front of every card and centres above the dock. Card places are re-simulated so no two meet and none rests on the dock. `700d23f` is this section of the handoff; `06bdaad` is the "tuck" arrangement that round 3 replaced. |
 
 **What changed, by your points**
 1. **Sections glide, with no stops halfway.**
@@ -338,7 +338,7 @@ You asked for these changes after going through the built site. Each change has 
 **Open questions for you** (blind critics disagreed, so these are your call)
 - **Proofs resting frames.** The line ends on whole words, sitting tight to the screen edge. One critic wanted no cut words; another wanted the line anchored on the margins with a word bleeding off. Both can't be true: the 72px margin is wider than a word space.
 - **Projects header.** The title sits on the page gutter, like every section's. The count and arrows align to the card's edges. One round asked for the second; the next flagged the split.
-- **Proofs card size.** The cards are capped by the screen's height so that, at rest, two cards, the line and the dock all fit. They could go bigger only by tucking partly behind the line at rest. Say if you'd like that.
+- **Proofs card size.** The cards are capped by the screen's height so that, at rest, two cards, the line and the dock all fit. They could go bigger only by tucking partly behind the line at rest. Say if you'd like that. (Answered in round 3: Lucy and COMET now straddle the line at the centre.)
 
 **Checks (branch `phase2/proofs-impact`)**
 - `make verify`: 0 errors, 0 warnings, 0 hints. Playwright: 56 passed, 6 skipped (desktop-only or phone-only by design).
@@ -351,10 +351,77 @@ You asked for these changes after going through the built site. Each change has 
 
 **Your To-Do.md** (art ideas per project) is untouched and uncommitted. It feeds the art pass.
 
+## Phase 2, round 3: your changes (16 Dec 2026)
+You asked for three things: the proofs cards arranged around the centre by impact, scrolling that crosses the page quickly, and a better home for the JEE rank. Each change has its own branch, stacked on `phase2/proofs-impact` in the order below. None of these branches is pushed.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/scroll-speed` | `2a20958` | Scrolling on while a glide runs carries the page past several sections, then lands on one. |
+| `phase2/proofs-centre` | `760e979`, `5f36c3e` | The proofs cards end in a pinwheel around the centre, placed by impact, not by date. The second commit gives the top cards room under the screen's edge (blind critique). |
+| `phase2/education-nav` | (this commit) | Education moves after Projects, leads with the degree and joins the dock. The phone dock fits the extra item. |
+
+**Current page order (home):** hero, Ask my portfolio, From proofs to production, Experience, Projects, Education, About, Let’s talk, footer. The dock follows it: the home mark, Experience, Projects, Education, About, Let’s talk.
+
+**What changed, by your points**
+1. **Scrolling quickly to the top, or to any section, is fast now.** You've signed this off ("Cool scrolling is all ready").
+   - Cause: while a glide ran, every further wheel event in the same direction was dropped. A run of scrolling moved one section per glide, with a wait between.
+   - Now, scrolling that holds up while the page moves pushes a target ahead of it: 1.6px for each px scrolled, at most 1.5 screens ahead of the page.
+   - The page follows that target as a critically damped spring, fast while it's far and slowing as it nears. 120ms after the scrolling stops, it lands on the nearest section. Each new gesture while it moves heads one section further.
+   - A trackpad's fading momentum never pushes, so one gentle swipe still moves exactly one section.
+   - Also fixed: "Ask my portfolio" is 16px taller than the screen, which gave it a second resting place that ate a gesture. A section less than 32px taller than the screen now counts as one screen.
+2. **Proofs cards around the centre, by impact.**
+   - The tuck version (`06bdaad`, `r41`) put Lucy above the line and COMET below it, and let the others rise in date order. You said that read as a timeline, and it did.
+   - Landscape now ends on a pinwheel:
+     - Lucy and COMET side by side across the middle, with the line running through both;
+     - Flight pricing above COMET and NovaPlay below Lucy;
+     - the solver in the top-left corner and the ball tree in the bottom-right.
+   - The scene opens with just the two corner cards; the other four rise into place.
+   - Phones have no room for six cards around a line that size. There the cards rise as one column and the scene ends on Lucy above the line and COMET below it.
+   - Simulated clean (no two cards meet, none on the dock, captions clear of the letters) on twelve screens from 360×640 to 1920×1080.
+3. **Education. You asked me to decide:** an Education section after Projects, or moving About elsewhere to make room for a life-and-experiences archive like your friend's. My decision:
+   - **Education stays on the home page, after Projects, with its own dock item.** It is headline marketing for the next few years, as you said, and a recruiter expects to find it.
+   - **It leads with the degree:** "Mathematics & Computing at IIT Hyderabad." That stays true for a whole career. The lead line under it gives "B.Tech, class of 2027" and the rank that got you in, with the exam explained. The ledger is unchanged.
+   - **How it ages:** the ranks matter most in the first years after you graduate. Later they can leave the lead line and the ledger without the section changing shape. Much later, Education can shrink into a line in About. Nothing else depends on the ranks except hero slide 3, which will be the first thing to change anyway.
+   - **About stays on the home page.** The archive of your life and experiences becomes the writing section: its own page, hidden until the first post, linked from the dock. That is a later unit of its own.
+   - **The phone dock.** Five labels plus the home mark overflowed phones by 46–83px. The labels are now set at Mona Sans's narrowest width (75%) with tighter padding. Under 381px wide, the dock's inset and gaps give up a few pixels. Everything fits down to 360px, and a new test checks it.
+   - **A sixth item won't fit on phones.** When Writing joins the dock, phones will need a menu instead (the home mark, "Menu" and "Let’s talk", with a sheet listing the sections).
+
+**For the copy pass**
+- The Education heading now repeats hero slide 3's headline word for word, and its lead line nearly repeats slide 3's sub. Slide 3's button ("See education and ranks") leads from one to the other. Either slide 3 changes (it's the pedigree slide, which ages first) or the section gets its own sentence. No copy was cut.
+
+**Checks (branch `phase2/education-nav`)**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints. `npm run build`: 6 pages.
+- Playwright: 60 passed, 8 skipped (desktop-only or phone-only by design).
+  - New on `phase2/scroll-speed`: a gentle swipe moves one section; a long run of scrolling carries past at least three sections and lands on one in under 5s (this one fails on the old engine).
+  - New here: the dock fits every item at 360, 390 and 1440 (it fails with the old phone CSS, 73px over).
+- Screenshots:
+  - `.screens/r41`: proofs, the tuck version (replaced);
+  - `r42`: proofs as it stands, at 0, 25, 50, 75 and 100% on ten screens;
+  - `r43`: every scene on the full critique set, for Education and the dock, plus the proofs scene after the top-edge fix.
+
+**Blind critique (r43 for Education and the dock, r42 for the proofs scene)**
+- **Applied:**
+  - **Education heading breaks.** No-break spaces keep "& Computing" and "at IIT Hyderabad" together, so it reads "Mathematics / & Computing / at IIT Hyderabad." at every width, as the hero does.
+  - **The lead line on phones.** It is balanced, with "I got", "rank of 2,415", "the entrance" and "the IITs" kept whole, so it breaks by sentence and clause: four lines on phones, three wider.
+  - **"IIT Hyderabad" and "IIIT Hyderabad"** no longer split in the ledger.
+  - **The proofs cards hugged the top edge.** Flight pricing rested 11–16px under the top of the screen and the solver about 20px. Flight moved down 3svh and now clears about 35–50px. The solver moved 0.5svh; any lower and it meets Lucy at 1024×768. Re-simulated clean on all twelve screens. This is a commit on `phase2/proofs-centre`.
+- **Left for the art pass:**
+  - **The two largest cards' art is hidden behind the line, and every card's art is small, faint and parked top-right.** Both come from one cause: the cards show the hero posters, which are composed around a headline at the lower left. The new proofs art should fill its card and keep its focal point off the line's band: above the line for Lucy, below it for COMET.
+  - **Lucy's trace runs into its card's right edge.**
+- **Declined:**
+  - **A tonal home mark, with "Let’s talk" as the filled pill.** The mark is white only while the hero is on screen: it's the lit state every item gets for its own section. A filled "Let’s talk" would look lit all the time.
+  - **Semi-condensed phone labels at 390 and 430.** Measured: 390 needs the narrowest width, since 80% already overflows. One width on every phone keeps them consistent.
+  - **An equal gap after the home mark.** The gaps between pills are equal, which is what shows when an item is lit. Matching the spacing between label texts would break the 360px fit.
+  - **Ledger descriptions wrapping early.** The description is already the flexible column. The early break is `text-wrap: pretty` keeping a word from sitting alone on the last line.
+  - **Captions passing under the line mid-scene, and Lucy's caption above its card.** Both were declined in earlier rounds: the line is meant to pass over the scene, and Lucy's caption sits on the side away from the line.
+  - **The ball tree far right at 1024.** It's the pinwheel's bottom-right corner.
+  - **The hero at 1100–1300px.** Handled in phase 1: the bars shorten from 1024 to 1199px.
+- **Your call (the rounds contradict each other):**
+  - **Where the line comes to rest.** This critic wanted "to production" centred, or starting on the page margin. At 1440 it ends about 75px short of the right margin, with "to" against the left edge of the screen. It's the round-2 open question ("Proofs resting frames"): one critic wanted no cut words, another wanted the margins with a word bleeding off. Three rounds have given three answers.
+  - **How bright the lit home mark is.** Round 2 called it a nit; this round calls it material.
+
 ## Next steps
-1. **You:** try the scroll feel on your laptop (`make preview`, http://localhost:4321). The curve and timings are tokens and constants, so they're easy to tune:
-   - the curve is `--ease-glide` in `tokens.css`;
-   - the durations are at the top of `glide.ts`.
+1. **You:** look at the pinwheel proofs, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 2. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
    - Flight pricing as a world map with routes;
@@ -362,13 +429,14 @@ You asked for these changes after going through the built site. Each change has 
    - the solver showing more ML;
    - new cards for the proofs scene.
 3. **The copy pass together.** No cuts until then.
-4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the new branches go after `phase2/footer`).
-5. **Phase 3 (polish):**
+4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, and the round-3 ones after `phase2/proofs-impact`).
+5. **The writing section** (your life-and-experiences archive): its own page, hidden until the first post, plus a phone menu for the dock once it has a sixth item.
+6. **Phase 3 (polish):**
    - OG images per page, a designed 404, RSS (once writing exists);
    - remove the unused GSAP;
    - responsive checks down to 360px; media weight;
    - `scripts/encode-hero.sh`.
-6. **Before launch:**
+7. **Before launch:**
    - the deferred gate-3 design decisions;
    - your photos and screenshots replacing the interim art;
    - a critique round over the whole site.
