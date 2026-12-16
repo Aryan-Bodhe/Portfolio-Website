@@ -127,7 +127,30 @@ test.describe("home", () => {
   test("dock links point at page sections", async ({ page }) => {
     await page.goto("/");
     const hrefs = await page.locator(".dock a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(["/#experience", "/#projects", "/#about", "/#contact"]);
+    expect(hrefs).toEqual(["/#top", "/#experience", "/#projects", "/#about", "/#contact"]);
+    await expect(page.locator(".dock a.home")).toHaveAccessibleName("Back to the top");
+  });
+
+  test("dock: a link glides to its section and lands on it, and the mark goes back to the top", async ({ page }) => {
+    await page.goto("/");
+    const dock = page.locator(".dock");
+    // On the way to Projects the page passes the trace, which changes height as it starts to play.
+    await dock.getByRole("link", { name: "Projects" }).click();
+    await expect(page).toHaveURL(/\/#projects$/);
+    await restingY(page);
+    // Measured on screen, since the trace above may still be growing (the browser keeps what's
+    // on screen in place when it does).
+    expect(await page.locator("#projects").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+    await expect(page.locator("#projects")).toBeFocused();
+    await dock.getByRole("link", { name: "Back to the top" }).click();
+    expect(await restingY(page)).toBe(0);
+    await expect(dock.locator("a.home")).toHaveClass(/is-active/);
+  });
+
+  test("dock: at the end of the page the last section stays lit", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(page.locator(".dock a[data-section='contact']")).toHaveClass(/is-active/);
   });
 
   test("experience: roles newest first, tools linked to their repos", async ({ page }) => {
@@ -297,7 +320,10 @@ test.describe("home", () => {
     const end = await page
       .locator(".proofs")
       .evaluate((el) => Math.round(el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight));
-    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), end);
+    // A flick that runs into the end stops there: the rest of its momentum doesn't carry on.
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), end - 150);
+    for (const dy of [90, 80, 70, 60, 50, 40]) await page.mouse.wheel(0, dy);
+    expect(await restingY(page)).toBe(end);
     await page.mouse.wheel(0, 100);
     expect(await restingY(page)).toBe(await topOf(page, "#experience"));
     await page.mouse.wheel(0, -100);

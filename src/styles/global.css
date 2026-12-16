@@ -14,11 +14,12 @@ html {
   text-size-adjust: 100%;
   color-scheme: dark;
 }
-/* In-page links (the dock, the hero's buttons) glide to their section instead of jumping. */
-@media (prefers-reduced-motion: no-preference) {
-  html {
-    scroll-behavior: smooth;
-  }
+/* In-page links glide to their section by script (glide.ts), on one curve; no
+   scroll-behavior: smooth here, or a link opened from another page would animate past sections
+   that change height as they come into view, and land in the wrong place. A section a link
+   focuses (tabindex -1) shows no ring: the focus is only a starting point for Tab. */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 body {
   min-height: 100svh;

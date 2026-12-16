@@ -6,6 +6,8 @@
 import { copyEmail } from "./copy-email";
 import { GAP, LEAD, stepDuration } from "./trace-timing";
 
+const DWELL = 400; // ms the console stays in view before it plays by itself
+
 export function initTrace(): void {
   const root = document.querySelector<HTMLElement>("[data-trace]");
   if (!root) return;
@@ -149,15 +151,22 @@ export function initTrace(): void {
   const first = lists[0];
   if (first) finish(first);
   if (live) live.textContent = "";
-  // Start only once most of the console is on screen (all of it if it fits), so the run is seen.
+  // Start only once most of the console is on screen (all of it if it fits), so the run is seen,
+  // and has stayed there a moment: a glide passing it on the way to another section shouldn't
+  // start it (stacked, the console then grows as it plays, above wherever the page went).
+  let dwell = 0;
   new IntersectionObserver(
     ([entry], observer) => {
-      if (!entry.isIntersecting || hasAutoplayed) return;
+      if (hasAutoplayed) return;
+      window.clearTimeout(dwell);
       const needed = Math.min(0.8, (window.innerHeight * 0.7) / entry.boundingClientRect.height);
-      if (entry.intersectionRatio < needed) return;
-      hasAutoplayed = true;
-      observer.disconnect();
-      if (!reduce.matches) play(current);
+      if (!entry.isIntersecting || entry.intersectionRatio < needed) return;
+      dwell = window.setTimeout(() => {
+        if (hasAutoplayed) return;
+        hasAutoplayed = true;
+        observer.disconnect();
+        if (!reduce.matches) play(current);
+      }, DWELL);
     },
     { threshold: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] },
   ).observe(consoleEl ?? root);

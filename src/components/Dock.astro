@@ -9,6 +9,11 @@ const items = [
 
 <nav class="dock" aria-label="Sections">
   <ul role="list">
+    <li>
+      <a class="home" href="/#top" data-section="top" aria-label="Back to the top">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"></circle><circle class="dot" cx="12.4" cy="7.6" r="2.2"></circle></svg>
+      </a>
+    </li>
     {
       items.map((item) => (
         <li>
@@ -22,16 +27,25 @@ const items = [
 </nav>
 
 <script>
-  // Out of the way while reading down the page, back on any scroll up or keyboard focus.
+  // Out of the way while reading down the page, back on any scroll up or keyboard focus. Not on
+  // the home page's desktop frames: each keeps room for the dock, and scrolling up to bring it
+  // back would glide a whole section.
   const dock = document.querySelector<HTMLElement>(".dock");
+  const framed = () =>
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches && document.querySelector("main > .scene") !== null;
   if (dock) {
     let lastY = window.scrollY;
     window.addEventListener(
       "scroll",
       () => {
         const y = window.scrollY;
+        // A link moving the page (glide.ts) isn't someone reading down: the dock stays.
+        if ("linkGlide" in document.documentElement.dataset) {
+          lastY = y;
+          return;
+        }
         if (Math.abs(y - lastY) < 8) return;
-        dock.classList.toggle("is-hidden", y > lastY && y > window.innerHeight * 0.5);
+        dock.classList.toggle("is-hidden", !framed() && y > lastY && y > window.innerHeight * 0.5);
         lastY = y;
       },
       { passive: true },
@@ -54,15 +68,22 @@ const items = [
       }
     };
     const visible = new Map<string, boolean>();
+    // The section crossing the middle of the screen is the current one; at the very end of the
+    // page that is the footer, which has no link, so the last section stays lit.
+    const update = () => {
+      const atEnd = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+      const current = atEnd ? sections.at(-1) : sections.find((s) => visible.get(s.id));
+      setActive(current ? current.id : null);
+    };
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) visible.set(e.target.id, e.isIntersecting);
-        const current = sections.find((s) => visible.get(s.id));
-        setActive(current ? current.id : null);
+        update();
       },
       { rootMargin: "-45% 0px -50% 0px" },
     );
     sections.forEach((s) => io.observe(s));
+    window.addEventListener("scrollend", update, { passive: true });
   }
 </script>
 
@@ -115,6 +136,24 @@ const items = [
       background: var(--wash);
     }
   }
+  /* Home: the site's mark (the favicon's, without its yellow, which only ever means waiting on
+     a person) in a round button the dock's height, lit while the hero is on screen. */
+  a.home {
+    justify-content: center;
+    width: 42px;
+    padding-inline: 0;
+  }
+  .home svg {
+    width: var(--s-5);
+    height: var(--s-5);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+  }
+  .home .dot {
+    fill: currentColor;
+    stroke: none;
+  }
   /* The one conversion link reads a step brighter than the rest. */
   a.strong {
     color: var(--ink);
@@ -137,15 +176,19 @@ const items = [
     ul {
       justify-content: space-between;
     }
-  }
-  @media (max-width: 420px) {
+    /* Five items on a phone's width: the labels go semi-condensed (Mona Sans's width axis) and
+       the padding tightens, so nothing has to leave the dock. */
     a {
-      padding-inline: 12px;
+      font-stretch: var(--wdth-compact);
+      padding-inline: var(--s-3);
+    }
+    a.home {
+      width: 38px;
     }
   }
-  @media (max-width: 370px) {
+  @media (max-width: 380px) {
     a {
-      padding-inline: 9px;
+      padding-inline: var(--s-2);
     }
   }
 </style>
