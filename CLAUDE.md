@@ -53,4 +53,5 @@ Sources of truth:
 - Node is 22.23.3, so Astro is pinned to 7.4.1. Astro 7.4.2 and later need Node 22.23.4 or newer. The handoff has the upgrade plan.
 - Mona Sans: `tnum` gives a dotted zero, so don't use tabular figures in labels. It has no U+2011 or U+2010 glyph, so put a word joiner (`WJ` in `src/config/site.ts`) after a hyphen.
 - Lightning CSS collapses a prefixed and unprefixed `backdrop-filter` pair into the `-webkit-` one only, which Chrome ignores.
+- Lightning CSS also folds `animation-timeline` into an `animation` shorthand in the same rule, which browsers reject. Set the timeline in a separate rule (see `Proofs.astro`).
 - The global reset caps `svg` at `max-width: 100%`. Hero art overrides it.

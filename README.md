@@ -2,7 +2,7 @@
 
 The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a final-year Mathematics & Computing student at IIT Hyderabad. It's meant to be his main home on the web: for recruiters, for freelance clients who want agents built, and for everyone else.
 
-**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, the projects with their case studies, About and Hire are built; the sliding-text scene, the footer and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
+**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, the projects with their case studies, About, Hire and the sliding-text scene are built; the footer, polish and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
 
 ## What's here
 - **Hero story carousel:** three slides, each a claim backed by proof. Each slide's backdrop is drawn in code from Aryan's own project data: an agent trace, the pipelines COMET watches, and a ball tree from his C++ k-NN project. Video loops will replace them later.

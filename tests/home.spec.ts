@@ -195,6 +195,14 @@ test.describe("reduced motion", () => {
     await page.locator("[data-prompt='thinking']").click();
     await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
   });
+
+  test("the sliding line stands still and wraps", async ({ page }) => {
+    await page.goto("/");
+    const line = page.locator("#proofs-title");
+    await expect(line).toHaveText("From proofs to production");
+    expect(await line.evaluate((el) => getComputedStyle(el).whiteSpace)).not.toBe("nowrap");
+    expect(await line.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+  });
 });
 
 test.describe("without JavaScript", () => {

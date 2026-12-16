@@ -1,0 +1,172 @@
+---
+/**
+ * "From proofs to production": one very large line that slides sideways as the scene scrolls past,
+ * between tilted cards of art from real projects (maths on the left, production on the right),
+ * which drift at different speeds. Pure CSS scroll-driven animation: no script. Where that isn't
+ * supported, or motion is reduced, the line wraps and everything stands still.
+ */
+import HeroArt from "@/components/hero/HeroArt.astro";
+import type { HeroArt as Art } from "@/config/site";
+
+interface Card {
+  art: Art;
+  label: string;
+  /** Tilt in degrees and drift speed (share of the card's height over the scene). */
+  tilt: number;
+  speed: number;
+}
+const top: Card[] = [
+  { art: "balltree", label: "Ball tree k-NN, 2024", tilt: -5, speed: 0.5 },
+  { art: "pipelines", label: "COMET at Expedia, 2026", tilt: 4, speed: 0.9 },
+];
+const bottom: Card[] = [
+  { art: "solver", label: "Equation solver, 2025", tilt: 3, speed: 0.8 },
+  { art: "spans", label: "Lucy, 2026", tilt: -4, speed: 0.4 },
+];
+---
+
+<section class="proofs" aria-labelledby="proofs-title">
+  <div class="row row--top" aria-hidden="true">
+    {
+      top.map((card) => (
+        <figure class="card" style={`--tilt:${card.tilt}deg;--speed:${card.speed}`}>
+          <div class="frame">
+            <HeroArt art={card.art} frame="slide" />
+          </div>
+          <figcaption class="t-meta">{card.label}</figcaption>
+        </figure>
+      ))
+    }
+  </div>
+  <h2 class="sweep" id="proofs-title">From proofs to production</h2>
+  <div class="row row--bottom" aria-hidden="true">
+    {
+      bottom.map((card) => (
+        <figure class="card" style={`--tilt:${card.tilt}deg;--speed:${card.speed}`}>
+          <div class="frame">
+            <HeroArt art={card.art} frame="slide" />
+          </div>
+          <figcaption class="t-meta">{card.label}</figcaption>
+        </figure>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .proofs {
+    display: grid;
+    /* one viewport-wide column: the line may overflow it, the card rows must not stretch with it */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-7);
+    padding-block: var(--scene-y);
+    overflow: clip;
+    view-timeline: --proofs block;
+  }
+
+  /* Static by default: the line wraps on the page column. */
+  .sweep {
+    padding-inline: var(--page-x);
+    font-size: var(--step-4);
+    line-height: var(--step-4-lh);
+    letter-spacing: var(--step-4-track);
+    font-weight: var(--w-marquee);
+    font-stretch: var(--wdth-marquee);
+  }
+
+  /* Cards sit in two rows, maths on the left and production on the right, offset from each other
+     so the rows don't read as a grid. */
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--gutter);
+    padding-inline: calc(var(--page-x) + var(--s-8));
+  }
+  .row--top {
+    align-items: flex-end;
+  }
+  .row--top .card:last-child {
+    margin-top: var(--s-9);
+  }
+  .row--bottom .card:first-child {
+    margin-left: 12vw;
+  }
+  .row--bottom .card:last-child {
+    margin-top: var(--s-8);
+  }
+  .card {
+    width: clamp(10rem, 24vw, 22rem);
+    transform: rotate(var(--tilt));
+  }
+  .frame {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--r-media);
+    background: var(--surface);
+  }
+  figcaption {
+    margin-top: var(--s-3);
+    padding-left: var(--s-2);
+  }
+
+  /* Where scroll-driven animation exists and motion is welcome: one line, never wrapped, at the
+     largest step, carried from right to left across the scene while the cards drift upward. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .sweep {
+        justify-self: start;
+        width: max-content;
+        padding-inline: 0;
+        font-size: var(--step-5);
+        line-height: var(--step-5-lh);
+        letter-spacing: var(--step-5-track);
+        white-space: nowrap;
+        animation: carry linear both;
+      }
+      .card {
+        animation: drift linear both;
+      }
+      /* The timeline goes in a rule of its own: Lightning CSS folds it into the animation
+         shorthand otherwise, which browsers reject, dropping the animation. */
+      .proofs .sweep {
+        animation-timeline: --proofs;
+        animation-range: cover 10% cover 90%;
+      }
+      .proofs .card {
+        animation-timeline: --proofs;
+      }
+    }
+  }
+  @keyframes carry {
+    from {
+      transform: translateX(calc(var(--page-x) + 25vw));
+    }
+    to {
+      transform: translateX(calc(-100% + 100vw - var(--page-x) - 25vw));
+    }
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(calc(var(--speed) * 40%)) rotate(var(--tilt));
+    }
+    to {
+      transform: translateY(calc(var(--speed) * -40%)) rotate(var(--tilt));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .proofs {
+      gap: var(--s-6);
+    }
+    .row {
+      padding-inline: var(--page-x);
+    }
+    .card {
+      width: 42vw;
+    }
+    .row--bottom .card:first-child {
+      margin-left: var(--s-5);
+    }
+  }
+</style>
