@@ -1,0 +1,173 @@
+---
+/**
+ * About: a short bio in Aryan's voice (src/data/about.md; the [brackets] are his to fill), then
+ * his education (the degree and his entrance-exam ranks), languages and links. Laid out on the
+ * Experience grid: title left, words right. The title stays at the side while the words scroll
+ * past it and leaves with the section. The portrait goes in the left column once he sends one.
+ */
+import { Content as Bio } from "@/data/about.md";
+import Icon from "@/components/Icon.astro";
+import { site } from "@/config/site";
+import { degree, ranks } from "@/data/education";
+
+/** From the résumé. */
+const languages = "English (professional), Marathi (native), Hindi (fluent), Japanese (beginner)";
+---
+
+<section class="about scene" id="about" aria-labelledby="about-title">
+  <div class="page grid">
+    <h2 class="t-h2 title" id="about-title">About</h2>
+    <div class="main">
+      <div class="prose bio">
+        <Bio />
+      </div>
+      {/* Its own id, so the Ask console's "See education" still lands on it. */}
+      <section class="education" id="education" aria-labelledby="education-title">
+        <h3 class="t-h3" id="education-title">Education</h3>
+        <p class="degree">{degree.award} in {degree.programme}</p>
+        <p class="school">{degree.schoolFull}, {degree.years}</p>
+        <h4 class="ranks-title">Entrance exams</h4>
+        <dl class="ranks">
+          {
+            ranks.map((r) => (
+              <div class="rank">
+                <dt>{r.exam}</dt>
+                <dd class="result">{r.result}</dd>
+                <dd class="what">{r.what}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+      <dl class="facts">
+        <div>
+          <dt>Languages</dt>
+          <dd>{languages}</dd>
+        </div>
+        <div>
+          <dt>Elsewhere</dt>
+          <dd class="elsewhere">
+            <a class="link has-icon" href={site.socials.github}><Icon name="github" />GitHub</a>
+            <a class="link has-icon" href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a>
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  /* Each link carries its mark, so they need space between them, not a comma. */
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  /* Held where it rests in the section's frame (the scene's top padding) while the words go by;
+     the grid's end carries it away with the section. */
+  .title {
+    grid-column: 1 / span 4;
+    align-self: start;
+    position: sticky;
+    top: clamp(var(--s-8), 11svh, var(--s-9));
+  }
+  .main {
+    grid-column: 6 / -1;
+    max-width: var(--measure);
+  }
+  /* The opening paragraph is the introduction, set a step larger and in full white. */
+  .bio {
+    color: var(--ink-2);
+  }
+  .bio :global(p:first-child) {
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .education {
+    margin-top: var(--s-8);
+  }
+  .degree {
+    margin-top: var(--s-5);
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .school {
+    margin-top: var(--s-1);
+    color: var(--ink-2);
+  }
+  .ranks-title {
+    margin-top: var(--s-6);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    font-weight: var(--w-meta);
+    color: var(--ink-3);
+  }
+  /* A ledger: each exam and its result on one line, what the exam is beneath. */
+  /* No closing rule: the facts' own rule, below, ends the list. */
+  .ranks {
+    margin-top: var(--s-2);
+  }
+  .rank {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--s-4);
+    row-gap: var(--s-1);
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  /* The rows are set at body weight in --ink-2, a step under the degree, so the degree leads
+     and the ranks back it up rather than outweigh it. */
+  .rank dt,
+  .result {
+    font-size: var(--step-0);
+    line-height: var(--step-0-lh);
+    color: var(--ink-2);
+  }
+  .result {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .what {
+    grid-column: 1 / -1;
+    color: var(--ink-3);
+  }
+  .facts {
+    display: grid;
+    gap: var(--s-4);
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-2);
+  }
+  dt {
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 1023px) {
+    .main {
+      grid-column: 5 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    .grid {
+      display: block;
+    }
+    .main {
+      margin-top: var(--s-6);
+    }
+    .title {
+      position: static;
+    }
+  }
+</style>

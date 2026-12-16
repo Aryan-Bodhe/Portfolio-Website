@@ -8,8 +8,8 @@ The home page opens on a three-slide story carousel. Each slide's backdrop becom
 | Slide | Headline (as built; `src/config/site.ts` is the source) | Scene concept |
 |---|---|---|
 | 1 | I build AI agents that ask before they act. | Aryan seated in a dark room. Through a wall that opens to a night sky, small glowing points (tool calls) travel along the edges of a large graph that forms across the sky, like a slow migration of lights; one point pauses at a gate before moving on. |
-| 2 | Mathematics & Computing at IIT Hyderabad. | Aryan standing outdoors at night. Above, a constellation slowly assembles into a geometric construction (curves, a tree partition, a proof diagram). Calm and quiet. |
-| 3 | COMET triages 106 Airflow pipelines from Slack. | Aryan at a desk on a rooftop at dusk. Thin flight paths thread across the sky and merge into tidy parallel lines (pipelines), with one being rerouted. No airline or Expedia branding. |
+| 2 | COMET triages 106 Airflow pipelines from Slack. | Aryan at a desk on a rooftop at dusk. Thin flight paths thread across the sky and merge into tidy parallel lines (pipelines), with one being rerouted. No airline or Expedia branding. |
+| 3 | I build with the people who'll use it. | Aryan at a long table with two or three people, mid-conversation, one of them pointing at something on a laptop. Around them, the room's walls dissolve into the shapes of their day (a pager going off, a calendar, a stack of letters) that slowly settle into one simple, working tool on the table. Warm, human, unhurried. A real candid photo works as well as a video here. |
 
 ## Specs for every clip
 - Length about 5 s, **seamless loop** (the first and last frames match), 24 fps.

@@ -1,0 +1,336 @@
+---
+/**
+ * "From proofs to production": a pinned scene. The section is several screens tall; its stage
+ * stays on screen while scrolling through it carries one very large line from right to left,
+ * while flat cards of art from real projects float up behind it at different depths. Only their
+ * size follows impact, and depth with it: Lucy and COMET, far the largest, are nearest and move
+ * fastest; Flight pricing, the equation solver and NovaPlay are a size down and further away; the
+ * ball tree, smallest, is furthest and slowest. The line stays in front of every card, so a card
+ * never covers a word. Then the section releases into Experience.
+ *
+ * Pure CSS scroll-driven animation, plus a small script that measures the words so the line starts
+ * and ends on a word boundary (no stray letters at either edge). Where scroll-driven animation isn't
+ * supported, or motion is reduced, it is one still screen: the line wraps, the cards sit under it.
+ */
+import HeroArt from "@/components/hero/HeroArt.astro";
+import type { HeroArt as Art } from "@/config/site";
+
+/** Where a card that stays comes to rest: just above the line or just below it (see the CSS). */
+type Rest = "above" | "below";
+interface Card {
+  art: Art;
+  /** Shown inside the frame's lower-left corner, the name over the year. */
+  name: string;
+  year: number;
+  /** By impact, in three tiers: Lucy and COMET (l) far above Flight pricing, the solver and
+      NovaPlay (m), a step above the ball tree (s). */
+  size: "s" | "m" | "l";
+  /** Landscape: the column of the 12-column page grid the card stands on, and which of that
+      column's edges its own edge meets (its left edge on the column's start, or its right edge on
+      the column's end). */
+  col: number;
+  align: "start" | "end";
+  /** Portrait: which of the card's edges `xPortrait` (% of the width) places. */
+  anchorPortrait: "start" | "center" | "end";
+  xPortrait: number;
+  /** The card's top at the start and the end of its move, landscape and portrait: in % of the
+      screen's height, or, for the two cards that stay, where they rest by the line. */
+  y: [number, number | Rest];
+  yPortrait: [number, number | Rest];
+  /** The stretch of the pinned scroll the card moves over, in %, either way up. Before it, the
+      card waits below the screen; after it, it is gone above, or at rest. */
+  range: [number, number];
+}
+const ANCHOR = { start: 0, center: 0.5, end: 1 } as const;
+const at = (y: number | Rest) => (typeof y === "number" ? `${y}svh` : `var(--rest-${y})`);
+/* The cards cross the stage a few at a time (never more than three), in the order of the words the
+   line is showing:
+   - "From proofs": the ball tree (top right) and the solver (bottom left) are there from the
+     start, and drift up and out;
+   - "to": NovaPlay and then Flight pricing rise through on their own columns and leave at the top;
+   - "production": Lucy and COMET rise in and come to rest around the word, Lucy above the line on
+     the left, one column in, COMET below it on the page's right edge; on a phone, one above the
+     other on the screen's middle.
+   The scene rests on the line and those two alone. Depth sets the speed, one per tier: over the
+   whole pinned stretch the ball tree would travel 1.4 screen heights, the middle tier 2, Lucy and
+   COMET 2.8 (each card's distance over its range). Landscape, every card stands on a column of the
+   page grid, so cards that never meet still share its edges.
+   No two cards meet while both are on screen, and at rest nothing touches the dock or comes within
+   a gutter of the letters. All of this was checked by simulation on twelve screens, from a 360px
+   phone and a 375×620 Safari phone to 1920px, against where the letters measure. */
+const cards: Card[] = [
+  { art: "solver", name: "Equation solver", year: 2025, size: "m", col: 1, align: "start", anchorPortrait: "start", xPortrait: 6, y: [60, -16], yPortrait: [54, -22], range: [0, 38] },
+  { art: "balltree", name: "Ball tree k-NN", year: 2024, size: "s", col: 12, align: "end", anchorPortrait: "end", xPortrait: 94, y: [10, -14], yPortrait: [6, -18], range: [0, 17] },
+  { art: "pieces", name: "NovaPlay", year: 2026, size: "m", col: 4, align: "start", anchorPortrait: "center", xPortrait: 63, y: [100, -16], yPortrait: [100, -20], range: [6, 64] },
+  { art: "routes", name: "Flight pricing", year: 2026, size: "m", col: 9, align: "start", anchorPortrait: "center", xPortrait: 37, y: [100, -16], yPortrait: [100, -20], range: [27, 85] },
+  { art: "spans", name: "Lucy", year: 2026, size: "l", col: 2, align: "start", anchorPortrait: "center", xPortrait: 50, y: [149, "above"], yPortrait: [157, "above"], range: [50, 100] },
+  { art: "pipelines", name: "COMET at Expedia", year: 2026, size: "l", col: 12, align: "end", anchorPortrait: "center", xPortrait: 50, y: [185, "below"], yPortrait: [176, "below"], range: [55, 100] },
+];
+const words = ["From", "proofs", "to", "production"];
+---
+
+<section class="proofs" aria-labelledby="proofs-title">
+  <div class="stage" data-proofs>
+    <h2 class="sweep" id="proofs-title">
+      {words.map((word, i) => <><span>{word}</span>{i < words.length - 1 && " "}</>)}
+    </h2>
+    <div class="cards" aria-hidden="true">
+      {
+        cards.map((card) => (
+          <figure
+            class:list={["card", `card--${card.size}`]}
+            style={`--col:${card.col};--align:${ANCHOR[card.align]};--ap:${ANCHOR[card.anchorPortrait]};--xp:${card.xPortrait}vw;--yl0:${at(card.y[0])};--yl1:${at(card.y[1])};--yp0:${at(card.yPortrait[0])};--yp1:${at(card.yPortrait[1])};--r0:${card.range[0]}%;--r1:${card.range[1]}%`}
+          >
+            <div class="frame">
+              <HeroArt art={card.art} frame="slide" />
+            </div>
+            <figcaption class="t-meta"><span>{card.name}</span><span>{card.year}</span></figcaption>
+          </figure>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  // Where the line starts and ends: its first word on the page column's left edge and its last on
+  // the right edge, nudged so that no word is left cut in half by the edge of the screen.
+  const stage = document.querySelector<HTMLElement>("[data-proofs]");
+  const line = stage?.querySelector<HTMLElement>(".sweep");
+  if (stage && line) {
+    const words = [...line.querySelectorAll<HTMLElement>("span")];
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:var(--page-x)";
+    const fit = () => {
+      stage.append(probe);
+      const margin = probe.offsetWidth;
+      probe.remove();
+      const screen = stage.clientWidth;
+      const length = line.offsetWidth;
+      const spans = words.map((w) => [w.offsetLeft, w.offsetLeft + w.offsetWidth]);
+      // Glyphs reach a little past their boxes (the tracking is negative): keep that clear too.
+      const ink = 0.15 * parseFloat(getComputedStyle(line).fontSize);
+      // Start: the first word that runs past the column, if it shows at all, starts off screen.
+      // (The first and last words always show: the line's size keeps "From proofs" and
+      // "production" within the column, so neither is ever left alone at the far edge.)
+      let start = margin;
+      const cut = spans.slice(1).find(([, right]) => start + right > screen - margin);
+      if (cut && start + cut[0] < screen + ink) start = screen - cut[0] + ink;
+      // End: the last word that runs past the column on the left, if it shows, ends off screen.
+      let end = screen - margin - length;
+      const before = spans.slice(0, -1).reverse().find(([left]) => end + left < margin);
+      if (before && end + before[1] > -ink) end = -before[1] - ink;
+      line.style.setProperty("--carry-from", `${start}px`);
+      line.style.setProperty("--carry-to", `${end}px`);
+    };
+    new ResizeObserver(fit).observe(stage);
+    document.fonts.ready.then(fit);
+  }
+</script>
+
+<style>
+  .proofs {
+    view-timeline: --proofs block;
+    view-timeline-inset: 0; /* its default follows the page's scroll-padding (the dock's clearance) */
+  }
+  /* Still by default: the line wraps on the page column, and the cards sit under it. */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-8);
+    padding-block: var(--scene-y);
+    overflow: clip;
+  }
+  .sweep {
+    padding-inline: var(--page-x);
+    font-size: var(--step-4);
+    line-height: var(--step-4-lh);
+    letter-spacing: var(--step-4-track);
+    font-weight: var(--w-marquee);
+    font-stretch: var(--wdth-marquee);
+  }
+  .cards {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--s-7) var(--gutter);
+    padding-inline: var(--page-x);
+  }
+  .card {
+    position: relative;
+    width: var(--w-still);
+  }
+  .card--s {
+    --w-still: clamp(8rem, 22vw, 13rem);
+  }
+  .card--m {
+    --w-still: clamp(9rem, 26vw, 16rem);
+  }
+  .card--l {
+    --w-still: clamp(11rem, 34vw, 22rem);
+  }
+  .card:nth-child(even) {
+    margin-top: var(--s-7);
+  }
+  /* 16:10, the shape of the screenshots that will replace the drawn art. */
+  .frame {
+    position: relative;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: var(--r-media);
+    background: var(--surface);
+  }
+  /* The label sits inside the frame, in its lower-left corner, where every art is quietest: the
+     card is its frame and nothing else, so in the scene the label goes behind the line with it. On
+     two lines, the name over the year, it fits the smallest card. (Screenshots, when they replace
+     the art, will need a scrim under it.) */
+  figcaption {
+    position: absolute;
+    bottom: var(--s-3);
+    left: var(--s-3);
+    display: grid;
+    white-space: nowrap;
+  }
+  figcaption span:first-child {
+    color: var(--ink-2);
+  }
+
+  /* Where scroll-driven animation exists and motion is welcome: the section is tall enough to
+     scroll through, the stage pins to the screen meanwhile (overflow: clip, not hidden, so sticky
+     still works), and over the pinned stretch (the "contain" range) the line, never wrapped and at
+     the largest step, crosses the stage while the cards rise through it. The line is capped by the
+     screen's height, and by its width: "From proofs" (5.9em) and "production" (5.3em) must each
+     fit the page column whole, which only binds on phones. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .proofs {
+        height: 260svh;
+      }
+      /* The line is centred in the screen above the dock's clearance, so a card resting below it
+         stays clear of the dock. */
+      .stage {
+        /* The line's size, and its middle: the middle of the screen above the dock's clearance.
+           Its letters' ink reaches up to 0.36 of its size above that middle and 0.545 below (the
+           most measured on twelve screens, Mona Sans at the line's weight and width). Lucy and
+           COMET rest by these. */
+        --line-size: min(var(--step-5), 22svh, calc((100cqw - 2 * var(--page-x)) / 6));
+        --line-middle: calc((100svh - var(--dock-clear)) / 2);
+        --ink-above: 0.36;
+        --ink-below: 0.545;
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        align-content: center;
+        padding-block: 0 var(--dock-clear);
+        container-type: inline-size; /* the line's travel is measured on the stage, not 100vw */
+      }
+      .sweep {
+        position: relative;
+        z-index: 1;
+        justify-self: start;
+        width: max-content;
+        padding-inline: 0;
+        font-size: var(--line-size);
+        line-height: var(--step-5-lh);
+        letter-spacing: var(--step-5-track);
+        white-space: nowrap;
+        animation: carry linear both;
+      }
+      .cards {
+        position: absolute;
+        inset: 0;
+        display: block;
+        padding: 0;
+      }
+      /* Each card carries its landscape and portrait places (inline, so the stylesheet picks).
+         Landscape, it stands on a column of the page grid: the same 12 columns, margins and
+         gutters as every section, centred within --page-max on a wide screen. */
+      .card,
+      .card:nth-child(even) {
+        --col-w: calc((min(100cqw, var(--page-max)) - 2 * var(--page-x) - 11 * var(--gutter)) / 12);
+        --grid-x: calc((100cqw - min(100cqw, var(--page-max))) / 2 + var(--page-x));
+        /* Where the two cards that stay rest, one gutter clear of the letters' ink: above the line,
+           the card's foot (100% is its own height), or below it, its head. */
+        --rest-above: calc(var(--line-middle) - var(--ink-above) * var(--line-size) - var(--gutter) - 100%);
+        --rest-below: calc(var(--line-middle) + var(--ink-below) * var(--line-size) + var(--gutter));
+        --y0: var(--yl0);
+        --y1: var(--yl1);
+        position: absolute;
+        top: 0;
+        left: calc(
+          var(--grid-x) + (var(--col) - 1) * (var(--col-w) + var(--gutter)) + var(--align) * (var(--col-w) - var(--w))
+        );
+        width: var(--w);
+        margin: 0;
+        animation: rise linear both;
+      }
+      /* Sized by the screen's height as well as its width, so Lucy, COMET, the gutters and the
+         line fit one screen above the dock. Three tiers, about 1 : 1.35 : 2.35: Lucy and COMET far
+         above the middle tier, which is a clear step above the ball tree. */
+      .card--s {
+        --w: min(13vw, 17svh);
+      }
+      .card--m {
+        --w: min(18vw, 23svh);
+      }
+      .card--l {
+        --w: min(30vw, 40svh);
+      }
+      @media (orientation: portrait) {
+        .card,
+        .card:nth-child(even) {
+          --y0: var(--yp0);
+          --y1: var(--yp1);
+          left: calc(var(--xp) - var(--w) * var(--ap));
+        }
+        .card--s {
+          --w: min(40vw, 21svh);
+        }
+        .card--m {
+          --w: min(52vw, 27svh);
+        }
+        .card--l {
+          --w: min(80vw, 38svh);
+        }
+      }
+      /* The timeline goes in a rule of its own: Lightning CSS folds it into the animation
+         shorthand otherwise, which browsers reject, dropping the animation. Each card moves over
+         its own stretch of the pinned scroll. */
+      .proofs .sweep,
+      .proofs .card {
+        animation-timeline: --proofs;
+      }
+      .proofs .sweep {
+        animation-range: contain 0% contain 100%;
+      }
+      .proofs .card {
+        animation-range: contain var(--r0) contain var(--r1);
+      }
+    }
+  }
+  /* Until the script has measured the words: first word on the left edge of the page column, last
+     word on its right edge. */
+  @keyframes carry {
+    from {
+      transform: translateX(var(--carry-from, var(--page-x)));
+    }
+    to {
+      transform: translateX(var(--carry-to, calc(-100% + 100cqw - var(--page-x))));
+    }
+  }
+  @keyframes rise {
+    from {
+      transform: translateY(var(--y0));
+    }
+    to {
+      transform: translateY(var(--y1));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .stage {
+      gap: var(--s-7);
+    }
+  }
+</style>

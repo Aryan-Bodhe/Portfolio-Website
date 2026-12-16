@@ -1,0 +1,203 @@
+---
+/**
+ * Every project on one page, in the same row each: a picture on columns 1–4 and the words on the
+ * case studies' column. The first, Lucy, is the featured one: its row sits on a raised panel that
+ * reaches into the page margin, so its columns still line up with the rest, and a starred
+ * "Featured" sits by its title. A project shows its art, or a real screen where its `cover` says so.
+ */
+import { getCollection } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import ProjectThumb from "@/components/ProjectThumb.astro";
+import Icon from "@/components/Icon.astro";
+import Footer from "@/components/Footer.astro";
+import { site } from "@/config/site";
+import { monthRange, WJ } from "@/lib/format";
+
+const rows = (await getCollection("projects"))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((p, i) => ({
+    title: p.data.title,
+    summary: p.data.summary,
+    when: monthRange(p.data.start, p.data.end),
+    award: p.data.award,
+    stack: p.data.stack,
+    art: p.data.art,
+    shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
+    caseStudy: `/work/${p.id}`,
+    repo: p.data.repo,
+    featured: i === 0,
+  }));
+---
+
+<Base
+  title="Work"
+  description="Aryan Bodhe’s projects: Lucy, a terminal coding agent; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
+>
+  <header class="page head">
+    <h1 class="t-h1">Work</h1>
+    <p class="t-lead intro">
+      {`Five projects, each with a write-${WJ}up, Lucy first. The code for these and the rest of my work is on GitHub.`}
+    </p>
+  </header>
+
+  <div class="page">
+    <ol class="rows" role="list">
+      {
+        rows.map((r) => (
+          <li class:list={["row", { "row--featured": r.featured }]}>
+            <ProjectThumb art={r.art} shot={r.shot} href={r.caseStudy} inset={r.featured} />
+            <div class="text">
+              <div class="title-line">
+                <h2 class="t-h3 title">
+                  <a href={r.caseStudy}>{r.title}</a>
+                </h2>
+                {r.featured && (
+                  <p class="featured">
+                    <Icon name="star" />
+                    Featured
+                  </p>
+                )}
+              </div>
+              <p class="summary">{r.summary}</p>
+              <p class="t-meta">{r.when}</p>
+              {r.award && <p class="t-meta">{r.award}</p>}
+              <p class="t-meta">{r.stack.join(", ")}</p>
+              <p class="links">
+                {/* The name says which case study; it starts with the visible words, so speech
+                    input still finds it. */}
+                <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the case study: ${r.title}`}>
+                  Read the case study
+                </a>
+                <a class="link has-icon" href={r.repo}>
+                  <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
+                </a>
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+
+    <p class="rest">
+      <a class="link has-icon" href={site.socials.github}><Icon name="github" />Everything else is on GitHub</a>
+    </p>
+  </div>
+
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--s-10);
+  }
+  .intro {
+    max-width: 44ch;
+    margin-top: var(--s-5);
+  }
+
+  .rows {
+    display: grid;
+    gap: var(--s-9);
+    margin-top: var(--s-9);
+    list-style: none;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .row > :global(.thumb) {
+    grid-column: 1 / span 4;
+    align-self: start;
+  }
+  /* The featured row: a raised panel whose padding is taken back from the page margin, so its
+     picture and words stay on the same columns as every other row. Its corners follow the
+     picture's, one padding out. */
+  .row--featured {
+    --pad: var(--s-5);
+    margin-inline: calc(-1 * var(--pad));
+    padding: var(--pad);
+    border-radius: calc(var(--r-surface) + var(--pad));
+    background: var(--surface);
+  }
+  .text {
+    grid-column: 6 / -1;
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    max-width: var(--measure);
+  }
+  .title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  .featured {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-1) var(--s-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-pill);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-2);
+  }
+  .featured :global(.icon) {
+    color: var(--ink);
+  }
+  .title a {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .title a:hover,
+    .row:has(:global(.thumb):hover) .title a {
+      text-decoration-color: var(--ink);
+    }
+  }
+  .summary {
+    color: var(--ink-2);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-3);
+  }
+  .rest {
+    margin-block: var(--s-8) var(--scene-y);
+  }
+
+  /* Narrow desktops and tablets: the words start a column earlier, as in a case study. */
+  @media (max-width: 1023px) {
+    .text {
+      grid-column: 5 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    .row {
+      display: block;
+    }
+    /* A phone's margin is too narrow to reach into, so the panel becomes a band across the
+       screen, its words still on the page margin. */
+    .row--featured {
+      --pad: var(--page-x);
+      padding-block: var(--s-6);
+      border-radius: 0;
+    }
+    .rows {
+      gap: var(--s-8);
+      margin-top: var(--s-8);
+    }
+    .text {
+      margin-top: var(--s-4);
+    }
+  }
+</style>

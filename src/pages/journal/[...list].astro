@@ -1,0 +1,170 @@
+---
+/**
+ * The journal's list: every entry, newest first, under its year. Built only once there's an entry
+ * to read (drafts count in `astro dev` and `make drafts`), so the live site has no empty page.
+ */
+import { Image } from "astro:assets";
+import Base from "@/layouts/Base.astro";
+import Footer from "@/components/Footer.astro";
+import { journalEntries, dayAndMonth, type JournalEntry } from "@/lib/journal";
+
+export async function getStaticPaths() {
+  return (await journalEntries()).length > 0 ? [{ params: { list: undefined } }] : [];
+}
+
+const entries = await journalEntries();
+const years = new Map<number, JournalEntry[]>();
+for (const e of entries) {
+  const y = e.data.date.getUTCFullYear();
+  years.set(y, [...(years.get(y) ?? []), e]);
+}
+---
+
+<Base title="Journal" description="Aryan Bodhe’s journal: what has happened outside the work, written down as it happens.">
+  <header class="page head">
+    <h1 class="t-h1">Journal</h1>
+    <p class="t-lead lead">What has happened outside the work, written down while I still remember it well.</p>
+  </header>
+
+  <div class="page years">
+    {
+      [...years].map(([year, list]) => (
+        <section class="year" aria-labelledby={`y${year}`}>
+          <h2 class="t-h2 year-title" id={`y${year}`}>
+            {year}
+          </h2>
+          <ol class="entries" role="list">
+            {list.map((e) => (
+              <li class="entry">
+                {e.data.cover && (
+                  <a class="cover" href={`/journal/${e.id}`} tabindex="-1" aria-hidden="true">
+                    <Image src={e.data.cover.src} alt="" widths={[640, 1200]} sizes="(min-width: 1024px) 50vw, 92vw" />
+                  </a>
+                )}
+                <p class="t-meta when">
+                  <time datetime={e.data.date.toISOString().slice(0, 10)}>{dayAndMonth(e.data.date)}</time>
+                  {e.data.place && <span>{e.data.place}</span>}
+                  {e.data.draft && <span class="draft">Draft</span>}
+                </p>
+                <h3 class="t-h3 title">
+                  <a href={`/journal/${e.id}`}>{e.data.title}</a>
+                </h3>
+                <p class="summary">{e.data.summary}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ))
+    }
+  </div>
+
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--s-10);
+  }
+  .lead {
+    max-width: 40ch;
+    margin-top: var(--s-5);
+  }
+  .years {
+    display: grid;
+    gap: var(--s-9);
+    margin-block: var(--s-9) var(--scene-y);
+  }
+  /* The year holds the left of the page and stays in view beside its entries. */
+  .year {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    align-items: start;
+  }
+  .year-title {
+    grid-column: 1 / span 4;
+    position: sticky;
+    top: var(--s-6);
+    color: var(--ink-3);
+  }
+  /* Entries on column 6, the line the case studies and Work set their words on. */
+  .entries {
+    grid-column: 6 / -1;
+    display: grid;
+    gap: var(--s-7);
+    list-style: none;
+  }
+  /* The hairlines run to the column's end, like the footer's; the words keep to the measure. */
+  .entry > :not(.cover) {
+    max-width: var(--measure);
+  }
+  .entry {
+    display: grid;
+    gap: var(--s-3);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-2);
+  }
+  /* An entry with a photo leads with it: the journal is where pictures carry the colour. */
+  .cover {
+    display: block;
+    margin-bottom: var(--s-3);
+    overflow: hidden;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  .cover :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s-4);
+  }
+  /* A draft waits on Aryan to publish it: the one place the signal colour marks writing. Only
+     drafts builds show it. */
+  .draft {
+    padding-inline: var(--s-2);
+    border-radius: var(--r-pill);
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  .title a {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .title a:hover {
+      text-decoration-color: var(--ink);
+    }
+  }
+  .summary {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 1023px) {
+    .entries {
+      grid-column: 5 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    .years {
+      gap: var(--s-8);
+      margin-top: var(--s-8);
+    }
+    .year {
+      display: block;
+    }
+    .year-title {
+      position: static;
+      margin-bottom: var(--s-5);
+    }
+  }
+</style>

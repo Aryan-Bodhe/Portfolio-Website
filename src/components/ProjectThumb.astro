@@ -1,0 +1,53 @@
+---
+/**
+ * A project's picture at thumbnail size: its code-drawn art, the drawing whole and centred, or a real
+ * screen. The Work page's rows use it as a link for a pointer only (keyboards and screen readers
+ * use the title); a case study shows it at the top of its side column.
+ */
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+import HeroArt from "@/components/hero/HeroArt.astro";
+import type { HeroArt as Art } from "@/config/site";
+
+interface Props {
+  art: Art;
+  /** A real screen to show instead of the art. */
+  shot?: { src: ImageMetadata } | undefined;
+  href?: string;
+  /** The frame behind the picture; a thumb on a raised panel sits on the canvas instead. */
+  inset?: boolean;
+}
+
+const { art, shot, href, inset = false } = Astro.props;
+const Tag = href ? "a" : "div";
+---
+
+<Tag class:list={["thumb", { "thumb--inset": inset }]} href={href} tabindex={href ? -1 : undefined} aria-hidden="true">
+  {
+    shot ? (
+      <Image class="shot" src={shot.src} alt="" widths={[640, 1000]} sizes="(min-width: 768px) 30vw, 92vw" />
+    ) : (
+      <HeroArt art={art} frame="thumb" />
+    )
+  }
+</Tag>
+
+<style>
+  .thumb {
+    position: relative;
+    display: block;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  .thumb--inset {
+    background: var(--canvas);
+  }
+  .shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+</style>

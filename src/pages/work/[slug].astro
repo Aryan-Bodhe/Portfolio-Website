@@ -1,0 +1,306 @@
+---
+/**
+ * A project's case study, from src/content/projects/<slug>.md. The header is the title and its one
+ * line, so the write-up starts on the first screen. The side column (as in Experience) holds the
+ * project's art at thumbnail size, then the facts, which stay in view down the page; once the
+ * title has scrolled away it joins them, so the reader always knows which project this is (on a
+ * phone, a slim bar at the top of the screen). The page ends on the next project, so a reader can
+ * go through all five in turn.
+ */
+import { getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
+import Base from "@/layouts/Base.astro";
+import ProjectThumb from "@/components/ProjectThumb.astro";
+import Icon from "@/components/Icon.astro";
+import Footer from "@/components/Footer.astro";
+import { monthRange } from "@/lib/format";
+
+export async function getStaticPaths() {
+  const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: projects[(i + 1) % projects.length]! },
+  }));
+}
+
+const { project, next } = Astro.props;
+const { title, summary, start, end, team, stack, repo, art, award, shots = [] } = project.data;
+const { Content } = await render(project);
+---
+
+<Base title={title} description={summary}>
+  <article class="case" data-case>
+    <header class="page head">
+      <a class="link back" href="/work">See all projects</a>
+      <h1 class="t-h1" data-case-title>{title}</h1>
+      <p class="t-lead summary">{summary}</p>
+    </header>
+
+    <div class="page body">
+      <div class="side">
+        <ProjectThumb art={art} />
+        <div class="pin">
+          {/* The title again, for sighted readers who have scrolled past it; the h1 already names
+              the page for everyone else. */}
+          <div class="pinned-wrap" aria-hidden="true">
+            <p class="pinned t-h3">{title}</p>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>When</dt>
+              <dd>{monthRange(start, end)}</dd>
+            </div>
+            {
+              team && (
+                <div>
+                  <dt>Team</dt>
+                  <dd>{team}</dd>
+                </div>
+              )
+            }
+            {
+              award && (
+                <div>
+                  <dt>Recognition</dt>
+                  <dd>{award}</dd>
+                </div>
+              )
+            }
+            <div>
+              <dt>Built with</dt>
+              <dd>{stack.join(", ")}</dd>
+            </div>
+            <div>
+              <dt>Code</dt>
+              <dd><a class="link has-icon" href={repo}><Icon name="github" />View it on GitHub</a></dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+      <div class="story">
+        <div class="prose">
+          <Content />
+        </div>
+        {
+          shots.length > 0 && (
+            <section class="shots" aria-label="Screens from the project">
+              {shots.map((shot) => (
+                <figure>
+                  <Image class="shot" src={shot.src} alt={shot.alt} widths={[700, 1400]} sizes="(min-width: 1024px) 50vw, 92vw" />
+                  <figcaption>{shot.caption}</figcaption>
+                </figure>
+              ))}
+            </section>
+          )
+        }
+      </div>
+    </div>
+
+    <nav class="page next" aria-label="Next project">
+      <a href={`/work/${next.id}`}>
+        <span class="t-meta">Next project</span>
+        <span class="t-h2 next-title">{next.data.title}</span>
+      </a>
+    </nav>
+  </article>
+  <Footer slot="footer" />
+</Base>
+
+<script>
+  // Marks the case study once its title has scrolled up out of view, so the side column (or the
+  // phone's top bar) can show it. Scrolling back up past it takes it away again.
+  const article = document.querySelector<HTMLElement>("[data-case]");
+  const heading = document.querySelector<HTMLElement>("[data-case-title]");
+  if (article && heading) {
+    new IntersectionObserver(([entry]) => {
+      if (entry) article.classList.toggle("is-past", !entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+    }).observe(heading);
+  }
+</script>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--s-10);
+  }
+  .back {
+    display: inline-block;
+    margin-bottom: var(--s-6);
+    font-size: var(--step--1);
+  }
+  .summary {
+    max-width: 40ch;
+    margin-top: var(--s-5);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    margin-top: var(--s-8);
+  }
+  .side {
+    grid-column: 1 / span 4;
+  }
+  /* The facts stay in view beside a long write-up instead of leaving the column empty. */
+  .pin {
+    position: sticky;
+    top: var(--s-6);
+    margin-top: var(--s-6);
+  }
+  /* The title opens above the facts once it has left the screen: the row grows from nothing, so
+     the facts ease down rather than jump. */
+  .pinned-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows var(--dur-reveal) var(--ease-out);
+  }
+  .pinned {
+    overflow: hidden;
+    min-height: 0;
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity var(--dur-reveal) var(--ease-out);
+  }
+  .is-past .pinned-wrap {
+    grid-template-rows: 1fr;
+  }
+  .is-past .pinned {
+    opacity: 1;
+  }
+  /* A hairline under the title once it shows, so it reads as the column's heading. */
+  .pinned::after {
+    content: "";
+    display: block;
+    height: var(--s-4);
+    margin-bottom: var(--s-4);
+    border-bottom: 1px solid var(--line-2);
+  }
+  .facts {
+    display: grid;
+    gap: var(--s-4);
+  }
+  dt {
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+  dd {
+    color: var(--ink);
+  }
+  .story {
+    grid-column: 6 / -1;
+    max-width: var(--measure);
+    color: var(--ink-2);
+  }
+  /* The write-up opens on its first heading, level with the art. */
+  .story :global(h2:first-child) {
+    margin-top: 0;
+  }
+  /* Real screens end the write-up, in its column, at their own proportions: a picture of what the
+     last paragraphs describe, not a second header. */
+  .shots {
+    display: grid;
+    gap: var(--s-7);
+    margin-top: var(--s-7);
+  }
+  .shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  figcaption {
+    margin-top: var(--s-3);
+    text-wrap: pretty;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+  .next {
+    margin-top: var(--scene-y);
+    margin-bottom: var(--scene-y);
+  }
+  .next a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-2);
+  }
+  .next-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .next a:hover .next-title {
+      text-decoration-color: var(--ink);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .side {
+      grid-column: 1 / span 4;
+    }
+    .story {
+      grid-column: 5 / -1;
+    }
+  }
+  /* Phones: one column, the facts and then the write-up, with no art: at a phone's width even a
+     short frame pushed the write-up off the first screen, and the art is on the project's slide
+     and its row on Work. The title comes back as a slim bar along the top of the screen. */
+  @media (max-width: 767px) {
+    .body {
+      display: block;
+      margin-top: var(--s-7);
+    }
+    .side :global(.thumb) {
+      display: none;
+    }
+    .pin {
+      position: static;
+      margin-top: 0;
+    }
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      padding-bottom: var(--s-6);
+      margin-bottom: var(--s-6);
+      border-bottom: 1px solid var(--line-2);
+    }
+    .pinned-wrap {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 30;
+      display: block;
+      padding: var(--s-3) var(--page-x);
+      background: var(--canvas);
+      border-bottom: 1px solid var(--line-2);
+      transform: translateY(-100%);
+      transition: transform var(--dur-reveal) var(--ease-out);
+    }
+    .is-past .pinned-wrap {
+      transform: none;
+    }
+    .pinned {
+      font-size: var(--step-0);
+      line-height: var(--step-0-lh);
+      letter-spacing: normal;
+      font-weight: 600; /* the header name's weight */
+      font-stretch: normal;
+      opacity: 1;
+    }
+    .pinned::after {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .pinned-wrap,
+    .pinned {
+      transition: none;
+    }
+  }
+</style>

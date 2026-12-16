@@ -3,7 +3,10 @@
  * Steps are server-rendered in their finished state (readable without JS);
  * a run resets them to pending and walks through plan → tool calls → answer.
  */
+import { copyEmail } from "./copy-email";
 import { GAP, LEAD, stepDuration } from "./trace-timing";
+
+const DWELL = 400; // ms the console stays in view before it plays by itself
 
 export function initTrace(): void {
   const root = document.querySelector<HTMLElement>("[data-trace]");
@@ -18,7 +21,9 @@ export function initTrace(): void {
   const consoleEl = root.querySelector<HTMLElement>(".console");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   // Side by side, the console keeps its finished height during a run (the answer waits at the
-  // bottom); stacked, it simply grows, since only the footer sits below it.
+  // bottom); stacked, it simply grows, since only the footer sits below it. (Locking every run to
+  // the tallest one was tried: it pushed the answer below the fold on 768px-tall laptops, and a
+  // console that changes height between questions grows downward, so nothing in view moves.)
   const sideBySide = window.matchMedia("(min-width: 1280px)");
   const label = (id: string, text: string) => {
     for (const p of prompts) {
@@ -64,8 +69,8 @@ export function initTrace(): void {
     resetGraph();
     setNode("question", "done");
     steps.forEach((li) => setNode(li.dataset.node ?? "", "done"));
-    // The console header's Replay is the one replay control; the chosen row just stays selected.
-    label(list.dataset.run ?? "", "");
+    // The console header's Replay is the one replay control; the chosen row reports its status.
+    label(list.dataset.run ?? "", "Done");
     const answer = list.querySelector(".answer-text")?.textContent ?? "";
     if (live) live.textContent = `Run finished. ${answer}`;
   };
@@ -122,44 +127,48 @@ export function initTrace(): void {
   const choose = (id: string) => {
     hasAutoplayed = true;
     play(id);
-    // Stacked layouts put the console below the questions: bring it up so the run is seen.
-    const top = consoleEl?.getBoundingClientRect().top ?? 0;
-    if (consoleEl && top > window.innerHeight * 0.6) {
-      consoleEl.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" });
-    }
+    // Stacked layouts put the console below the questions: bring it up so the run is seen. Side
+    // by side on a short screen, its foot (where the answer lands) can sit just below the fold:
+    // bring that up instead.
+    if (!consoleEl) return;
+    const box = consoleEl.getBoundingClientRect();
+    const behavior = reduce.matches ? "auto" : "smooth";
+    if (box.top > window.innerHeight * 0.6) consoleEl.scrollIntoView({ behavior, block: "start" });
+    else if (box.bottom > window.innerHeight && box.height <= window.innerHeight)
+      consoleEl.scrollIntoView({ behavior, block: "nearest" });
   };
   prompts.forEach((p) => p.addEventListener("click", () => choose(p.dataset.prompt ?? "")));
   // The locked height equals the finished height, so it can stay after a run; a resize reflows the text.
   window.addEventListener("resize", () => lists.forEach((l) => (l.style.minHeight = "")), { passive: true });
   replay?.addEventListener("click", () => choose(current));
 
-  root.addEventListener("click", async (e) => {
+  root.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
-    if (!btn) return;
-    const label = btn.textContent;
-    try {
-      await navigator.clipboard.writeText(btn.dataset.copyEmail ?? "");
-      btn.textContent = btn.dataset.doneLabel ?? "Copied";
-    } catch {
-      window.location.href = `mailto:${btn.dataset.copyEmail}`;
-      return;
-    }
-    window.setTimeout(() => (btn.textContent = label), 2400);
+    if (btn) void copyEmail(btn);
   });
 
   // Finished state is visible until the scene comes into view; then the first run plays once.
   const first = lists[0];
   if (first) finish(first);
   if (live) live.textContent = "";
-  // Start only once most of the console is on screen (all of it if it fits), so the run is seen.
+  // Start only once most of the console is on screen (all of it if it fits), so the run is seen,
+  // and has stayed there a moment: a glide passing it on the way to another section shouldn't
+  // start it (stacked, the console then grows as it plays, above wherever the page went).
+  let dwell = 0;
   new IntersectionObserver(
     ([entry], observer) => {
-      if (!entry.isIntersecting || hasAutoplayed) return;
+      if (hasAutoplayed) return;
+      window.clearTimeout(dwell);
       const needed = Math.min(0.8, (window.innerHeight * 0.7) / entry.boundingClientRect.height);
-      if (entry.intersectionRatio < needed) return;
-      hasAutoplayed = true;
-      observer.disconnect();
-      if (!reduce.matches) play(current);
+      if (!entry.isIntersecting || entry.intersectionRatio < needed) return;
+      dwell = window.setTimeout(() => {
+        if (hasAutoplayed) return;
+        hasAutoplayed = true;
+        observer.disconnect();
+        // Not while keyboard focus is inside: replaying would hide the focused control (the
+        // answer's buttons fade out until the run reaches them). The finished run stays.
+        if (!reduce.matches && !root.contains(document.activeElement)) play(current);
+      }, DWELL);
     },
     { threshold: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] },
   ).observe(consoleEl ?? root);

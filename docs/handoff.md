@@ -1,8 +1,10 @@
-# Handoff (15 Dec 2026)
+# Handoff (16 Dec 2026)
 
-Where phase 1 stands, what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2 built, with eight rounds of changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
-**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. `main` holds phase 1 as of the first commit (`98d093f`), including the half-applied round-5 fixes. From here on every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
+**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` is installed in `~/.local/bin`: once Aryan has logged it in (`! gh auth login`) and says to push, Claude opens the PR with it.
+- PR #1 (`chore/session-setup`) is merged as `50144e4`.
+- Branch `phase1/round5-fixes` finishes the round-5 critique items (below).
 
 ## Phase 1: current state
 Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" scripted agent run.
@@ -16,25 +18,25 @@ Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" script
   2. COMET
   3. IIT Hyderabad
 - Each slide has a code-drawn backdrop made from your own project data, with a caption.
-- On desktop, the progress bars and pause button sit on the dock's line. Below 1024px they move to the top (the stories pattern).
+- On desktop, the progress bars and pause button sit on the dock's line, with the caption above them sharing their left edge. Below 1024px they move to the top (the stories pattern).
+- On phones each slide shows its own phone-format art at the text column's full width, above the copy. On short screens (an iPhone in Safari leaves about 660px) the art is cropped around its focal point instead of shrinking.
 - The floating dock is opaque and hides while you scroll down.
 
 **Ask my portfolio**
 - 3 questions, and a "Scripted run" console showing the plan, tool calls and results, then the answer.
 - The hire question ends in a `book_call` approval card: Approve and email (or book, once there's a Cal.com link), plus Copy email.
-- On wide screens a tool graph sits under the questions. From 768 to 1279px it moves inside the console, and phones don't show it.
+- On wide screens a tool graph sits under the questions. From 768 to 1279px it moves inside the console, and phones don't show it. The running node is a white outline on a faint fill, so it no longer reads as a button.
 
-**Last verified state (round 15)**
+**Last verified state (round 21, branch `phase1/round5-fixes`)**
 - `npx astro check` gave 0 errors, 0 warnings and 0 hints.
 - `npm run build` completed.
 - Playwright gave 17 passed and 1 skipped (the hover test, which doesn't apply on mobile).
-- Screenshots are in `.screens/r15`.
+- Screenshots are in `.screens/r21` (gitignored, so local only):
+  - 375×667, 360×740, 390×844, 430×932, 768, 1024×768, 1366×768 and 1440;
+  - Safari heights `390s` (390×664) and `375s` (375×620);
+  - `WxH-hero-N` files at 390×664, 393×659, 430×746, 360×640 and 375×620.
 
-**Since round 15 (unfinished, see "Round-5 critique" below)**
-- Phone art frames for all three slides, and dropping the art on cramped slides, are written.
-- The tree type-checks and builds, but these changes have **not been tested or screenshotted**.
-
-**Run it:** `npm run build && npx astro preview`, then `node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` with `VIEWPORTS=390,768,1440`. Regenerate the art with `npm run art`.
+**Run it:** `npm run build && npx astro preview`, then `node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` with `VIEWPORTS=390,768,1440` (any of 375, 360, 390, 430, 768, 1024, 1366, 1440). Regenerate the art with `npm run art`.
 
 ## Round-4 blind critique
 The verdict was "mostly designer-made", with the Ask console pulling it toward an AI-UI template.
@@ -62,77 +64,677 @@ The verdict was "mostly designer-made", with the Ask console pulling it toward a
 - **Making the answer use the full card width.** The narrow look comes from `text-wrap: balance`, which is what keeps the last line from being a single word.
 - **Bigger graph labels.** Their contrast already passes AA (5.1:1).
 
-## Round-5 blind critique
-It ran on `.screens/r15`, so it isn't pending: it came back while I was working. Its verdict was "mostly reads as designer-made", with three material items. I was partway through fixing them when we stopped.
+## Round-5 blind critique (all applied on `phase1/round5-fixes`)
+It ran on `.screens/r15`. Its verdict was "mostly reads as designer-made", with three material items.
 
-**A. Short phones (375×667): slivers of art on every slide; "at IIT Hyderabad." runs past the right margin**
-- *In progress (built, untested):*
-  - phone frames for the ball tree and the pipelines (`*-portrait.svg`, from `npm run art`);
-  - all three slides now fit their art to the band above the copy;
-  - `hero.ts` marks a slide `is-cramped` when that band is under 110px, and the art and caption are then dropped.
-- *To do:* cap the hero headline at `11.2vw` on portrait screens, so "at IIT Hyderabad." fits.
+**A. Short phones (375×667): slivers of art on every slide; "at IIT Hyderabad." ran past the right margin**
+- Phone frames for the ball tree and the pipelines (`*-portrait.svg`, from `npm run art`), so all three slides now have one.
+- Each slide fits its art to the band above the copy. `hero.ts` marks a slide `is-cramped` when that band is under 110px, and the art and caption are then dropped.
+- On short phones (≤760px tall) the art starts at 132px, where the hidden caption was.
+- The hero headline is capped at `11.2vw` on portrait screens, so "Hyderabad." fits a 360px phone.
 
-**B. 1024px: the caption's left edge doesn't line up with the bars, and the art starts about 30px from "106"**
-- *To do:*
-  - give the caption box the controls' exact width;
-  - on landscape screens, cap the headline at `min(var(--step-4), 11svh, 7vw)`.
+**B. 1024px: the caption's left edge didn't line up with the bars, and the art started about 30px from "106"**
+- The caption box now has the controls' exact width (`--controls-w`), so they share one left edge at every desktop width.
+- On landscape screens the headline is capped at `min(var(--step-4), 11svh, 7vw)`. The gap at 1024×768 is now 88px; it's 70–166px from 1280 to 1920.
 
-**C. The tool graph is the most template-looking element, and its active node (solid white) looks like a button**
-- *To do:* restyle the running node as a white outline with a faint fill, not a solid white pill.
+**C. The tool graph was the most template-looking element, and its active node (solid white) looked like a button**
+- The running node is now a white outline with a white label on a faint fill (`--wash`), not a solid white pill.
 - *Your decision:* keep, restyle or remove the graph. It's in the approved plan. Round 5 suggested replacing it with a span waterfall, which contradicts round 4 calling the lanes decoration.
 
 **Nits**
-- *To do:*
-  - fade the art out under the header (ball-tree arcs run behind "Résumé");
-  - set `text-wrap: balance` on the answer text, which ends on "the start." at 768.
-- *Done in code:* slide 1's tablet crop now starts at the trace's first node (`--fx` 0.6).
+- *Applied:*
+  - a 120px fade under the header, so ball-tree arcs no longer run behind "Résumé";
+  - `text-wrap: balance` on the answer text;
+  - slide 1's tablet crop starts at the trace's first node (`--fx` 0.6).
 - *Declined:*
   - "Done" or "Replay" on the finished row (round 4 wanted one Replay);
   - monospace;
   - the field's right-edge bleed at 1366, which is intentional.
 - *Your decision:* yellow currently marks both "waiting on a person" and the failing pipeline. My reasoning is that a failure is waiting on the on-call person.
 
-**Next session** (branch `phase1/round5-fixes` from `main`):
-1. Finish A–C.
-2. Run the tests and `npx astro check`.
-3. Shoot `.screens/r16` (including 375×667, 360×740, 430×932, 1024×768 and 1366×768).
-4. Run a fresh blind critique on r16. Rerunning on r15 would review the old state.
-5. Iterate until it finds nothing material.
-6. Update this file, commit, and ask Aryan to push. He opens the PR and merges it.
-7. Then gate 3: present phase 1 for sign-off.
+## Round-6 blind critique
+It ran on `.screens/r16`. Its verdict was **"reads as designer-made"** (rounds 4 and 5 said "mostly"), with four material items. Fixes were checked on `.screens/r17` and `r18`. Round 7 then reworked the phone art again (see below).
 
-## Gate 3: notes for your sign-off
+**Applied**
+- **The Replay icon collapsed to a speck at 360.** The header needed 329px and had 320. Below 400px the control now drops its icon and keeps the word. Elsewhere the icon can no longer shrink, and the tool count truncates first if anything must give.
+- **Phone art had a different width on every slide;** the pipeline grid stopped about 90px short of the gutter.
+  - All three phone frames are now about 1.9:1, so every slide spans the text column edge to edge wherever the band allows. The pipelines frame went to 6×4 here, then to 5×4 in round 7.
+  - The ball tree no longer bleeds past the gutter.
+- **On desktop and tablet, the pipeline field's last column was cut mid-glyph at the viewport edge.** It now fades out, as the bottom rows do.
+- **Nits:**
+  - "p50 15 s", "p99 24 s" and "31 GB" no longer split across lines (no-break spaces).
+  - A finished question row now says "Done", a status rather than a second replay control.
+  - The phone art sits 24px below the caption or progress row, up from 12–14px, and at least 24px above the copy.
+  - Clicking a question on a short laptop scrolls the console's foot (where the answer lands) into view.
+
+**Declined, and why**
+- **"Show a cropped art strip on 375×667 instead of an empty band."** I declined it here (slivers were round 5's complaint). Round 7 raised it again with a better argument, and it's fixed there.
+- **"Reserve the console's final height across questions, and scroll the answer into view."**
+  - I tried locking every run to the tallest one. It pushed the answer's buttons below the fold on 1366×768, so I reverted it.
+  - A console that changes height between questions grows downward, so nothing in view moves.
+  - Following the answer as it lands would scroll the page while someone reads. Instead, a click brings the console into view.
+- **The slide-2 headline wraps to four lines on phones** with "pipelines" alone on a line. That's copy, so it's for your voice pass.
+- **The caption sits right under the bars at 768 and hides at 360×740.** That's one rule: the caption belongs to the bars (the stories pattern) and hides on screens 760px tall or less.
+- **Faint ball-tree arcs behind "Résumé" at 1024–1440.** The header already fades the art. The two arcs left are the tree's outer balls, at about 5% white, and the link stays fully legible.
+- **The dock is about 8px inset from the gutters at 390.** I declined it here; round 7 raised it again, and it's fixed there.
+- **The answer is narrower than its column on phones.** That comes from `text-wrap: balance`, as in round 4.
+- **The left-column flowchart is the most stock-looking element** (rounds 5 and 6 agree). That's your graph decision at gate 3.
+
+## Round-7 blind critique
+It ran on `.screens/r18`. Its verdict was **"reads as designer-made"**, with two material items, both fixed and checked on `.screens/r19`.
+
+**Applied**
+- **Phones in Safari mostly showed a type-only hero with an empty band where the art should be.**
+  - The critic's key point: Safari's toolbars cut a 390×844 iPhone to about 660px of height, so the 375×667 problem was really the common case.
+  - Measured at Safari heights, most slides fell under the art threshold.
+  - The phone headline cap went from 11.2vw to 10vw, so every slide's headline sets in three lines (slide 2 had four).
+  - Short phones use 16px gaps around the art.
+  - All three slides now share one art box, sized to the tightest slide's band, so the art keeps its size and place as slides change. The pipelines frame is 5×4 (1.87:1) to match the others.
+  - Result: iPhone 12–15 in Safari (390×664, 393×659) and 375×667 now show art. Only an SE in Safari (375×620) and 360×640 went type-only, with the copy moved up under the progress row. (Round 8 replaced this: those now show cropped art too.)
+  - `scripts/shoot.mjs` gained `390s` (390×664) and `375s` (375×620), so future rounds shoot the real Safari heights.
+- **The dock missed the page margins by 1–8px on phones.** On phones it now spans the margins exactly, with the spare width between items.
+- **Nits:**
+  - The Replay icon is back at 375 and 390; it drops only below 370px.
+  - "my team?" keeps together.
+  - Stacked, the question list keeps the side-by-side column's width (36rem), so "Run" stays near its question.
+
+**Declined, and why**
+- **The yellow wait node is about 45px from "that" at 1024.** It's beside the headline, not behind it, and it shows the "ask" in "ask before they act".
+- **Ball-tree arcs behind "Résumé".** Same as round 6: faint, and legibility is unaffected. (Rounds 5–7 all mentioned it, so you may want to look.)
+- **A verb ("Run") and states ("Running", "Done") share one slot.** An arrow on "Run" is on the banned list, and the slot already reads as each row's status.
+- **The console is about 45% empty mid-run at 1440, with only the "Answer" label at its foot.** The fixed height keeps the page still and shows where the answer lands. Skeleton placeholder lines would be a template tell.
+- **The caption wraps to four lines at 1024.** It's tied to the controls' width so their left edges align (round 5).
+- **"I build AI" is a light first line on phones.** That's `text-wrap: balance` on a 3-line headline; it's copy, for your voice pass.
+- **The pipeline grid stops about 38px short at 360×740.** It was measured before the round-7 art-box change; at 360×740 the band is now 194px, so the grid is width-limited.
+
+## Round-8 blind critique
+It ran on `.screens/r19`. Its verdict was **"reads as designer-made… no template tells"**, with four material items. Two are fixed (checked on `.screens/r20`) and two declined.
+
+**Applied**
+- **On Safari-height phones the art read as a thumbnail, and the type-only fallback read as a fallback.** Rounds 6–8 all wanted art kept on short phones.
+  - Every phone frame is now drawn at the column's full width.
+  - When the band is short, the shared window crops it top and bottom around its focal point, with soft edges: the yellow wait, the failing pipeline, the moons' middle. The focal heights come from `gen-art.mjs` (`data-fy`).
+  - The window ends 24px above the headline.
+  - Type-only now needs a band under 56px, which no phone reaches at the hero's 620px floor, so every phone in Safari shows art.
+- **The phone CTAs in the console were lopsided** (42px in on the left, 16px on the right), and the approval card was inset only 8px.
+  - On phones the approval is a band across the console's foot, so both edges match and its status stays on the log's column.
+  - Action buttons span the whole row, so the insets are equal on both sides.
+- **Nit:** "May–Jul 2026" keeps together. The no-JS test now matches its no-break space.
+
+**Declined, and why**
+- **"Cap the console at the viewport height and scroll its steps inside; keep two columns down to 960px; reserve the done height when stacked."**
+  - Scrolling inside the console traps scroll, and it would hide the steps inside a scroller.
+  - Two columns at 1024 would narrow the console, which makes it taller.
+  - Reserving the done height when stacked is what round 4 removed, because the empty space looked broken.
+  - A real 1366×768 laptop has about 650px of browser viewport, so no 700px console fits it whichever way it's laid out. Clicking a question brings the console's foot into view.
+- **"Hire me" in white reads as the current page.** The current section is a filled white pill; "Hire me" is only a step brighter, as the one conversion link.
+- **Completed bars are white while autoplaying and grey when paused.** That's deliberate (round 4): paused, the current slide must stand out.
+- **The caption is small grey text.** It's 13px at 5.7:1 (AA) and deliberately a step below meta, so the headline is read first.
+- **The approval card's bottom inset at 1440, empty bands around the art at 430×932, the graph ending above the console, faint trace gridlines behind the 1366 headline.** These are minor; the gridlines are at about 5% white.
+
+## Round-9 blind critique
+It ran on `.screens/r20`. Its verdict was **"reads as designer-made, not template output"**, with three material items. Fixes are checked on `.screens/r21`.
+
+**Applied**
+- **On desktop, slide 1's trace crowded the headline,** and its root bar read as a misplaced header rule. The desktop trace is now drawn bare (no root span, no time grid), with tighter rows. At 1024 and 1366 every span level with the headline, from the yellow wait on, starts right of it.
+- **The hero captions read like leaked alt text** ("An illustration of…"). Slide 2's caption is now "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage." That's copy you can revert. On tall phones the art now sits right under its caption, not centred far below it.
+- **Ball-tree arcs behind "Résumé"** (the fourth round to mention them). The scrim now has a soft dark corner under the link.
+- **Nit:** "May–Jul" no longer breaks after the dash (a word joiner).
+
+**Not applied: your decision**
+- **The art on short phones.** Round 9 says the crop "reads as a cropping accident" and wants the art fitted whole. Round 8 said the fitted art "reads as a postage stamp" and asked for exactly this crop. Round 7 said type-only "looks like an image failed to load". Every option has been called material by one round and fixed by the next.
+  - **Crop** (now): full column width, cropped around the focal point. See `.screens/r21/390x664-hero-*.png` and `375x620-*`.
+  - **Fit:** whole art, smaller, left-aligned. See `.screens/r19/390x664-hero-*.png`.
+  - Either way it's interim: the 9:16 video loops replace it.
+  - My pick is the crop, because the art keeps its scale and the focal point stays visible. Tell me if you'd rather have fit.
+
+**Declined, and why**
+- **The headline sits a line lower on some slides.** Copy is bottom-anchored on purpose, as in the stories pattern. Top-anchoring would move the button instead.
+- **Slide 1's body wraps shorter than slide 2's.** That's `text-wrap: pretty` avoiding a one-word last line.
+- **At 768 the three arts use different compositions.** Each art keeps its own focal point.
+- **The done step is a small grey dot.** Pending is a hollow ring, running a white spinner and done a filled dot; the three are distinct.
+- **Monospace for tool calls; the graph's home.** These are yours at gate 3.
+- **The question list's right edge differs from the console's when stacked.** Round 7 asked for the cap, so this is a trade-off between two rounds.
+- **Replay's icon drops only at 360; the approval is a card on desktop and a band on phones.** Both are deliberate responsive adaptations.
+- **A skeleton line while the answer streams.** Skeleton placeholders are a template tell; round 8 got the same answer.
+
+## Where the critique loop stands
+Rounds 6–9 all returned "designer-made" with no template tells. Each round still finds layout edge cases, and on the phone art the rounds now contradict each other. I've stopped the loop here and am bringing it to you, rather than running it until it finds nothing, which it hasn't done in nine rounds. If you want another round after your decisions, the brief and viewports are under "Review gates" in `docs/design.md`.
+
+## Gate 3 outcome (16 Dec 2026)
+Aryan: "no issues, let's commit what we have and move ahead; we'll return to the design stuff once other things work." So phase 1 is accepted as it stands, and phase 2 can start. The design decisions below are **deferred, not declined**. Until he decides, the current defaults stand:
+- the short-phone art is cropped;
+- the tool graph stays as restyled;
+- tool names are set in sans;
+- yellow keeps both of its meanings;
+- the copy stays as written.
+
+Come back to them before launch (phase 4's screenshot gates are the natural point).
+
+## Phase 2: the whole page is built (16 Dec 2026)
+Aryan asked for the rest of the site to be built out in one go ("chart out the rest of the website… I have a number of changes in mind that we can implement once you build all out"), plus a Makefile. Each unit is its own branch with one commit, stacked in this order. Nothing after `phase1/round5-fixes` is pushed yet.
+
+| Branch | Commit | What it adds |
+|---|---|---|
+| `phase1/round5-fixes` | `88e7b44` | Phase 1 critique rounds 5–9 (pushed; PR #2) |
+| `phase2/experience` | `1013e6c` | Content collections; the Experience timeline |
+| `chore/makefile` | `5b4593d` | `make` shortcuts (`make` lists them) |
+| `phase2/education` | `a7a952f` | Education and ranks; awards in the Person JSON-LD |
+| `phase2/projects` | `02f0797` | Projects carousel; five `/work/<slug>` case studies; two new code-drawn arts |
+| `phase2/about-hire` | `e813516` | About (bio draft) and Hire me (four steps, ways to get in touch) |
+| `phase2/proofs-scene` | `f1365af` | "From proofs to production", CSS scroll-driven |
+| `phase2/footer` | (this commit) | The footer sign-off; this handoff |
+
+**Merging the stack.** Open the PRs in the table's order, each based on the branch above it. After a squash-merge, rebase the next branch onto `main`, for example `git rebase --onto origin/main phase1/round5-fixes phase2/experience`, then the same for each branch after it, using the branch above as the old base.
+
+**Page order (home):** hero, then Ask my portfolio, then:
+1. From proofs to production
+2. Experience
+3. Education
+4. Projects
+5. About
+6. Hire me
+7. Footer
+
+About comes before Hire so the page order matches the dock (Experience, Projects, About, Hire me) and ends on the call to action.
+
+**What each unit does** (the design rules are in `docs/design.md` under "Space and layout"):
+- **Experience:** one Markdown file per role in `src/content/experience/`. Each row is a timeline row: who and when on the left; one sentence at `--step-2`, then the points, on the right. Rainbow Money's three tools link inline to their public repos (`Rainbow-Money-SWPC`, `-Goal-Calculator`, `-PFHC`).
+- **Education:** the one centred section. "All-India rank 2,415 in JEE Advanced." at `--step-4`, then a ledger of JEE Main, UGEE, MHT-CET and the Innov-AI-thon prize, each explained for readers outside India. The data is in `src/data/education.ts`, which also feeds the Person JSON-LD `award` list.
+- **Projects:** a native scroll-snap carousel (buttons and "1 of 5" added by `src/scripts/carousel.ts`, no autoplay). There are five case studies in `src/content/projects/`, written only from the résumé and each repo's public README, with teammates unnamed. Each slide and case study shows code-drawn art until your screenshots arrive: Lucy has the agent trace, flight pricing the routes, NovaPlay a new torrent piece map, the equation solver a new crops-to-roots drawing, and the ball tree the ball tree. `HeroArt` gained `frame="slide"`.
+- **About:** the bio is in `src/data/about.md`, laid out on the Experience grid. The portrait slot is the left column, under "About".
+- **Hire me:** four numbered steps (Scope, Prototype, Harden, Hand over), then "Email me about a project" (it becomes "Book a 20-minute call" once `calUrl` is set), "Copy email" and the address.
+- **From proofs to production:** a `--step-5` line slides sideways on scroll, between tilted cards of project art. It uses CSS `view-timeline`, not GSAP. Under reduced motion or without support, it wraps and stands still.
+- **Footer:** name and availability, links, then the copyright and a colophon.
+- **Makefile:**
+  - `make preview` and `make stop` start and stop the background server;
+  - `make verify` runs check, build and tests;
+  - `make shots` saves to the next free `.screens/rNN`.
+
+**Decisions I made that you can reverse**
+- **Hire's steps are a static row, not the slider in the plan.** Four short steps fit side by side, and a slider would hide three of them.
+- **The sliding-text scene uses CSS scroll-driven animation instead of GSAP.** That means no script; Firefox gets the static version. GSAP is still a dependency but unused, and can be removed in phase 3.
+- **The carousel count reads "1 of 5", not "01 / 05".** Plain words.
+- **Code blocks have no syntax colours.** That matches a monochrome site (`markdown.syntaxHighlight: false`).
+- **The ball tree's reading list leaves out the third paper in the repo's README.** I couldn't confirm its title.
+
+**Copy for your voice pass** (facts from the résumé and public READMEs only)
+- **Experience summaries and points.** EGDQ and XCom are left out as internal names. The performance-review point names two of its three qualities.
+- **The goal calculator stands for your résumé's "Statistical Financial Planning Tool"**, going by its README. Correct me if that's wrong.
+- **Education:** "That rank took me to Mathematics & Computing at IIT Hyderabad" (replaced in round 3, when the section began leading with the degree).
+- **All five case studies**, especially:
+  - Lucy's "Version 1.0 runs on GPT-5.4-mini", from its README;
+  - the flight model's findings, rounded from the README: $31, about $34, R² to two places.
+- **The About bio has two `[brackets]` only you can fill:** what you're looking for after 2027, and life away from a keyboard. Both must be filled before launch.
+- **Hire's four steps and the lead line.** They describe how you'd work, so check you'd stand by "a working version in about a week".
+- **The footer colophon.**
+
+**Checks (branch `phase2/footer`)**
+- `make verify`: 0 errors, 0 warnings, 0 hints. The build has 6 pages.
+- Playwright: 41 passed, 1 skipped (the mobile hover test).
+- Screenshots:
+  - `.screens/r27` has every scene at 390, 768, 1024 and 1440 (`*-experience`, `*-education`, `*-projects`, `*-about`, `*-hire`), plus full pages;
+  - `.screens/r26` has the sliding-text scene at 30, 50 and 70% scroll, plus its static version;
+  - `.screens/r24` has two case studies.
+- The full-page captures show the sliding line out of place. Full-page capture resizes the viewport, which throws off the scroll timeline; the r26 shots at real scroll positions are the true picture.
+
+**Not done, and why**
+- **No blind-critique round on the new sections.** Per your direction, design rounds wait until you've given your changes.
+- **The Résumé links still 404** until your phone-free PDF lands in `public/resume.pdf`.
+
+## Phase 2, round 2: your changes (16 Dec 2026)
+You asked for these changes after going through the built site. Each change has its own branch, stacked on `phase2/footer` in the order below. None of these branches is pushed.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/scroll-motion` | `17bef08` | Desktop frames and a section glide; pins "From proofs to production"; drops the hero's hover pause. |
+| `phase2/projects-loop` | `5d99427`, `6edac06` | Projects becomes a loop that opens on Lucy, with the last project at its left and the neighbours dimmed. It moves on every 7s, timed by a ring on its pause button. |
+| `phase2/contact` | `cc90a34`, `6d1b1a2` | "Hire me" becomes "Let’s talk" (`#contact`). Monochrome marks sit beside the GitHub, LinkedIn, email and résumé links. Footer links go two by two on phones. |
+| `phase2/scroll-feel` | `d5e24ff` | Glides run on one eased curve (`--ease-glide`): quick to pick up, fast through the middle, a soft landing. Links land exactly, even while the trace resizes. The dock gets a "Back to the top" mark and stays put on desktop. |
+| `phase2/proofs-impact` | `fe52b31`, `889cf3c`, `700d23f`, `06bdaad` | Proofs cards are sized by impact, 16:10 and bigger on laptops. The line stays in front of every card and centres above the dock. Card places are re-simulated so no two meet and none rests on the dock. `700d23f` is this section of the handoff; `06bdaad` is the "tuck" arrangement that round 3 replaced. |
+
+**What changed, by your points**
+1. **Sections glide, with no stops halfway.**
+   - On desktop (mouse or trackpad), every section is a full-screen frame.
+   - One wheel gesture or key press glides straight to the next frame. There's no native step and pause first any more.
+   - Tall sections scroll freely, smoothed, and stop at their edge. A trackpad flick's momentum can't carry past.
+   - Phones keep their own momentum scrolling.
+   - CSS scroll snap was tried and rejected: in Chrome it traps the mouse wheel in the hero.
+2. **Keep "From proofs to production".** It's a pinned scene: the stage holds still while the line crosses, then it releases into Experience.
+3. **Projects loop.** It opens on Lucy with Ball tree at its left and moves on by itself (your latest ask).
+   - Hover doesn't pause it, same as the hero.
+   - Keyboard focus, being off screen or a drag holds it.
+   - The pause button stops it.
+4. **The hero's hover pause** is gone.
+5. **Dock links glide** on the same curve as the sections, on every device. The dock's new mark goes back to the top.
+6. **Text and logos.**
+   - No text was cut; we revise copy together later.
+   - GitHub and LinkedIn marks, plus drawn mail and résumé marks, sit beside their links only, never on their own.
+   - No company logos.
+7. **Proofs cards** are sized by impact, in steps of about 1 : 1.2 : 1.45 : 1.8:
+   - Lucy and COMET largest;
+   - then Flight pricing and NovaPlay;
+   - then the solver;
+   - the ball tree smallest.
+
+   The cards are 16:10 now, so they read bigger without crowding the line.
+8. **Cards coming over the text** (the glitch you saw). It wasn't a bug: the old version deliberately brought two cards in front of the line near the end. Now the line stays in front of every card all the way through.
+
+**Bugs found on the way (fixed)**
+- **On phones, a link into the page landed about 600px off.**
+  - Cause: the trace console starts as the page passes it, shrinks, then grows as it plays.
+  - Now the trace waits 400ms in view before it plays by itself, and glides measure their target every frame.
+  - CSS smooth scrolling is gone, so links from other pages jump straight to the right place.
+- **The projects button label sat off centre.** Whitespace after its hidden text became a flex item.
+- **COMET's resting card sat on the dock** on 720–768px-tall laptops (blind critique). The pinned stage now keeps the dock's clearance free at its foot, so the line centres in the space above the dock. The card places were re-simulated on twelve screens, from 360×640 to 1920×1080.
+
+**Blind critique of the proofs scene and the dock**
+- The dock: nothing material. Its nits were left as they are: the pill is snug at 360px, and the lit mark is bright over the hero.
+- Proofs: the dock collision above is fixed. Its other nits were declined or already handled:
+  - the top size didn't read as bigger (now addressed with the wider steps);
+  - the right lane was crowded (now addressed: Flight pricing and NovaPlay moved left);
+  - mid-scene captions pass under letters, and tilted captions look soft. Both are left: the line is meant to pass over the scene.
+
+**Open questions for you** (blind critics disagreed, so these are your call)
+- **Proofs resting frames.** The line ends on whole words, sitting tight to the screen edge. One critic wanted no cut words; another wanted the line anchored on the margins with a word bleeding off. Both can't be true: the 72px margin is wider than a word space.
+- **Projects header.** The title sits on the page gutter, like every section's. The count and arrows align to the card's edges. One round asked for the second; the next flagged the split.
+- **Proofs card size.** The cards are capped by the screen's height so that, at rest, two cards, the line and the dock all fit. They could go bigger only by tucking partly behind the line at rest. Say if you'd like that. (Answered in round 3: Lucy and COMET now straddle the line at the centre.)
+
+**Checks (branch `phase2/proofs-impact`)**
+- `make verify`: 0 errors, 0 warnings, 0 hints. Playwright: 56 passed, 6 skipped (desktop-only or phone-only by design).
+- Screenshots:
+  - `.screens/r35`–`r36`: projects;
+  - `r37`: contact, footer and About;
+  - `r38`: the dock;
+  - `r39`: proofs at 0, 25, 50, 75 and 100% on eight screens (first version);
+  - `r40`: proofs as it stands, on nine screens from 360×640 to 1920 wide, including 1280×720.
+
+**Your To-Do.md** (art ideas per project) is untouched and uncommitted. It feeds the art pass.
+
+## Phase 2, round 3: your changes (16 Dec 2026)
+You asked for three things: the proofs cards arranged around the centre by impact, scrolling that crosses the page quickly, and a better home for the JEE rank. Each change has its own branch, stacked on `phase2/proofs-impact` in the order below. None of these branches is pushed.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/scroll-speed` | `2a20958` | Scrolling on while a glide runs carries the page past several sections, then lands on one. |
+| `phase2/proofs-centre` | `760e979`, `5f36c3e` | The proofs cards end in a pinwheel around the centre, placed by impact, not by date. The second commit gives the top cards room under the screen's edge (blind critique). |
+| `phase2/education-nav` | (this commit) | Education moves after Projects, leads with the degree and joins the dock. The phone dock fits the extra item. |
+
+**Current page order (home):** hero, Ask my portfolio, From proofs to production, Experience, Projects, Education, About, Let’s talk, footer. The dock follows it: the home mark, Experience, Projects, Education, About, Let’s talk.
+
+**What changed, by your points**
+1. **Scrolling quickly to the top, or to any section, is fast now.** You've signed this off ("Cool scrolling is all ready").
+   - Cause: while a glide ran, every further wheel event in the same direction was dropped. A run of scrolling moved one section per glide, with a wait between.
+   - Now, scrolling that holds up while the page moves pushes a target ahead of it: 1.6px for each px scrolled, at most 1.5 screens ahead of the page.
+   - The page follows that target as a critically damped spring, fast while it's far and slowing as it nears. 120ms after the scrolling stops, it lands on the nearest section. Each new gesture while it moves heads one section further.
+   - A trackpad's fading momentum never pushes, so one gentle swipe still moves exactly one section.
+   - Also fixed: "Ask my portfolio" is 16px taller than the screen, which gave it a second resting place that ate a gesture. A section less than 32px taller than the screen now counts as one screen.
+2. **Proofs cards around the centre, by impact.**
+   - The tuck version (`06bdaad`, `r41`) put Lucy above the line and COMET below it, and let the others rise in date order. You said that read as a timeline, and it did.
+   - Landscape ended on a pinwheel (replaced in round 4, below):
+     - Lucy and COMET side by side across the middle, with the line running through both;
+     - Flight pricing above COMET and NovaPlay below Lucy;
+     - the solver in the top-left corner and the ball tree in the bottom-right.
+   - The scene opens with just the two corner cards; the other four rise into place.
+   - Phones have no room for six cards around a line that size. There the cards rise as one column and the scene ends on Lucy above the line and COMET below it.
+   - Simulated clean (no two cards meet, none on the dock, captions clear of the letters) on twelve screens from 360×640 to 1920×1080.
+3. **Education. You asked me to decide:** an Education section after Projects, or moving About elsewhere to make room for a life-and-experiences archive like your friend's. My decision:
+   - **Education stays on the home page, after Projects, with its own dock item.** It is headline marketing for the next few years, as you said, and a recruiter expects to find it.
+   - **It leads with the degree:** "Mathematics & Computing at IIT Hyderabad." That stays true for a whole career. The lead line under it gives "B.Tech, class of 2027" and the rank that got you in, with the exam explained. The ledger is unchanged.
+   - **How it ages:** the ranks matter most in the first years after you graduate. Later they can leave the lead line and the ledger without the section changing shape. Much later, Education can shrink into a line in About. Nothing else depends on the ranks except hero slide 3, which will be the first thing to change anyway.
+   - **About stays on the home page.** The archive of your life and experiences becomes the writing section: its own page, hidden until the first post, linked from the dock. That is a later unit of its own.
+   - **The phone dock.** Five labels plus the home mark overflowed phones by 46–83px. The labels are now set at Mona Sans's narrowest width (75%) with tighter padding. Under 381px wide, the dock's inset and gaps give up a few pixels. Everything fits down to 360px, and a new test checks it.
+   - **A sixth item won't fit on phones.** When Writing joins the dock, phones will need a menu instead (the home mark, "Menu" and "Let’s talk", with a sheet listing the sections).
+
+**For the copy pass**
+- The Education heading now repeats hero slide 3's headline word for word, and its lead line nearly repeats slide 3's sub. Slide 3's button ("See education and ranks") leads from one to the other. Either slide 3 changes (it's the pedigree slide, which ages first) or the section gets its own sentence. No copy was cut.
+
+**Checks (branch `phase2/education-nav`)**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints. `npm run build`: 6 pages.
+- Playwright: 60 passed, 8 skipped (desktop-only or phone-only by design).
+  - New on `phase2/scroll-speed`: a gentle swipe moves one section; a long run of scrolling carries past at least three sections and lands on one in under 5s (this one fails on the old engine).
+  - New here: the dock fits every item at 360, 390 and 1440 (it fails with the old phone CSS, 73px over).
+- Screenshots:
+  - `.screens/r41`: proofs, the tuck version (replaced);
+  - `r42`: proofs as it stands, at 0, 25, 50, 75 and 100% on ten screens;
+  - `r43`: every scene on the full critique set, for Education and the dock, plus the proofs scene after the top-edge fix.
+
+**Blind critique (r43 for Education and the dock, r42 for the proofs scene)**
+- **Applied:**
+  - **Education heading breaks.** No-break spaces keep "& Computing" and "at IIT Hyderabad" together, so it reads "Mathematics / & Computing / at IIT Hyderabad." at every width, as the hero does.
+  - **The lead line on phones.** It is balanced, with "I got", "rank of 2,415", "the entrance" and "the IITs" kept whole, so it breaks by sentence and clause: four lines on phones, three wider.
+  - **"IIT Hyderabad" and "IIIT Hyderabad"** no longer split in the ledger.
+  - **The proofs cards hugged the top edge.** Flight pricing rested 11–16px under the top of the screen and the solver about 20px. Flight moved down 3svh and now clears about 35–50px. The solver moved 0.5svh; any lower and it meets Lucy at 1024×768. Re-simulated clean on all twelve screens. This is a commit on `phase2/proofs-centre`.
+- **Left for the art pass:**
+  - **The two largest cards' art is hidden behind the line, and every card's art is small, faint and parked top-right.** Both come from one cause: the cards show the hero posters, which are composed around a headline at the lower left. The new proofs art should fill its card and keep its focal point off the line's band: above the line for Lucy, below it for COMET.
+  - **Lucy's trace runs into its card's right edge.**
+- **Declined:**
+  - **A tonal home mark, with "Let’s talk" as the filled pill.** The mark is white only while the hero is on screen: it's the lit state every item gets for its own section. A filled "Let’s talk" would look lit all the time.
+  - **Semi-condensed phone labels at 390 and 430.** Measured: 390 needs the narrowest width, since 80% already overflows. One width on every phone keeps them consistent.
+  - **An equal gap after the home mark.** The gaps between pills are equal, which is what shows when an item is lit. Matching the spacing between label texts would break the 360px fit.
+  - **Ledger descriptions wrapping early.** The description is already the flexible column. The early break is `text-wrap: pretty` keeping a word from sitting alone on the last line.
+  - **Captions passing under the line mid-scene, and Lucy's caption above its card.** Both were declined in earlier rounds: the line is meant to pass over the scene, and Lucy's caption sits on the side away from the line.
+  - **The ball tree far right at 1024.** It's the pinwheel's bottom-right corner.
+  - **The hero at 1100–1300px.** Handled in phase 1: the bars shorten from 1024 to 1199px.
+- **Your call (the rounds contradict each other):**
+  - **Where the line comes to rest.** This critic wanted "to production" centred, or starting on the page margin. At 1440 it ends about 75px short of the right margin, with "to" against the left edge of the screen. It's the round-2 open question ("Proofs resting frames"): one critic wanted no cut words, another wanted the margins with a word bleeding off. Three rounds have given three answers.
+  - **How bright the lit home mark is.** Round 2 called it a nit; this round calls it material.
+
+## Phase 2, round 4: the proofs tiers (16 Dec 2026)
+You looked at the pinwheel and said it put all four of the bigger cards in the centre. Your order is Lucy = COMET ≫ Flight pricing = the equation solver (HMER) = NovaPlay > the ball tree, and the next tier shouldn't cluster with the first two: push it out towards the corners.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/proofs-tiers` | (this commit) | Three card sizes for your three tiers. Lucy and COMET alone at the centre; the middle tier out towards the corners. |
+
+**What changed**
+- **Sizes follow your order now.** Before, the solver was a size below Flight and NovaPlay, and the step from the top pair down to the next cards was smaller than the step down to the ball tree. That's the reverse of "≫ then >". Now there are three sizes, about 1 : 1.35 : 2.6: Lucy and COMET far the largest, Flight, the solver and NovaPlay one size, the ball tree a clear step smaller (about three-quarters of the middle size, on phones too). (The old second-largest size is gone.)
+- **Landscape end frame:**
+  - Lucy and COMET, alone, side by side across the middle, COMET a little lower, with the line running in front of both;
+  - the solver top left, Flight pricing top right, NovaPlay bottom left;
+  - the ball tree bottom right.
+- **Every caption now sits under its card**, Lucy's included. The pair rests low enough across the line for their captions to clear its descenders. (The last critique had flagged Lucy's caption as the odd one out.)
+- **Motion:** the scene opens on the solver, Flight pricing and the ball tree, which drift up a little. Lucy and COMET rise into the centre, and NovaPlay rises at Lucy's pace under it, so the two never meet.
+- **Phones keep their column.** Flight and NovaPlay are a size smaller there now, and the column still ends on Lucy above the line and COMET below it.
+- **Checked by simulation on twelve screens,** from 360×640 to 1920×1080: no two cards meet at any point of the scroll, no card rests on the dock or the line, and no caption touches the line. The simulation now uses the six-item dock's width; the old one assumed the narrower dock.
+
+**Then: less symmetrical.** You said the order looked right but the layout felt less artistic, "all at corner and center", and asked for some randomness in places, tilt and so on. I agreed: four near-mirrored corners, a centred pair and tilts all between 3° and 5° read as a grid. A second commit composes the irregularity on purpose:
+- the big cards sit nearly level (Lucy −2°, COMET 3°), while the smaller ones are tossed at steeper angles (solver −6°, Flight 8°, NovaPlay 4°, the ball tree −11°);
+- no two corners share an inset or a height: the solver sits further in and lower, NovaPlay nearer its edge, Flight high on the right, the ball tree tipped;
+- COMET drops lower than Lucy, so the pair isn't a row;
+- each card moves at its own pace. The ball tree now rises with COMET, which keeps it clear at 1024, so the scene opens on just the two top cards.
+
+It isn't random on each visit. A fixed composition can be checked for collisions, and every visitor sees the good one. Simulated clean on all twelve screens; screenshots in `.screens/r45`.
+
+**Checks (branch `phase2/proofs-tiers`)**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints. Playwright: 60 passed, 8 skipped.
+- Screenshots: `.screens/r44` has the scene at 0, 25, 50, 75 and 100% on nine screens.
+
+**Blind critique (r44)**
+- **Verdict:** the end frame reads as the intended hierarchy at a glance; the phone sequence works.
+- **Applied:**
+  - **NovaPlay sat close to Lucy,** reading as its satellite. It moved down and left into the real bottom-left corner, level with the solver's left edge. That also took it out from under the six-item dock at 1024.
+  - **Flight pricing nearly touched the top edge** (17–26px). It moved down; the two top cards' highest corners now sit level, 30–48px from the top.
+  - **The ball tree was barely smaller than the middle tier** (83% wide, 88% on phones). It's now about three-quarters, and it came in from the right edge as far as COMET allows when it rises at 1024.
+  - **The three cards at rest barely moved.** They drift a little more now, so the scene moves as one.
+- **Left for the art pass:** the line covers the middle of Lucy's and COMET's cards. Raising them would put their captions on the line's letters, and you want them across the line. The redrawn art will keep its focal point above the line on Lucy and below it on COMET.
+- **Declined:**
+  - **Brighter captions for the top tier:** the size already says it, and captions stay one quiet style.
+  - **Lucy and COMET passing under the dock mid-scroll:** every card rising from below does, for a moment.
+  - **Even gaps around the line on phones:** card sizes follow the width on tall phones and the height on short ones, so one placement can't even out both. They're even on 360×640 and uneven on 390×844 (about 77px above, 42px below).
+
+## Phase 2, round 5: the proofs scene as a flow (16 Dec 2026)
+You clarified that only the **sizes** should follow impact; the arrangement should simply look good and modern. Every version so far (pinwheel, tiers in corners, "tossed") forced six cards and the line into one resting frame, which ends up crammed or as a ring of cards around the edges. You chose **flow by depth** and **flat cards**.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/proofs-flow` | (this commit) | Flat cards float up at different depths, a few at a time, in the order of the words; the scene rests on the line with Lucy and COMET. |
+
+**How it works**
+- **Depth = impact.** Sizes stay in your three tiers, and speed follows them: Lucy and COMET nearest and fastest, the ball tree furthest and slowest.
+- **Flat:** no tilt anywhere, the still layout included.
+- **Story order:**
+  - with "From proofs", the ball tree (top right) and the solver (bottom left) are there from the start and drift out;
+  - with "to", NovaPlay and then Flight pricing rise through;
+  - with "production", Lucy and COMET rise in and come to rest around the word: Lucy above the line on the left, COMET below it on the right (on a phone, one above the other on the screen's middle). Each keeps exactly one gutter clear of the letters, worked out in CSS from the line's own size, so the gap is the same on every screen.
+- **Never more than three cards on screen.** The resting frame is the line and those two alone. The opening and closing diagonals run opposite ways.
+- **One speed per tier:** over the whole pinned stretch, the ball tree would travel 1.4 screen heights, the middle tier 2, Lucy and COMET 2.8 (1 : 1.4 : 2).
+- **Labels inside the frames,** in the lower-left corner, the name over the year: a card is its frame and nothing else, so its label passes behind the line with it.
+- **On the page grid.** Every card stands on a column of the same 12-column grid every section uses: the solver on the left margin, the ball tree and COMET ending on the right margin, NovaPlay from column 4, Flight pricing from column 9, Lucy from column 2.
+- **Per-card timing:** each card moves over its own stretch of the scroll (`animation-range` per card), the same stretch either way up, so the staging is exact.
+- **Phones:** the column stream stays, flat now, in the same order, ending on Lucy above the line and COMET below, centred.
+- **Checked by simulation on twelve screens:** no two cards meet, never more than three on screen, nothing on the dock at rest, speeds within 8% of their tier. In Chrome, the resting gaps measure one gutter (within a pixel) on all twelve.
+
+**Still open:** where the line comes to rest. It matters more now the resting frame is so spare. At 1920 the cards sit in the centred 1440px grid while the line hugs the left edge.
+
+**Checks (branch `phase2/proofs-flow`)**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints. `npm run build` completes. Playwright: 60 passed, 8 skipped.
+- Screenshots: `.screens/r46` is the first flow; `.screens/r47` is the version after the critique below. Each has 0, 25, 50, 75 and 100% on nine screens, plus every 10% at 1440, 1024 and 390 (`*-step-NN`); r47 adds the still layout (`still-*`).
+
+**Blind critique of r46, and what I did**
+- *Applied:*
+  - **Resting cards nearly touched the words, differently at each width** (their places were in screen heights, the line's size follows other rules). Both now rest one gutter from the ink, from the line's metrics.
+  - **Captions sliced by letters mid-scroll.** Labels moved inside the frames, so they go behind the line with their card.
+  - **Speed didn't visibly follow size.** One speed per tier, 1 : 1.4 : 2.
+  - **At 390 the Lucy/COMET stagger looked like a misalignment.** Both centre on one axis on phones.
+  - *Nit:* **the start and end used the same diagonal with mirrored margins.** The opening flips (ball tree top right, solver bottom left), and COMET now ends on the page's right margin while Lucy starts a column in.
+- *Declined:*
+  - **The line shrinks to a heading on phones.** Its width cap is what keeps "production" whole at rest; bigger would crop it.
+  - *Nit:* **cards cross the "wrong" words.** With six cards and one line, the story order only holds loosely.
+  - *Nit:* **an empty lower half at rest on phones.** The dock comes back on any scroll up and fills it.
+- *Labels:* when screenshots replace the drawn art, the labels will need a scrim.
+
+## Whole-site inspection (16 Dec 2026)
+Two independent reviews: a designer who saw only screenshots (`.screens/r48`: the whole site on six screens, all case studies, the 404), and an engineer who audited the code and the built site. I reproduced the serious claims before recording them.
+
+**Verdict:** well above a typical developer portfolio. The engineering base is sound: about 170 KB compressed for the home page, 5 KB of JS, smooth scrolling, no phone number, CGPA or marks anywhere, facts match the résumé. It is not ready to replace LinkedIn yet. Scores from the designer: visual 7, type 8, layout 6, mobile 6.5, recruiter clarity 7, distinctiveness 7.
+
+**Blocking (verified):**
+- Under reduced motion, pressing Play makes the hero and the projects carousel flip 24–26 times a second: the global reduced-motion rule shortens the timer animations they advance on. A flashing risk, for exactly the people who asked for less motion.
+- At 320px the page scrolls sideways: the Education heading can't break ("at IIT Hyderabad." is joined by no-break spaces) and the dock overflows by 26px.
+- Lucy's code block can't be scrolled by keyboard on phones (axe, serious).
+- Focus is lost when the hero changes slide under the keyboard, and hidden when the console's one-time autoplay starts while an answer button is focused.
+- No `og:image` anywhere, yet every page asks for a large image card: shares show no picture.
+- Known content gaps: the About placeholders, the résumé link (404), the default Astro 404 page (renders at desktop width on phones).
+
+**Should fix:**
+- At 1366×768 and 1024 the console's answer and buttons land under the dock; on phones they are a screen below the trace with no cue.
+- `scroll-padding-bottom: var(--dock-clear)`, so Tab never scrolls a control under the dock.
+- The footer belongs outside `<main>`.
+- The page's only h1 is hidden two-thirds of the time (the rotating slide).
+- "Copy email" sticks on "Email copied" after a double click.
+- Eight buttons do nothing without JS.
+- The dock's home link on case studies goes to the home page, not the top.
+- Desktop CLS 0.6–0.76 reported on first load, from the carousel's loop class (probably a Chrome mis-attribution, but it counts).
+- The glide engine should stand down when the page is pinch-zoomed.
+- Each art is inlined two or three times (406 KB of HTML, 89% SVG).
+- Trailing slashes differ between links and canonicals.
+- Inactive hero bars are 2.3:1 against the 3:1 that UI parts need.
+
+**Design and structure, for you to decide:**
+- The home page repeats itself: hero slide 3 and the Education heading are word for word the same; the JEE rank appears three times; the projects appear in the proofs scene and again in the carousel, with the same drawings.
+- The designer found the proofs scene the weakest part with today's art: the cards read as empty slabs, it overlaps Projects, and the phone end frame is small. It scores the scene, the pill dock, the story bar, the peeking carousel and the four-step contact strip as familiar patterns; the console, the trace and yellow idea, and the writing as the parts that are his.
+- Too much weight on entrance exams for a freelance client; no stated target role anywhere; no portrait yet.
+- "31 GB of Expedia data" in the console reads like internal data next to the internship; the case study says it is the public Kaggle dataset.
+
+**Claims I checked and set aside:** the dock covering the footer links on phones (a full-page capture artifact: at the real page end it sits 115px below them); a "stray dot" by the pause button (the autoplay ring at zero length: a nit, a round cap drawing a dot); "229 passing tests" and "6M flight records" as untraceable (both are in the public Lucy architecture doc and the flight README).
+
+## Phase 2, round 6: feel and fixes (16 Dec 2026)
+The whole stack went up as one branch, `phase2/build-out` (one PR into `main`; it includes PR #2's commit, so PR #2 can be closed). This round is `phase2/feel-and-fixes`, on top of it.
+
+- **Trackpads scroll natively.** You found the glide ran on while a trackpad swipe was still moving. Now any gesture that doesn't look like a notched mouse wheel is left to the browser, everywhere; mouse wheels and keys glide as before. A swipe that starts with a whole notch and then turns fine is handed back part-way.
+- **The proofs line no longer judders.** Measured frame by frame under timed wheel input: each notch eased on its own, so the line surged and nearly stopped between notches (speed swung 4.3× at a notch every 200ms). The free scroll is now a critically damped spring: 1.3×, with a test that fails on the old engine.
+- **The inspection's blockers:**
+  - the reduced-motion strobe;
+  - the 320px overflow;
+  - code blocks the keyboard couldn't reach;
+  - focus lost or hidden in the hero and console;
+  - "Copy email" sticking;
+  - the footer landmark;
+  - focus scrolling under the dock;
+  - the hero bars' contrast;
+  - a designed 404.
+
+  Each blocker with behaviour to break has a test, checked to fail without its fix.
+- **The flight data is named as a public Kaggle dataset** everywhere: you confirmed it was never internship data.
+- **The rest of the inspection is in `docs/backlog.md`.**
+- **Videos of the proofs scene under mouse input** were recorded in the scratchpad, which the laptop's crash on 16 Dec cleared. They can be re-recorded over the DevTools protocol if needed.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 65 passed and 9 skipped.
+
+## Phase 2, round 7: positioning, Work and the journal (16 Dec 2026)
+Branch `phase2/positioning`, on top of `phase2/feel-and-fixes`. You asked for a home page that sells AI engineer or forward-deployed engineer at once, a page for every project, and pages about your life beyond the career.
+
+- **Who and what, before anything moves.** The header is now a lockup on every page: "Aryan Bodhe" over "AI engineer". On the home page it is the h1; the slides rotate, so their headlines are h2s. Its links are Work, Journal (once an entry is published) and Résumé. "Work", not "Projects", because the dock's Projects jumps to the home carousel.
+- **The hero says what you want.**
+  - Slide 1's sub: "I’m Aryan. I shipped one at Expedia, and I’m looking for AI engineering and forward-deployed roles after IIT Hyderabad in 2027."
+  - Slide 3 was the Education heading word for word. It is now the forward-deployed pitch: "I build with the people who’ll use it. On-call engineers at Expedia, the founders at Rainbow Money, a professor emailing his class. I start from their day, then ship what they need." The button is "Let’s talk". Its backdrop is the flight-routes art for now; a candid photo of you working with people is the right picture.
+  - All of it is my wording for your copy pass.
+- **Work (`/work`).** Every project: the five case studies, then "Newer and smaller" (the concept-lattice teaching tool, from its public repo), then GitHub. The carousel links to it.
+- **Journal (`/journal`).** Dated entries, newest first, under their year; an entry is one long-form column. Nothing like your friend's archive: no chapters, personas or photo strips, and sentence case. It has one entry, a draft called "How to write an entry" that explains the format. Drafts never reach the live site: the list page, the entry and the header link only appear once an entry is published. `make dev` or `make drafts` shows drafts.
+- **Real screens.** From your Drive: the flight project's interactive map (all routes, and long-haul) ends its case study, and a ComputeX frame (a handwritten quadratic, factorised and solved) ends the solver's. Each is cropped to the app, with no browser or desktop chrome. NovaPlay's recording shows film footage and a Google page, so it has none yet.
+- **Lucy's case study now matches the code:** Strands Agents with five tools, approval enforced in code before every sensitive tool call, per-session token and cost accounting, 229 offline tests and CI on Python 3.12–3.14. The LangGraph, planning and checkpoint claims are gone (the five-stage LangGraph prototype was replaced before v1.0). The dates still follow your résumé (Jan–Apr 2026); the repo says Jul–Nov 2026. Which is right?
+- **A share image** (`public/og.png`): the home page's first screen. `make og` re-renders it.
+- **A bug from round 6, fixed.** Clicking or tabbing to a hero bar scrolled the page 451px: the new `scroll-padding-bottom` made the browser think the controls beside the dock were under it. Fixed with a negative `scroll-margin` on those buttons, with a test.
+- **Docs:** `docs/design.md` (header, Work, journal, screens, share image), `docs/backlog.md` (fixed items moved, new open ones), the README, and the video brief's slide table.
+
+**Blind critiques (three rounds on the new pages).**
+- Round 1 said Work was five identical blocks, "Newer and smaller" was a heading over one item, the column line moved between pages (732, 622, 512px), and the screens were the loudest thing on the site. Applied:
+  - Work became Lucy as the one large frame, then rows;
+  - the concept-lattice project joined the rows, with code-drawn art of its own (the planets concept lattice, part-built, in `gen-art.mjs`);
+  - words start on column 6 on every page with a left column;
+  - each case study keeps one screen, in the write-up's column, after the paragraph it shows;
+  - the solver art now uses the demo's equation (x² + 5x + 6).
+- Round 2 applied:
+  - plain links instead of five white buttons (Lucy keeps the page's one);
+  - tighter crops (the solver's canvas and result, the map without its layer panel);
+  - Lucy's frame 16:9 on phones;
+  - sticky facts on case studies;
+  - the journal's rules run to the column's end.
+- Declined, and logged in `docs/backlog.md`:
+  - the two navigations (your call);
+  - the phone dock and the phone hero's order (already logged);
+  - the art's top-right composition (the art pass);
+  - the slide-1 wording (the copy pass);
+  - case-study body size;
+  - the colophon.
+- Round 3 found no layout problems; its two material points were the screens, both fixed. The map is now cropped to the map alone (no title, toolbar or legend). The solver's screen is its two meaningful parts, the handwriting canvas and the result panel, cut from the demo frame and set side by side on `--surface`, with the caption saying so. Also from round 3: the Work intro now says plainly that newer work follows the five, meta lines get a small gap when they wrap, and "Innov-AI-thon" can't break at its hyphens. Declined as minor: the journal year's baseline, and the footer icons' widths on phones.
+
+**Left uncommitted on purpose:** `astro.config.mjs` has a `vite.server.allowedHosts` entry for an ngrok address. It isn't mine: I take it you added it to view the dev server from another device. It shouldn't go into the repo; say if you want it kept another way.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 75 passed and 9 skipped. Screenshots in `.screens/r49`–`r52`.
+
+## Phase 2, round 8: your answers (16 Dec 2026)
+Same branch, `phase2/positioning`.
+
+- **Lucy** is dated Jul 2026–now, since you keep coming back to it. A project's `end` is optional now; without one its dates read "–now".
+- **COMET, with your corrections, as strongly as they hold:**
+  - "In a team of three interns, I led the design of COMET and built most of it".
+  - Two MCP servers, one for SQL database queries and one for Datadog metrics (the site said three).
+  - The p50 and p99 are named as measured in LangSmith.
+  - The review bullet paraphrases your manager's feedback (framing the problem, design options and trade-offs, leading the team, guardrails around the agent's security and the quality of its answers), without naming or quoting anyone.
+  - Slide 2, the share description, both trace answers and About say "led" too.
+- **Slide 1 no longer asks for roles.** It says what you do: "I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT Hyderabad." It dates, so rewrite it when you graduate. The About bracket that asked what you're looking for now asks which problems you'd like brought to you.
+- **The concept-lattice project is gone** (your call: a maths course project, not what the site sells), with its art and the more-work list. Work lists the five case studies only, and the carousel's link says "See all five on one page".
+- **The dock is on the home page only** (you left it to me). Every other page moves by the header alone, so "two navigations" and "the dock's home mark on case studies" are closed. `html.no-dock` sets `--dock-clear` to 0 there, so the footer and the 404 close up.
+- **The flight map reads as the US** (your mid-round ask).
+  - The routes art now draws the lower 48 under the routes: a faint landmass (4% white) with a hairline coast (24%).
+  - The outline is Natural Earth's 1:50m, which is public domain, simplified into `scripts/data/us-outline.json`, so `npm run art` stays offline.
+  - The frame now fits the land rather than the airports, so the northern border clears the header.
+  - The coast was brightened from 24% to 42% after the round-8 critique found it vanished on a laptop screen. Phones get their own frame of the whole map, because the wide frame's crop lost the west coast.
+  - Your To-Do's "world map with routes" is still open for the art pass.
+- **Not featured:**
+  - InvoiceDesk stays off: it was a friend's hackathon entry.
+  - The Amex hackathon design is a yes, written up as a design rather than a build, as its own unit once you confirm your part and the wording.
+- **gh** is installed, and `CLAUDE.md` says Claude opens PRs once you say to push.
+- **Round-8 blind critique.**
+  - Applied:
+    - the map's contrast;
+    - the phone map frame;
+    - Maine on the margin;
+    - room under the 404's links and under every footer (they had closed up with the dock gone);
+    - on phones the 404 runs on under the header instead of filling a half-empty screen;
+    - in a short phone window the map shrinks to fit instead of being cropped to a strip.
+    - "flight-pricing" no longer breaks in slide 3's caption.
+  - Logged for the art pass: the art's placement inside case-study and Work frames, and the flight thumbnail breaking the monochrome set.
+  - Already logged: the condensed phone dock, "Next project" as a bare title, the phone hero's order, and LA's hub under the headline's "the".
+- **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 75 passed and 9 skipped. Screenshots in `.screens/r53` (slide 3 on four screens, Work, the flight case study and the 404). The critique's second pass found the phone map and the phone 404 still material; both were fixed after it, as above.
+
+## Phase 2, round 9: pages polish (16 Dec 2026)
+Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points, in order:
+
+1. **The US map fills its card like the others.** The routes art's wide frame now ends at x 1870, the right edge every other art uses (it ended at 1743, which left the margin you saw). `gen-art.mjs`'s `draw()` takes `align: "end"` for that.
+2. **Work in one format.**
+   - Lucy's big art is gone. All five projects share one row: a 16:10 thumbnail on the left (the art's drawing, whole and centred, or the project's screen), the text from column 6.
+   - Lucy is marked by a raised panel (`--surface`) and a "Featured" pill with a star. On phones the panel runs edge to edge as a band.
+   - Every row's "Read the case study" is the solid white button, as you prefer, with Code beside it.
+   - **A way home:** every page but the home page starts its header nav with Home. It fits at 320px.
+3. **Education is part of About** (the separate section and its dock item are gone).
+   - Under the bio, an "Education" subsection: "B.Tech in Mathematics and Computing", the school and years, then "Entrance exams" as a ledger, each exam with its result and one plain line on what it is.
+   - The wording no longer says the rank "got you in": About's opening is now "Maths is where I started, and I still want to know why a method works before I build on it."
+   - **The sticky heading:** on a laptop, About's title stays put on the left while the bio and Education scroll on the right, and leaves with the section. On phones the title just scrolls.
+4. **The Innov-AI-thon prize is on the equation solver:** a line under its title in the carousel and in the case study's facts. The Person JSON-LD still lists it among the awards.
+5. **"View all projects"** replaces "See all five on one page", as an outlined button beside the GitHub link, lined up with the card.
+6. **The project's name stays with you.** On a case study, once the title scrolls off, the name fades in at the top of the left column, above the facts, and stays pinned as you read. On phones it is a slim bar along the top of the screen. It's hidden from screen readers, since the h1 is already there.
+7. **The art no longer pushes the story down.** It sits at the top of the left column as a thumbnail, so the summary and the story start right under the title. Phones don't show it at all: there's no side column there, and it only delayed the text.
+
+**Also this round:**
+- The phone dock (now four items) sets its labels at normal width from 390px up and only a touch narrower below (`--wdth-compact` 85%, was 75%), so they don't look squeezed. Measured with no overflow from 320 to 414px.
+- `ProjectThumb.astro` is the one thumbnail used by Work and the case studies, and the Icon set gains a star.
+- Tests: education inside About; the sticky About title; the Home link; the Work rows and the featured row; "View all projects"; the pinned name. The glide test now accepts a rest anywhere inside a tall section, since the page got shorter.
+
+**This round's blind critique** (on `.screens/r55`):
+- Applied:
+  - thumbnails on Work and the case studies show each drawing whole and centred (`HeroArt`'s new `thumb` frame), where a zoom on the top-right corner left Lucy's trace running off the edge over an empty frame (I caught that one in my own review);
+  - on phones and portrait tablets, the carousel's art panel does the same, so Lucy's trace is no longer cut at the right over a dead band;
+  - on Work, an award sits on its own line under the months, as on phones;
+  - the entrance-exam rows are set at body weight in `--ink-2`, so the degree leads (in the spirit of your "too much highlighted").
+- Declined, as your calls this round:
+  - "Work reads as a template, make Lucy bigger and drop the star": you asked for one format with the star and a solid button on every row;
+  - "put the art back on the phone case study": your point 7 was that the art pushed the text down.
+- Left as they were:
+  - the About `[brackets]` (the copy pass);
+  - the measure (68ch is the site-wide token; the critique counted about 95 letters a line);
+  - dropping UGEE and MHT-CET (your content call: say if you want only JEE Advanced);
+  - the case-study body's grey.
+- Already logged: "Next project" as a bare title, the carousel's two left edges, the dock's home mark and the header's underlines.
+- **Second pass.** Its one material point was the laptop carousel: Lucy's trace was cut at the card's edge and its first spans faded under the copy, and the same fade dimmed the solver's first tiles. Now every card fits its drawing whole in a box of its own to the right of the copy, worked out in CSS from the drawing's bounds, and the fade is gone, since the art can no longer run under the text. Checked on all five cards at 1440×900 and 1280×720. The ball tree's bounds now include its outer rings, so they no longer touch a card's top edge.
+- **Third pass** (the art's framing only). Its one material point was the flight thumbnail on Work: the project's real screen, in teal and red, a tangle at that size and a second look for the project beside its monochrome card. Work now shows its map art, like every row; the screen stays in the case study. Its minor points (Lucy's thin trace, the art floating above low copy on a laptop card, the solver's small "²", the ball tree's faint rings) are in the backlog for the art pass.
+- The second pass's minor points, left for later: cards of different heights on phones (by design: each slide keeps its own height); a tick on the phone's pause ring; the phone case study's two-up facts squeezing "Built with"; a Work link in the phone's pinned bar; section headings in case studies sized for longer sections; a grey for the header's other links; and white exam names.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 78 passed and 10 skipped. Screenshots in `.screens/r55` (Work, a case study top and scrolled, the carousel and each of its cards at 1440, 1280×720, 768 and 390, About, the 320px header and the phone dock).
+
+## Next steps
+1. **You:**
+   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording, the original portrait);
+   - confirm your part in the Amex design;
+   - write your first journal entry.
+2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
+3. **The art pass,** from your `To-Do.md`:
+   - Lucy more agentic;
+   - Flight pricing as a world map with routes;
+   - NovaPlay about watching together;
+   - the solver showing more ML;
+   - new cards for the proofs scene.
+4. **The copy pass together.** No cuts until then.
+5. **One PR for everything since phase 1:** `phase2/build-out` (pushed, not merged) fast-forwards to `phase2/pages-polish`, and Claude opens the PR with `gh`, once you say so.
+6. **The journal's first entries** (yours to write; the pages are built).
+7. **Phase 3 (polish):**
+   - OG images per page (one default exists), RSS (once the journal has entries);
+   - remove the unused GSAP;
+   - responsive checks down to 360px; media weight;
+   - `scripts/encode-hero.sh`.
+8. **Before launch:**
+   - the deferred gate-3 design decisions;
+   - your photos and screenshots replacing the interim art;
+   - a critique round over the whole site.
+
+## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**
   - all three headlines and subs;
-  - the slide order (claim → proof → pedigree);
-  - the button labels ("See my work", "Read about COMET", "See education and ranks");
-  - "as an intern" in slide 1's sub;
+  - the slide order (claim → proof → how you work);
+  - the button labels ("See my work", "Read about COMET", "Let’s talk");
   - "Ask my portfolio" and its lead line;
-  - the three questions and every answer in `src/data/traces.ts` (facts only, from your résumé).
+  - the three questions and every answer in `src/data/traces.ts` (facts only, from your résumé);
+  - the three hero captions in `src/config/site.ts` (slide 2's was rewritten in round 9);
+  - "Done" on a finished question row.
 - **Honesty labels:**
   - the console is labelled "Scripted run" at every width and shows no timings;
   - each hero backdrop is interim code-drawn art, with a caption saying what it is, until your videos replace it.
 - **Monospace for tool names:** contested between critics (see above). It's currently sans.
+- **The tool graph:** keep it as restyled, restyle it further, or remove it (round-5 item C; rounds 6, 8 and 9 also call it the most stock-looking element).
+- **Short-phone art:** crop (now) or fit; see round 9.
+- **Yellow's two uses:** "waiting on a person" and the failing pipeline in slide 2 (round-5 nits).
 - **Node update:** you're on Node 22.23.3, and Astro 7.4.2 and later need 22.23.4 or newer.
   - Run `nvm install 22`, then upgrade to Astro 7.5.x.
   - That also clears the 4 moderate `npm audit` warnings.
-- **Links that 404 until phase 2:** the header's and footer's Résumé (needs your phone-free PDF), `/work/lucy` and `/work/ball-tree`, and the dock's Experience, Projects, About and Hire me anchors (those sections don't exist yet).
-- **Footer:** it's a placeholder. The redesign is phase 2.
+- **Links that 404:** only the header's and footer's Résumé, until your phone-free PDF is in `public/resume.pdf`. Every dock anchor and `/work/` link now resolves.
+- **README licence:** it says "Code © Aryan Bodhe, all rights reserved". Say if you'd rather put the code under MIT. The copy, art and résumé would then need their own all-rights-reserved line, since MIT would otherwise cover them too.
 - **Show your friend:** a designer's read on the hero and the console is still worth having.
 
 ## Phases 2–5
-- **Phase 2 (content):**
-  - Build these sections:
-    - "From proofs to production" (sliding text and media cards);
-    - Experience `#experience` (Expedia/COMET, plus Rainbow Money with its three tools linking to their repos);
-    - Education and ranks `#education`;
-    - a projects carousel;
-    - Hire `#hire` (a stepped "how I'd build your agent");
-    - About `#about` (with a bio draft for your edit).
-  - Write `/work/<slug>` MDX case studies for the 5 projects. The flight-routes art can go in the flight project.
-  - Set up content collections.
-  - Redesign the footer.
-- **Phase 3 (polish):** OG images, RSS, JSON-LD, a designed 404, the favicon monogram, `scripts/encode-hero.sh`, responsive down to 360px, reduced motion, and media weight.
+- **Phase 2 (content):** built; see "Phase 2: the whole page is built". What's left is your changes, then your media replacing the interim art.
+- **Phase 3 (polish):** OG images, RSS, a designed 404, the favicon monogram, `scripts/encode-hero.sh`, responsive down to 360px, reduced motion, and media weight.
 - **Phase 4 (verify):** Lighthouse on mobile (Performance ≥ 90; Accessibility, Best Practices and SEO ≥ 95), external link checks, and screenshot review gates on the finished site.
 - **Phase 5 (deploy, confirming each step with you):** a GitHub repo, Cloudflare, buying and attaching the domain, analytics, Search Console, then pointing GitHub, its README and LinkedIn at the domain.
 - **Deferred:** I write the hero video prompts and you generate the videos (`docs/hero-video-brief.md`).
@@ -145,4 +747,5 @@ It ran on `.screens/r15`, so it isn't pending: it came back while I was working.
 - A Cal.com link (a free account with a 20-minute event).
 - Your domain choice (`aryanbodhe.com` is recommended, via Cloudflare Registrar).
 - The availability line.
-- A voice pass on all copy.
+- A voice pass on all copy, including the two `[brackets]` in the About bio.
+- Your list of changes to the built site.

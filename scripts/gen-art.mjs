@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
  * Generates the hero backdrops from Aryan's own project data (no stock, no decoration):
- *   routes.svg   — airports + hub-to-hub routes from Expedia-Flight-Pricing-Analysis (01. Dataset/data/airportsData.csv)
+ *   routes.svg   — airports + hub-to-hub routes from Expedia-Flight-Pricing-Analysis (01. Dataset/data/airportsData.csv),
+ *                  over the lower 48's outline (Natural Earth 1:50m, public domain; simplified in data/us-outline.json)
  *   balltree.svg — median-split Ball Tree (port of lib/MedianSplitConstruction.cpp) over Datasets/csv/2D_Moons.csv
  *   spans.svg     — one agent request drawn as a trace (illustrative structure: model calls, tool calls, approval wait)
- *   *-portrait.svg — phone compositions (spans, balltree, pipelines), drawn for the text column
+ *   *-portrait.svg — phone compositions (spans, balltree, pipelines, routes), drawn for the text column
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
+ *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
+ *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
  *
  * Output goes to src/assets/art/*.svg and is committed; rerun with `node scripts/gen-art.mjs` after changes.
  * Every drawable element carries class "a" and a --i custom property so the hero can replay it in order.
@@ -49,52 +52,77 @@ const svgOpen = (label) =>
   const HUBS = ["ATL", "BOS", "CLT", "DEN", "DFW", "DTW", "EWR", "IAD", "JFK", "LAX", "LGA", "MIA", "OAK", "ORD", "PHL", "SFO"];
 
   const pts = airports.map((a) => ({ ...a, p: albers(a.lat, a.lon) }));
-  const xs = pts.map((a) => a.p[0]);
-  const ys = pts.map((a) => a.p[1]);
+  // The lower 48 under the routes, so the dots read as a map of the US at a glance. Rings of
+  // [lon, lat], already simplified to about a pixel at this size. The frame fits the land, which
+  // reaches past the outermost airports.
+  const outline = JSON.parse(readFileSync(join(root, "scripts/data/us-outline.json"), "utf8"));
+  const rings = outline.map((ring) => ring.map(([lon, lat]) => albers(lat, lon)));
+  const xs = rings.flat().map((p) => p[0]);
+  const ys = rings.flat().map((p) => p[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  // Frame: weighted to the upper right, leaving the lower left dark for the headline.
-  const box = { x: 760, y: 60, w: 1100, h: 630 };
-  const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
-  const proj = ([x, y]) => [box.x + (x - minX) * s + (box.w - (maxX - minX) * s) / 2, box.y + (maxY - y) * s];
-  for (const a of pts) a.xy = proj(a.p);
-
+  const aspect = (maxX - minX) / (maxY - minY);
   const byCode = Object.fromEntries(pts.map((a) => [a.code, a]));
-  const hubs = HUBS.map((c) => byCode[c]).filter(Boolean);
+  const hubCodes = HUBS.filter((c) => byCode[c]);
 
-  let i = 0;
-  const arcs = [];
-  for (let a = 0; a < hubs.length; a++) {
-    for (let b = a + 1; b < hubs.length; b++) {
-      const [x1, y1] = hubs[a].xy;
-      const [x2, y2] = hubs[b].xy;
-      const [dx, dy] = [x2 - x1, y2 - y1];
-      const len = Math.hypot(dx, dy);
-      let [nx, ny] = [-dy / len, dx / len];
-      if (ny > 0) [nx, ny] = [-nx, -ny]; // always bow upward
-      const k = 0.2 * len;
-      const [cx, cy] = [(x1 + x2) / 2 + nx * k, (y1 + y2) / 2 + ny * k];
-      arcs.push({ len, d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}` });
+  // Draws the land, the airports and the hub-to-hub routes with the land fitted to box, against
+  // its right edge (align "end") or centred in it.
+  const draw = ({ box, dotR, hubR, hubDot, align = "center" }) => {
+    const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
+    const spare = box.w - (maxX - minX) * s;
+    const proj = ([x, y]) => [box.x + (x - minX) * s + (align === "end" ? spare : spare / 2), box.y + (maxY - y) * s];
+    const xy = Object.fromEntries(pts.map((a) => [a.code, proj(a.p)]));
+    const land = rings.map((ring) => "M" + ring.map((q) => proj(q).map(f).join(" ")).join("L") + "Z").join("");
+
+    const arcs = [];
+    for (let a = 0; a < hubCodes.length; a++) {
+      for (let b = a + 1; b < hubCodes.length; b++) {
+        const [x1, y1] = xy[hubCodes[a]];
+        const [x2, y2] = xy[hubCodes[b]];
+        const [dx, dy] = [x2 - x1, y2 - y1];
+        const len = Math.hypot(dx, dy);
+        let [nx, ny] = [-dy / len, dx / len];
+        if (ny > 0) [nx, ny] = [-nx, -ny]; // always bow upward
+        const k = 0.2 * len;
+        const [cx, cy] = [(x1 + x2) / 2 + nx * k, (y1 + y2) / 2 + ny * k];
+        arcs.push({ len, d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}` });
+      }
     }
-  }
-  arcs.sort((p, q) => p.len - q.len); // short hops draw first
+    arcs.sort((p, q) => p.len - q.len); // short hops draw first
 
-  const dots = pts
-    .filter((a) => !HUBS.includes(a.code))
-    .sort((p, q) => p.xy[0] - q.xy[0])
-    .map((a) => `<circle class="a dot" style="--i:${i++}" cx="${f(a.xy[0])}" cy="${f(a.xy[1])}" r="1.7"/>`);
-  i = 0;
-  const arcEls = arcs.map((a) => `<path class="a arc" style="--i:${i++}" pathLength="1" d="${a.d}"/>`);
-  i = 0;
-  const hubEls = hubs.map(
-    (h) =>
-      `<g class="a hub" style="--i:${i++}"><circle cx="${f(h.xy[0])}" cy="${f(h.xy[1])}" r="9"/><circle cx="${f(h.xy[0])}" cy="${f(h.xy[1])}" r="3.2"/></g>`,
-  );
+    let i = 0;
+    const dots = pts
+      .filter((a) => !HUBS.includes(a.code))
+      .sort((p, q) => xy[p.code][0] - xy[q.code][0])
+      .map((a) => `<circle class="a dot" style="--i:${i++}" cx="${f(xy[a.code][0])}" cy="${f(xy[a.code][1])}" r="${dotR}"/>`);
+    i = 0;
+    const arcEls = arcs.map((a) => `<path class="a arc" style="--i:${i++}" pathLength="1" d="${a.d}"/>`);
+    i = 0;
+    const hubEls = hubCodes.map((c) => {
+      const [x, y] = xy[c].map(f);
+      return `<g class="a hub" style="--i:${i++}"><circle cx="${x}" cy="${y}" r="${hubR}"/><circle cx="${x}" cy="${y}" r="${hubDot}"/></g>`;
+    });
+    return {
+      markup: `<path class="land" d="${land}"/><g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g>`,
+      arcs: arcs.length,
+    };
+  };
 
+  // Wide frame: weighted to the upper right, leaving the lower left dark for the headline and the
+  // top clear of the site header. The east coast ends at x 1870, where the other arts end, so in a
+  // project card the map sits as close to the right edge as they do.
+  const wide = draw({ box: { x: 760, y: 100, w: 1110, h: 620 }, dotR: 1.7, hubR: 9, hubDot: 3.2, align: "end" });
+  const label = "Flight routes between 16 hub airports, over a map of the United States";
+  out("routes.svg", `${svgOpen(label)}${wide.markup}</svg>\n`);
+  // Portrait: the whole map on a phone's text column (the wide frame's crop lost the west), at
+  // the land's own proportion with a small inset, drawn about 1:1.
+  const PW = 352;
+  const PH = Math.round((PW - 16) / aspect + 16);
+  const phone = draw({ box: { x: 8, y: 8, w: PW - 16, h: PH - 16 }, dotR: 1, hubR: 4.5, hubDot: 1.8 });
   out(
-    "routes.svg",
-    `${svgOpen("Flight routes between 16 hub airports")}<g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g></svg>\n`,
+    "routes-portrait.svg",
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="0.5" role="img" aria-label="${label}">${phone.markup}</svg>\n`,
   );
-  console.log(`routes.svg: ${pts.length} airports, ${hubs.length} hubs, ${arcs.length} routes`);
+  console.log(`routes.svg, routes-portrait.svg (${PW}×${PH}): ${pts.length} airports, ${hubCodes.length} hubs, ${wide.arcs} routes`);
 }
 
 /* -------------------------------------------------------------- balltree */
@@ -158,13 +186,14 @@ const svgOpen = (label) =>
 
   const wide = draw({ box: { x: 1110, y: 96, w: 760, h: 450 }, ptR: 3.4 });
   out("balltree.svg", `${svgOpen("Ball Tree partition of a two-moons dataset")}${wide.markup}</svg>\n`);
-  // Portrait: the text column's width (see spans-portrait), the moons inset so nested balls fit.
+  // Portrait: the text column's width at 1.9:1, the proportion all three phone frames share, so
+  // each spans the column edge to edge; the moons are inset so nested balls fit inside the frame.
   const PW = 352;
-  const PH = 196;
-  const phone = draw({ box: { x: 22, y: 22, w: PW - 44, h: PH - 44 }, ptR: 2.4, fits: { x: -6, y: -6, w: PW + 12, h: PH + 12 } });
+  const PH = 185;
+  const phone = draw({ box: { x: 20, y: 20, w: PW - 40, h: PH - 40 }, ptR: 2.4, fits: { x: 0, y: 0, w: PW, h: PH } });
   out(
     "balltree-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="Ball Tree partition of a two-moons dataset">${phone.markup}</svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="0.5" role="img" aria-label="Ball Tree partition of a two-moons dataset">${phone.markup}</svg>\n`,
   );
   console.log(`balltree.svg: ${data.length} points, ${wide.n} balls, depth ${maxDepth}; portrait keeps ${phone.n} balls`);
 }
@@ -195,15 +224,20 @@ const svgOpen = (label) =>
   };
   // g: the drawing's geometry. The wide frame is the backdrop; the portrait one is a phone's own
   // composition, the whole trace inside the page margins (stroke widths are set per frame in CSS).
+  // g.bare: no root span and no time grid. Behind desktop type, a full-width root bar read as a
+  // misplaced header rule and the grid lines as rules through the headline.
   const draw = (g) => {
     const X = (t) => g.x0 + (t / T) * (g.x1 - g.x0);
-    const grid = [0, 5, 10, 15].map((t) => `<line x1="${f(X(t))}" y1="0" x2="${f(X(t))}" y2="${g.h}"/>`);
+    const grid = g.bare ? [] : [0, 5, 10, 15].map((t) => `<line x1="${f(X(t))}" y1="0" x2="${f(X(t))}" y2="${g.h}"/>`);
+    const skip = g.bare ? 1 : 0; // rows dropped from the top
+    const rowY = (r) => g.top + (r - skip) * g.rowH;
     let i = 0;
-    const rows = spans.map(([label, , a, b, kind, crit], r) => {
-      const y = g.top + r * g.rowH;
+    const rows = spans.slice(skip).map(([label, , a, b, kind, crit], k) => {
+      const r = k + skip;
+      const y = rowY(r);
       const [xa, xb] = [f(X(a)), f(X(b))];
       const p = parentOf(r);
-      const link = p < 0 ? "" : `<path class="link" d="M${xa} ${f(g.top + p * g.rowH + g.cap * 0.4)}V${f(y - g.cap)}"/>`;
+      const link = p < skip ? "" : `<path class="link" d="M${xa} ${f(rowY(p) + g.cap * 0.4)}V${f(y - g.cap)}"/>`;
       const dash = kind === "wait" ? "" : ' pathLength="1"';
       const cap = kind === "wait" ? "" : `<path class="cap" d="M${xb} ${f(y - g.cap)}V${f(y + g.cap)}"/>`;
       return (
@@ -214,16 +248,21 @@ const svgOpen = (label) =>
     return `<g class="grid">${grid.join("")}</g><g class="rows">${rows.join("")}</g>`;
   };
 
-  // Wide: the 15 s end bleeds off the right edge on purpose.
-  out("spans.svg", `${svgOpen("Trace of one agent request")}${draw({ x0: 520, x1: 2010, top: 112, rowH: 50, cap: 10, r: 7, h: H })}</svg>\n`);
+  // Wide: the 15 s end bleeds off the right edge on purpose. Rows are tight enough that the
+  // spans level with the headline (from the approval wait on) start right of it.
+  out("spans.svg", `${svgOpen("Trace of one agent request")}${draw({ x0: 520, x1: 2010, top: 112, rowH: 44, cap: 10, r: 7, h: H, bare: true })}</svg>\n`);
   // Portrait: the trace's own width (352 units, about a phone's text column) with no margins, so
-  // the page places it on the text column; overflow shows the strokes on the edges.
+  // the page places it on the text column; overflow shows the strokes on the edges. 1.9:1, like
+  // the other phone frames.
   const PW = 352;
-  const PH = 220;
+  const PH = 185;
+  const g = { x0: 0, x1: PW, top: 4, rowH: 19.5, cap: 4.5, r: 3.5, h: PH };
+  // data-fy: the focal point's height (0–1), the wait for a person; a short band crops around it.
+  const fy = (g.top + spans.findIndex(([, , , , kind]) => kind === "wait") * g.rowH) / PH;
   out(
     "spans-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="Trace of one agent request">` +
-      `${draw({ x0: 0, x1: PW, top: 4, rowH: 23.4, cap: 5, r: 3.5, h: PH })}</svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="${fy.toFixed(3)}" role="img" aria-label="Trace of one agent request">` +
+      `${draw(g)}</svg>\n`,
   );
   console.log(`spans.svg, spans-portrait.svg: ${spans.length} spans`);
 }
@@ -301,13 +340,89 @@ const svgOpen = (label) =>
   });
 
   out("pipelines.svg", `${svgOpen("106 pipelines, one failing")}${dags.join("")}</svg>\n`);
-  // Portrait: the four-by-four block of the field that holds the failure, cropped by viewBox.
+  // Portrait: the five-by-four block of the field that holds the failure, cropped by viewBox.
+  // Five columns give it about the other phone frames' 1.9:1, so all three share one art box;
+  // its far columns fade with distance from the failure, as the wide field does.
+  const PC = 5;
+  const PR = 4;
   const block = [];
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (dagOf.has(`${r},${c}`)) block.push(dagOf.get(`${r},${c}`));
-  const vb = { x: origin.x + (cw - gw) / 2 - 8, y: origin.y + (ch - gh) / 2 - 10, w: 3 * cw + gw + 16, h: 3 * ch + gh + 20 };
+  for (let r = 0; r < PR; r++) for (let c = 0; c < PC; c++) if (dagOf.has(`${r},${c}`)) block.push(dagOf.get(`${r},${c}`));
+  const vb = { x: origin.x + (cw - gw) / 2 - 8, y: origin.y + (ch - gh) / 2 - 10, w: (PC - 1) * cw + gw + 16, h: (PR - 1) * ch + gh + 20 };
   out(
     "pipelines-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="16 of the pipelines, one failing">${block.join("")}</svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="${((focal.y - vb.y) / vb.h).toFixed(3)}" role="img" aria-label="${block.length} of the pipelines, one failing">${block.join("")}</svg>\n`,
   );
   console.log(`pipelines.svg: ${dags.length} DAGs, failure at ${focal.x},${focal.y} (${f(focal.x / W)} of width)`);
+}
+
+/* ---------------------------------------------------------------- pieces */
+{
+  // NovaPlay's torrent client, mid-download: the file as a map of pieces, as libtorrent tracks
+  // them. Pieces arrive rarest-first, so the ones it has are scattered rather than a solid bar;
+  // a handful are downloading now (bright outlines), the rest are still to come (faint).
+  // Weighted to the upper right like the other backdrops, quieter toward the headline.
+  let seed = 2026;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const COLS = 30;
+  const ROWS = 17;
+  const cell = 22;
+  const gap = 7;
+  const x0 = 1880 - COLS * (cell + gap);
+  const y0 = 96;
+  const pieces = [];
+  let have = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c;
+      const roll = rand();
+      const state = roll < 0.012 ? "get" : roll < 0.62 ? "have" : "miss";
+      if (state === "have") have++;
+      // the columns nearest the headline recede, and the bottom rows fade before the copy
+      const lean = Math.min(1, 0.35 + (0.65 * c) / (COLS * 0.6));
+      const sink = Math.min(1, Math.max(0, (ROWS - r) / 6));
+      const x = x0 + c * (cell + gap);
+      const y = y0 + r * (cell + gap);
+      pieces.push(
+        `<rect class="a piece ${state}" style="--i:${i};--o:${f(lean * sink)}" x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3"/>`,
+      );
+    }
+  }
+  out("pieces.svg", `${svgOpen("A torrent's pieces, mid-download")}${pieces.join("")}</svg>\n`);
+  console.log(`pieces.svg: ${pieces.length} pieces, ${have} downloaded`);
+}
+
+/* ---------------------------------------------------------------- solver */
+{
+  // The equation solver's pipeline, top to bottom: the handwritten line cut into one crop per
+  // character (each box is what the CNN sees), the string the rules assemble from its
+  // predictions, and the roots SymPy returns. The example is illustrative; the glyphs are set in
+  // the page's type, not handwriting.
+  // The same equation as the demo recording on the case study.
+  const glyphs = ["x", "²", "+", "5", "x", "+", "6", "=", "0"];
+  const bw = 92;
+  const bh = 118;
+  const gap = 14;
+  const x0 = 1880 - glyphs.length * (bw + gap) + gap;
+  const y0 = 120;
+  const crops = glyphs.map((g, i) => {
+    const x = x0 + i * (bw + gap);
+    const sup = g === "²";
+    return (
+      `<g class="a crop" style="--i:${i}"><rect x="${x}" y="${y0}" width="${bw}" height="${bh}" rx="6"/>` +
+      `<text x="${x + bw / 2}" y="${y0 + (sup ? 62 : 86)}" text-anchor="middle" class="glyph${sup ? " sup" : ""}">${g}</text></g>`
+    );
+  });
+  const right = x0 + glyphs.length * (bw + gap) - gap;
+  const lines = [
+    { cls: "parsed", y: y0 + bh + 120, text: "x² + 5x + 6 = 0" },
+    { cls: "step", y: y0 + bh + 220, text: "(x + 2)(x + 3) = 0" },
+    { cls: "roots", y: y0 + bh + 340, text: "x = −2,  x = −3" },
+  ].map(
+    (l, i) => `<text class="a line ${l.cls}" style="--i:${glyphs.length + i}" x="${right}" y="${l.y}" text-anchor="end">${l.text}</text>`,
+  );
+  out("solver.svg", `${svgOpen("A handwritten polynomial, segmented, read and solved")}${crops.join("")}${lines.join("")}</svg>\n`);
+  console.log(`solver.svg: ${glyphs.length} crops`);
 }

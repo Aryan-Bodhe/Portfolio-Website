@@ -5,7 +5,7 @@ import HeroArt from "./HeroArt.astro";
 const total = heroSlides.length;
 ---
 
-<section class="hero" id="top" aria-roledescription="carousel" aria-label="Introduction" data-hero>
+<section class="hero" id="top" aria-roledescription="carousel" aria-label="Introduction" style={`--bars:${total}`} data-hero>
   <div class="slides" data-slides>
     {
       heroSlides.map((s, i) => (
@@ -39,7 +39,7 @@ const total = heroSlides.length;
           </div>
           <div class="scrim" aria-hidden="true" />
           <div class="copy">
-            {i === 0 ? <h1 class="t-h1 headline">{s.headline}</h1> : <h2 class="t-h1 headline">{s.headline}</h2>}
+            <h2 class="t-h1 headline">{s.headline}</h2>
             <p class="t-lead sub">{s.sub}</p>
             <a class="btn btn--solid btn--lg cta" href={s.cta.href}>
               {s.cta.label}
@@ -121,10 +121,13 @@ const total = heroSlides.length;
     height: 100%;
     object-fit: cover;
   }
-  /* Fixed scrim, whatever the backdrop (art now, video later): the copy column and the
-     bottom band stay dark enough for white text. */
+  /* Fixed scrim, whatever the backdrop (art now, video later): the header strip, the copy
+     column and the bottom band stay dark enough for white text, and the top-right corner stays
+     dark under the Résumé link. */
   .scrim {
     background:
+      radial-gradient(ellipse 32% 128px at 100% 0, rgb(0 0 0 / 0.85) 30%, rgb(0 0 0 / 0) 100%),
+      linear-gradient(to bottom, rgb(0 0 0 / 0.7) 0, rgb(0 0 0 / 0) 120px),
       linear-gradient(to top, rgb(0 0 0 / 0.96) 0%, rgb(0 0 0 / 0.8) 24%, rgb(0 0 0 / 0) 58%),
       linear-gradient(to right, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.7) 30%, rgb(0 0 0 / 0) 62%);
   }
@@ -147,9 +150,16 @@ const total = heroSlides.length;
   }
   .headline {
     max-width: 15ch;
-    /* On short landscape screens the art scales with height but type with width; cap the
-       headline by height too so it keeps clear of the art and the header. */
-    font-size: min(var(--step-4), 11svh);
+    /* Phones: the cap fits "Airflow pipelines" on one line, so every slide's headline sets in
+       three lines and leaves room for the art above it. */
+    font-size: min(var(--step-4), 10vw);
+  }
+  /* Landscape: the art scales with the screen's height while type scales with its width, so the
+     headline is capped by both, keeping it clear of the art and the header. */
+  @media (min-aspect-ratio: 1/1) {
+    .headline {
+      font-size: min(var(--step-4), 11svh, 7vw);
+    }
   }
   .sub {
     max-width: 40ch;
@@ -158,9 +168,20 @@ const total = heroSlides.length;
     margin-top: var(--s-2);
   }
 
-  /* Desktop: caption and controls sit bottom-right, the controls on the dock's centre line. */
-  .controls {
+  /* Desktop: caption and controls sit bottom-right, the controls on the dock's centre line.
+     The caption takes the controls' exact width, so the two share a left edge. */
+  .hero {
     --controls-h: 36px;
+    --bar-w: 64px;
+    --controls-w: calc(var(--bars) * var(--bar-w) + (var(--bars) - 1) * var(--s-2) + var(--s-4) + var(--controls-h));
+  }
+  /* The controls sit beside the dock, inside the band the page's scroll-padding keeps clear of it
+     (global.css). Without this, focusing a bar or the pause button, by click or Tab, would scroll
+     the hero away to bring them out from under a dock that isn't covering them. */
+  .controls button {
+    scroll-margin-bottom: calc(-1 * var(--dock-clear));
+  }
+  .controls {
     bottom: calc(var(--dock-bottom) + (var(--dock-h) - var(--controls-h)) / 2);
     display: flex;
     justify-content: flex-end;
@@ -173,7 +194,7 @@ const total = heroSlides.length;
     justify-content: flex-end;
   }
   .caption {
-    max-width: 30ch;
+    width: var(--controls-w);
     font-size: var(--step--1);
     line-height: var(--step--1-lh);
     color: var(--ink-3);
@@ -204,7 +225,7 @@ const total = heroSlides.length;
   }
   .bar {
     position: relative;
-    width: 64px;
+    width: var(--bar-w);
     height: 24px;
   }
   .bar::before,
@@ -219,7 +240,7 @@ const total = heroSlides.length;
   }
   .bar::before {
     right: 0;
-    background: rgb(255 255 255 / 0.28);
+    background: var(--line-ui);
   }
   .fill {
     width: 0;
@@ -240,6 +261,14 @@ const total = heroSlides.length;
   }
   .hero.is-autoplay.is-held .bar.is-active .fill {
     animation-play-state: paused;
+  }
+  /* Under reduced motion the slideshow only runs once the visitor presses Play, and this fill is
+     its timer (the next slide comes when it ends). It keeps its length: the global rule that
+     shortens every animation would otherwise flip the slides many times a second. */
+  @media (prefers-reduced-motion: reduce) {
+    .hero.is-autoplay .bar.is-active .fill {
+      animation-duration: var(--hero-interval) !important;
+    }
   }
   @keyframes progress {
     to {
@@ -305,11 +334,12 @@ const total = heroSlides.length;
       width: auto;
     }
     .caption-wrap {
-      top: calc(84px + var(--controls-h, 36px) + var(--s-1));
+      top: calc(84px + var(--controls-h) + var(--s-1));
       bottom: auto;
       justify-content: flex-start;
     }
     .caption {
+      width: auto;
       max-width: 44ch;
       font-size: 0.8125rem; /* a step below meta, so the headline is read first */
     }
@@ -319,8 +349,8 @@ const total = heroSlides.length;
   }
   /* Narrow desktops: shorter bars, so the controls keep clear of the centred dock. */
   @media (min-width: 1024px) and (max-width: 1199px) {
-    .bar {
-      width: 40px;
+    .hero {
+      --bar-w: 40px;
     }
   }
   /* Portrait screens stack the art above the copy, and the copy's height varies by slide and
@@ -352,9 +382,14 @@ const total = heroSlides.length;
       display: none;
     }
   }
-  /* A slide too cramped for its art drops it (HeroArt), and with it the caption that describes it. */
-  .slide.is-cramped .caption-wrap {
+  /* A hero too cramped for its art drops it (HeroArt) and the caption that describes it, and
+     the copy moves up under the progress row instead of leaving an empty band above it. */
+  .hero.is-cramped .slide:has(:global(.has-portrait)) .caption-wrap {
     display: none;
+  }
+  .hero.is-cramped .slide:has(:global(.has-portrait)) .copy {
+    top: calc(84px + var(--controls-h) + var(--s-6));
+    bottom: auto;
   }
   @media (max-width: 640px) {
     .copy {

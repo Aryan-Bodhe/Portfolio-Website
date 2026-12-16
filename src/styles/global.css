@@ -13,7 +13,13 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   color-scheme: dark;
-  scroll-padding-top: var(--s-6);
+}
+/* In-page links glide to their section by script (glide.ts), on one curve; no
+   scroll-behavior: smooth here, or a link opened from another page would animate past sections
+   that change height as they come into view, and land in the wrong place. A section a link
+   focuses (tabindex -1) shows no ring: the focus is only a starting point for Tab. */
+[tabindex="-1"]:focus {
+  outline: none;
 }
 body {
   min-height: 100svh;
@@ -87,6 +93,8 @@ ol[role="list"] {
 html {
   scrollbar-color: #333 var(--canvas);
   scrollbar-width: thin;
+  /* When Tab or a find scrolls something into view, it stops clear of the dock, not under it. */
+  scroll-padding-bottom: var(--dock-clear);
 }
 
 /* Type roles */
@@ -132,6 +140,101 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+/* Text links: underlined, the line brightening on hover. Inline in prose, or .link anywhere. */
+.prose a,
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--underline-offset);
+  text-decoration-color: var(--underline);
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+/* A link with a mark beside its text (Icon.astro). */
+.has-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+@media (hover: hover) {
+  .prose a:hover,
+  .link:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
+/* Rendered Markdown (experience points, case studies). */
+.prose > * + * {
+  margin-top: var(--s-4);
+}
+.prose ul,
+.prose ol {
+  display: grid;
+  gap: var(--s-3);
+  padding-left: var(--s-5);
+}
+.prose ul {
+  list-style-type: disc; /* a list nested in another (a timeline row) would otherwise get circles */
+}
+.prose li::marker {
+  color: var(--ink-3);
+}
+.prose h2 {
+  margin-top: var(--s-7);
+  color: var(--ink);
+  font-size: var(--step-2);
+  line-height: var(--step-2-lh);
+  letter-spacing: var(--step-2-track);
+  font-stretch: var(--wdth-h3);
+}
+.prose h2 + * {
+  margin-top: var(--s-4);
+}
+.prose strong {
+  color: var(--ink);
+  font-weight: var(--w-control);
+}
+.prose code {
+  font-family: var(--font-code);
+  font-size: 0.875em;
+}
+/* Long lines wrap rather than scroll sideways: a box that scrolls would have to take keyboard focus
+   to be reachable (WCAG 2.1.1), and the blocks here are short commands, which read fine wrapped. */
+.prose pre {
+  padding: var(--s-4) var(--s-5);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--step--1);
+  line-height: var(--step-0-lh);
+}
+.prose pre code {
+  font-size: inherit;
+}
+/* Tables of figures: names left, numbers right, hairlines between rows. */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.prose th,
+.prose td {
+  padding: var(--s-2) var(--s-4) var(--s-2) 0;
+  border-bottom: 1px solid var(--line-2);
+  text-align: left;
+}
+.prose :is(th, td):not(:first-child) {
+  text-align: right;
+}
+.prose :is(th, td):last-child {
+  padding-right: 0;
+}
+.prose th {
+  color: var(--ink);
+  font-weight: var(--w-control);
+}
+
 /* Layout */
 .page {
   width: 100%;
@@ -141,6 +244,17 @@ html {
 }
 .scene {
   padding-block: var(--scene-y);
+}
+/* Desktop, with a mouse or trackpad: every section of the home page is a full-screen frame, clear
+   of the dock at its foot. Its title sits on the same line in every frame (the top padding, a little
+   less on a short screen), so gliding from one to the next turns a page instead of shifting the
+   title about. src/scripts/glide.ts carries the page to the next frame when a scroll stops between
+   two. Phones keep sections at their natural height. */
+@media (hover: hover) and (pointer: fine) {
+  .scene {
+    min-height: 100svh;
+    padding-block: clamp(var(--s-8), 11svh, var(--s-9)) var(--dock-clear);
+  }
 }
 
 /* Controls */

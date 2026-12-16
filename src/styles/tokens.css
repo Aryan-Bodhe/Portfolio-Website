@@ -9,6 +9,9 @@
   --surface-2: #1b1b1b;
   --line: rgb(255 255 255 / 0.09);
   --line-2: rgb(255 255 255 / 0.16);
+  --line-ui: rgb(255 255 255 / 0.4); /* 3.7:1 on black: the least a control's own parts may show (WCAG 1.4.11) */
+  --wash: rgb(255 255 255 / 0.08); /* faint white fill: hover on dark, a running graph node */
+  --underline: rgb(255 255 255 / 0.35); /* text links at rest; full ink on hover */
   --signal: #ffe14d;
   --on-signal: #000000;
 
@@ -49,6 +52,7 @@
   --w-display: 520;
   --w-marquee: 560;
 
+  --wdth-compact: 85%; /* the dock's labels on a phone under 390px: a touch narrow, not squeezed */
   --wdth-body: 100%;
   --wdth-h3: 104%;
   --wdth-h2: 108%;
@@ -72,6 +76,8 @@
 
   --page-x: clamp(20px, 5vw, 72px);
   --page-max: 1440px;
+  --narrow: 56rem; /* a centred block narrower than the grid: the education ledger */
+  --slide-max: 68rem; /* a project slide's widest */
   --gutter: clamp(16px, 2vw, 24px);
   --scene-y: clamp(88px, 11vw, 160px);
   --dock-clear: 104px; /* room kept free above the floating dock */
@@ -83,6 +89,9 @@
   --r-surface: 16px;
   --r-pill: 999px;
 
+  /* Text links */
+  --underline-offset: 5px;
+
   /* Controls */
   --control-h: 44px;
   --control-h-lg: 52px;
@@ -92,11 +101,14 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
+  --ease-glide: cubic-bezier(0.3, 0, 0.1, 1); /* the page moving to a section: gathers speed, lands softly (glide.ts) */
   --dur-press: 120ms;
   --dur-hover: 220ms;
   --dur-reveal: 480ms;
   --dur-slide: 900ms;
+  --dur-move: 560ms; /* a carousel moving one slide */
   --hero-interval: 7s;
+  --project-interval: 7s; /* the projects loop moving on by itself */
 
   /* Focus */
   --focus-ring: 2px solid var(--signal);
@@ -108,4 +120,9 @@
     --r-media: 20px;
     --dock-clear: 96px;
   }
+}
+
+/* Only the home page has the dock (Base.astro's `dock`), so no other page keeps room for it. */
+html.no-dock {
+  --dock-clear: 0px;
 }

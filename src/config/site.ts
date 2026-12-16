@@ -13,7 +13,7 @@ export const site = {
   role: "AI engineer",
   url: "https://aryanbodhe.com", // placeholder until the domain is bought (also astro.config.mjs)
   description:
-    "Aryan Bodhe builds AI agents that ask before they act. Final-year Mathematics & Computing at IIT Hyderabad; built COMET, an agent for Airflow pipelines, at Expedia.",
+    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET, an incident-triage agent for Airflow pipelines, at Expedia, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
   /** Cal.com booking link. Null until Aryan creates the event; the UI falls back to email. */
   calUrl: null as string | null,
@@ -25,7 +25,15 @@ export const site = {
   },
 } as const;
 
-export type HeroArt = "spans" | "balltree" | "routes" | "pipelines";
+/** Where "book a call" goes: the Cal.com event once it exists, until then an email with a subject. */
+export const booking = {
+  href: site.calUrl ?? `mailto:${site.email}?subject=${encodeURIComponent("Agent project")}`,
+  isCal: site.calUrl !== null,
+};
+
+/** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
+export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver"] as const;
+export type HeroArt = (typeof arts)[number];
 
 export interface HeroSlide {
   id: string;
@@ -40,11 +48,13 @@ export interface HeroSlide {
   video?: { mp4: string; webm?: string; poster: string };
 }
 
+/* The story in three slides: what he builds, the proof, how he works. The header says who he is
+   ("Aryan Bodhe, AI engineer") above all three, so each slide can spend its words on one point. */
 export const heroSlides: HeroSlide[] = [
   {
     id: "agents",
     headline: `I build AI agents that ask before they${NBSP}act.`,
-    sub: `I’m Aryan Bodhe. I shipped one as an intern at Expedia, and I take on freelance agent${NBSP}builds.`,
+    sub: `I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT${NBSP}Hyderabad.`,
     cta: { label: "See my work", href: "#experience" },
     art: "spans",
     caption: "One agent request as a trace: a plan, parallel tool calls, a wait for human approval, then the answer.",
@@ -52,17 +62,17 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "comet",
     headline: `COMET triages 106 Airflow pipelines from${NBSP}Slack.`,
-    sub: `The agent I built at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
+    sub: `I led its build at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
     cta: { label: "Read about COMET", href: "#experience" },
     art: "pipelines",
-    caption: "An illustration of the 106 pipelines COMET watches, with one failure being triaged.",
+    caption: "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage.",
   },
   {
-    id: "iith",
-    headline: `Mathematics &${NBSP}Computing at${NBSP}IIT${NBSP}Hyderabad.`,
-    sub: `B.Tech, class of${NBSP}2027. All-India rank 2,415 in JEE${NBSP}Advanced, the entrance exam for the${NBSP}IITs.`,
-    cta: { label: "See education and ranks", href: "#education" },
-    art: "balltree",
-    caption: `A ball tree from my C++ k-${WJ}NN project, partitioning the two-${WJ}moons dataset.`,
+    id: "people",
+    headline: `I build with the people who’ll use${NBSP}it.`,
+    sub: `On-call engineers at Expedia, the founders at Rainbow Money, a professor emailing his class. I start from their day, then ship what they${NBSP}need.`,
+    cta: { label: "Let’s talk", href: "#contact" },
+    art: "routes",
+    caption: `US flight routes, drawn from the airport data in my flight-${WJ}pricing project.`,
   },
 ];

@@ -23,14 +23,15 @@ Sources of truth:
   - `npm run build`: completes.
   - `npx playwright test`: all pass. The mobile hover test is skipped by design.
   - For a UI change: screenshots to `.screens/rNN` (the next round number). Review them yourself, then run the blind critique (see the review gates in `docs/design.md`) until it finds nothing material.
-- **Pushing and PRs:** push a branch only after Aryan says so. `gh` is not installed, so after a push Aryan opens the PR on GitHub. If `gh` gets installed, open the PR with it, again only once Aryan says so. Never merge: Aryan merges.
+- **Pushing and PRs:** push a branch only after Aryan says so. `gh` is installed in `~/.local/bin`: once Aryan says to push, open the PR with `gh pr create` too, filling in the template. If `gh auth status` says it isn't logged in, ask Aryan to run `! gh auth login`. Never merge: Aryan merges.
 - **Before the session ends:** update `docs/handoff.md` (state, what was applied or declined and why, next steps) in the same branch.
 - Commit messages: an imperative subject line, then the why. End with the attribution line the harness provides.
 
 ## Commands
+- `make` lists the shortcuts in the `Makefile`. `make verify` runs check, build and Playwright; `make preview` and `make stop` start and stop the background preview server; `make shots` saves to the next free `.screens/rNN`.
 - `npm run build`, then `npx astro preview`. Preview runs on port 4321. Stop it when you're done, using the PID of the process you started.
 - `npm run art` regenerates `src/assets/art/*.svg` from `scripts/gen-art.mjs`.
-- `VIEWPORTS=390,768,1440 node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` saves the review screenshots.
+- `VIEWPORTS=390,768,1440 node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` saves the review screenshots. `390s` and `375s` are phones at Safari heights (toolbars showing), where most iPhone visitors see the hero.
 - `npx playwright test` uses the system Chrome (`channel: "chrome"`), so there's no browser download.
 
 ## Rules that are easy to break
@@ -50,6 +51,7 @@ Sources of truth:
 
 ## Environment quirks
 - Node is 22.23.3, so Astro is pinned to 7.4.1. Astro 7.4.2 and later need Node 22.23.4 or newer. The handoff has the upgrade plan.
-- Mona Sans: `tnum` gives a dotted zero, so don't use tabular figures in labels. It has no U+2011 or U+2010 glyph, so put a word joiner (`WJ` in `src/config/site.ts`) after a hyphen.
+- Mona Sans: `tnum` gives a dotted zero, so don't use tabular figures in labels. It has no U+2011 or U+2010 glyph, so put a word joiner (`WJ` in `src/lib/format.ts`) after a hyphen.
 - Lightning CSS collapses a prefixed and unprefixed `backdrop-filter` pair into the `-webkit-` one only, which Chrome ignores.
+- Lightning CSS also folds `animation-timeline` into an `animation` shorthand in the same rule, which browsers reject. Set the timeline in a separate rule (see `Proofs.astro`).
 - The global reset caps `svg` at `max-width: 100%`. Hero art overrides it.

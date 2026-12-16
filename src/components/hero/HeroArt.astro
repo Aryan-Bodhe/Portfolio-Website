@@ -9,25 +9,62 @@ import routes from "@/assets/art/routes.svg?raw";
 import balltree from "@/assets/art/balltree.svg?raw";
 import spans from "@/assets/art/spans.svg?raw";
 import pipelines from "@/assets/art/pipelines.svg?raw";
+import pieces from "@/assets/art/pieces.svg?raw";
+import solver from "@/assets/art/solver.svg?raw";
 import spansPortrait from "@/assets/art/spans-portrait.svg?raw";
 import balltreePortrait from "@/assets/art/balltree-portrait.svg?raw";
 import pipelinesPortrait from "@/assets/art/pipelines-portrait.svg?raw";
+import routesPortrait from "@/assets/art/routes-portrait.svg?raw";
 
 interface Props {
   art: HeroArt;
   playing?: boolean;
+  /** "hero" (default) fills the hero, with a phone frame where one exists; "slide" covers any box,
+      such as a project slide, keeping its focal point in view; "thumb" shows the drawing whole,
+      centred in a small frame. */
+  frame?: "hero" | "slide" | "thumb";
 }
-const { art, playing = false } = Astro.props;
+const { art, playing = false, frame = "hero" } = Astro.props;
 const decorative = (markup: string) => markup.replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true" focusable="false"');
 /* An art with a phone composition ships both frames; CSS shows one. */
-const portraits: Partial<Record<HeroArt, string>> = { spans: spansPortrait, balltree: balltreePortrait, pipelines: pipelinesPortrait };
-const portrait = portraits[art];
-const svg = decorative({ routes, balltree, spans, pipelines }[art]) + (portrait ? decorative(portrait) : "");
+const portraits: Partial<Record<HeroArt, string>> = {
+  spans: spansPortrait,
+  balltree: balltreePortrait,
+  pipelines: pipelinesPortrait,
+  routes: routesPortrait,
+};
+const portrait = frame === "hero" ? portraits[art] : undefined;
+/* Each drawing's bounds (x, y, width, height) in the 1920×1080 artwork, with a margin. The thumb
+   frame uses them as its viewBox; every frame gets them as fractions (--dx, --dy, --dw, --dh), so
+   a parent can fit the drawing whole in CSS (the projects carousel does). The pipelines field
+   bleeds off the canvas on purpose and keeps its cut edge. Measure again after changing an art
+   in gen-art.mjs. */
+const drawing = {
+  spans: [480, 54, 1558, 468],
+  routes: [832, 60, 1078, 710],
+  pieces: [970, 56, 943, 566],
+  solver: [900, 80, 1020, 541],
+  balltree: [948, -139, 1084, 850],
+  pipelines: [1288, 90, 632, 656],
+}[art];
+const [dx, dy, dw, dh] = drawing;
+const bounds = `;--dx:${dx / 1920};--dy:${dy / 1080};--dw:${dw / 1920};--dh:${dh / 1080}`;
+const main = decorative({ routes, balltree, spans, pipelines, pieces, solver }[art]);
+const framed = frame === "thumb" ? main.replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, `viewBox="${drawing.join(" ")}" preserveAspectRatio="xMidYMid meet"`) : main;
+const svg = framed + (portrait ? decorative(portrait) : "");
 /* Focal point (0–1 of the artwork's width) kept in view on narrow screens. */
-const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78 }[art];
+const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78, pieces: 0.76, solver: 0.75 }[art];
+/* The phone frame's proportion and focal height (data-fy, written by gen-art), so CSS can draw
+   it at the column's width and crop a short band around its focal point. */
+let phone = "";
+if (portrait) {
+  const [, , w, h] = (portrait.match(/viewBox="([^"]+)"/)?.[1] ?? "0 0 1 1").split(/\s+/).map(Number);
+  const fy = Number(portrait.match(/data-fy="([^"]+)"/)?.[1] ?? 0.5);
+  phone = `;--pa:${w / h};--fy:${fy}`;
+}
 ---
 
-<div class:list={["art", `art--${art}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}`} set:html={svg} />
+<div class:list={["art", `art--${art}`, `art--${frame}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${bounds}${phone}`} set:html={svg} />
 
 <style>
   .art {
@@ -42,7 +79,7 @@ const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78 }[art]
     height: 100%;
   }
   @media (max-aspect-ratio: 4/5) {
-    .art :global(svg) {
+    .art--hero :global(svg) {
       position: absolute;
       top: 150px; /* below the header, the progress bars and the caption */
       left: 0;
@@ -59,42 +96,90 @@ const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78 }[art]
   .art :global(svg.portrait) {
     display: none;
   }
-  /* Phones: an art with its own portrait frame shows it whole on the text column, between the
-     caption and the copy, instead of a crop of the wide one. It scales down to the space left
-     above the copy (--copy-top, set per slide by hero.ts). */
+  /* Slide frame: cover the box at 16:9 and slide the art sideways so its focal point (--fx) stays
+     in view, never leaving an edge uncovered. A box wider than 16:9 crops the bottom instead,
+     where every art is quietest. */
+  .art--slide :global(svg) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max(100cqw, 100cqh * 16 / 9);
+    height: max(100cqh, 100cqw * 9 / 16);
+    max-width: none; /* the global reset caps svg at 100% */
+    transform: translateX(clamp(calc(100cqw - 100%), calc(50cqw - var(--fx) * 100%), 0px));
+  }
+  /* The pipeline field runs off the right edge; fade its last column out, as its bottom rows
+     already fade, so the edge reads as a field going on rather than glyphs cut mid-shape. */
+  .art--pipelines {
+    mask-image: linear-gradient(to left, transparent 0, #000 clamp(96px, 12vw, 200px));
+  }
+  /* Phones: an art with its own portrait frame shows it on the text column, between the caption
+     and the copy, instead of a crop of the wide one. It is always drawn at the column's width,
+     so it never shrinks to a thumbnail. Every slide shares one window, the band above the
+     tightest slide's copy (--band, set on the hero by hero.ts), kept --art-gap clear of the
+     copy: if the art is taller than the band, the window crops it around its focal point (--fy),
+     with soft edges; if shorter, it sits at the band's top, so the caption stays with it. */
   @media (max-aspect-ratio: 4/5) and (max-width: 560px) {
     .has-portrait {
-      --art-top: 176px;
+      --art-gap: var(--s-5);
+      --art-top: 188px; /* the caption's foot (162px) + 24px */
+      mask-image: none;
     }
     .has-portrait :global(svg:not(.portrait)) {
       display: none;
     }
     .art :global(svg.portrait) {
-      /* the free band between the caption and the copy; the art is centred in it */
-      --band: calc(var(--copy-top, 640px) - var(--art-top) - var(--s-6));
+      --col: calc(100cqw - 2 * var(--page-x));
+      --h: calc(var(--col) / var(--pa)); /* the art's height at the column's width */
+      --shown: min(var(--h), var(--band, 220px), 220px);
+      --crop: clamp(0px, var(--fy) * var(--h) - var(--shown) / 2, var(--h) - var(--shown));
+      --fade: min(var(--s-3), (var(--h) - var(--shown)) * 100); /* none unless cropped */
       display: block;
       position: absolute;
-      top: calc(var(--art-top) + max(0px, (var(--band) - 220px) / 2));
+      top: calc(var(--art-top) - var(--crop));
       left: var(--page-x);
-      width: calc(100% - 2 * var(--page-x));
-      height: clamp(88px, var(--band), 220px);
+      width: var(--col);
+      height: var(--h);
       overflow: visible;
       transform: none;
-      mask-image: none;
+      mask-image: linear-gradient(
+        to bottom,
+        transparent var(--crop),
+        #000 calc(var(--crop) + var(--fade)),
+        #000 calc(var(--crop) + var(--shown) - var(--fade)),
+        transparent calc(var(--crop) + var(--shown))
+      );
     }
   }
-  /* hero.ts marks a slide cramped when the band is too small to show its art whole. */
+  /* A map has to be seen whole to read as one: where the band is shorter than the map at the
+     column's width (a phone in Safari), the map is drawn smaller to fit it instead of cropped. */
+  @media (max-aspect-ratio: 4/5) and (max-width: 560px) {
+    .art--routes :global(svg.portrait) {
+      --col: min(calc(100cqw - 2 * var(--page-x)), min(var(--band, 220px), 220px) * var(--pa));
+    }
+  }
+  /* hero.ts marks the hero cramped when the band is too small to show the art whole. */
   :global(.is-cramped) .has-portrait {
     display: none;
   }
-  /* Short phones hide the caption (HeroCarousel), so the art moves up into its place. */
+  /* Short phones hide the caption (HeroCarousel), so the art moves up into its place, with
+     tighter gaps: on a phone in Safari, toolbars leave about 660px of height. */
   @media (max-aspect-ratio: 4/5) and (max-width: 560px) and (max-height: 760px) {
     .has-portrait {
-      --art-top: 120px;
+      --art-top: 136px; /* the progress row's foot (120px) + 16px */
     }
   }
 
-  /* ---------- routes */
+  /* ---------- routes: the lower 48 as a faint landmass with a hairline coast, still while the
+     airports and routes replay over it */
+  .art--routes :global(.land) {
+    fill: var(--ink);
+    fill-opacity: 0.06;
+    stroke: var(--ink);
+    stroke-opacity: 0.42;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+  }
   .art--routes :global(.dot) {
     fill: var(--ink);
     opacity: 0.34;
@@ -210,6 +295,15 @@ const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78 }[art]
   .art--balltree :global(.portrait .pt) {
     stroke-width: 1.1;
   }
+  .art--routes :global(.portrait .land) {
+    stroke-width: 0.8;
+  }
+  .art--routes :global(.portrait .arc) {
+    stroke-width: 0.7;
+  }
+  .art--routes :global(.portrait .hub circle:first-child) {
+    stroke-width: 0.8;
+  }
   /* the pipelines frame is drawn at about half size, so its strokes are doubled in its units */
   .art--pipelines :global(.portrait .edges) {
     stroke-width: 2.6;
@@ -223,6 +317,56 @@ const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78 }[art]
   .art--pipelines :global(.portrait .node.fail) {
     r: 9px;
     stroke-width: 4.5;
+  }
+
+  /* ---------- pieces: the ones it has are solid, the ones arriving now are bright outlines */
+  .art--pieces :global(.piece) {
+    opacity: var(--o);
+  }
+  .art--pieces :global(.have) {
+    fill: var(--ink);
+    fill-opacity: 0.42;
+  }
+  .art--pieces :global(.get) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .art--pieces :global(.miss) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-opacity: 0.16;
+    stroke-width: 1.5;
+  }
+
+  /* ---------- solver: crops quiet, each later step brighter, the roots in full white */
+  .art--solver :global(text) {
+    font-family: var(--font-sans);
+    font-weight: var(--w-display);
+    fill: var(--ink);
+  }
+  .art--solver :global(.crop rect) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-opacity: 0.3;
+    stroke-width: 2;
+  }
+  .art--solver :global(.glyph) {
+    font-size: 72px;
+    fill-opacity: 0.6;
+  }
+  .art--solver :global(.glyph.sup) {
+    font-size: 52px;
+  }
+  .art--solver :global(.line) {
+    font-size: 76px;
+    letter-spacing: -0.02em;
+  }
+  .art--solver :global(.parsed) {
+    fill-opacity: 0.45;
+  }
+  .art--solver :global(.step) {
+    fill-opacity: 0.6;
   }
 
   /* ---------- pipelines: opacity falls off with distance from the failure (set per DAG) */

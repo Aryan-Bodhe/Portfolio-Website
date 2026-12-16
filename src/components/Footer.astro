@@ -1,43 +1,91 @@
 ---
+/**
+ * The sign-off under every page: who, whether he's available, where else to find him, and a
+ * colophon. The “Let’s talk” scene above it carries the calls to action, so the footer stays quiet.
+ */
+import Icon from "@/components/Icon.astro";
 import { site } from "@/config/site";
 const year = new Date().getFullYear();
 ---
 
 <footer class="footer page">
-  <p class="t-meta">© {year} {site.name}</p>
-  <ul role="list" class="links">
-    <li><a href={`mailto:${site.email}`}>Email</a></li>
-    <li><a href={site.socials.github}>GitHub</a></li>
-    <li><a href={site.socials.linkedin}>LinkedIn</a></li>
-    <li><a href={site.resumePath}>Résumé</a></li>
-  </ul>
+  <div class="top">
+    <div class="sign">
+      <p class="name">{site.name}</p>
+      <p class="availability">{site.availability}.</p>
+    </div>
+    <ul role="list" class="links">
+      <li><a href={`mailto:${site.email}`}><Icon name="mail" />Email</a></li>
+      <li><a href={site.socials.github}><Icon name="github" />GitHub</a></li>
+      <li><a href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a></li>
+      <li><a href={site.resumePath}><Icon name="file" />Résumé</a></li>
+    </ul>
+  </div>
+  <div class="base t-meta">
+    <p>© {year} {site.name}</p>
+    <p>Set in Mona Sans and built with Astro.</p>
+  </div>
 </footer>
 
 <style>
+  /* The hairline sits on the text column, like every other divider, not across the viewport. */
+  /* Clear of the dock on the home page; elsewhere (no dock, --dock-clear 0) still a proper end
+     to the page, above a phone's home indicator. */
   .footer {
+    padding-bottom: max(calc(var(--dock-clear) + var(--s-5)), var(--s-8));
+  }
+  .top {
+    padding-top: var(--s-7);
+    border-top: 1px solid var(--line-2);
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: var(--s-4);
-    padding-top: var(--s-7);
-    padding-bottom: calc(var(--dock-clear) + var(--s-5));
-    border-top: 1px solid var(--line);
+    gap: var(--s-5) var(--s-7);
+  }
+  .name {
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+    font-weight: var(--w-display);
+    font-stretch: var(--wdth-h3);
+  }
+  .availability {
+    color: var(--ink-2);
   }
   .links {
     display: flex;
-    gap: var(--s-5);
-    font-size: var(--step--1);
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
     font-weight: var(--w-control);
-    color: var(--ink-2);
   }
   .links a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
     padding-block: var(--s-2);
+    color: var(--ink-2);
     transition: color var(--dur-hover) var(--ease-out);
   }
   @media (hover: hover) {
     .links a:hover {
       color: var(--ink);
     }
+  }
+  /* Phones: with their marks the four links don't fit one row, and three and one reads as two
+     groups, so they go two by two, the rows no further apart than the columns. */
+  @media (max-width: 560px) {
+    .links {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 0 var(--s-7);
+    }
+  }
+  .base {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-5);
+    margin-top: var(--s-8);
   }
 </style>

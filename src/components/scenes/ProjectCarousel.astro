@@ -1,0 +1,415 @@
+---
+/**
+ * Projects: a looping carousel of large rounded slides, one per project, each opening its case
+ * study. Lucy opens in the centre with the last project at the left and the next at the right,
+ * smaller and dimmed (carousel.ts: buttons, arrow keys, drag, swipe, a click on a side slide; the
+ * "1 of 5" count). It moves on by itself every --project-interval, timed by a ring on its pause
+ * button. Without JavaScript it is a native scroller with snap points.
+ * Until real screenshots exist, each slide shows the project's code-drawn art.
+ */
+import { getCollection } from "astro:content";
+import HeroArt from "@/components/hero/HeroArt.astro";
+import { site } from "@/config/site";
+
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+const total = projects.length;
+---
+
+<section class="projects scene" id="projects" aria-labelledby="projects-title" data-carousel>
+  <div class="page head">
+    <h2 class="t-h2" id="projects-title">Projects</h2>
+    <div class="controls" data-controls hidden>
+      <p class="count t-meta" aria-live="polite" data-slide-count><span data-current>1</span> of {total}</p>
+      <button class="nav play" type="button" data-play aria-controls="project-track" aria-pressed="false" aria-label="Pause the projects slideshow">
+        <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21.25" pathLength="1" data-ring></circle></svg>
+        <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.75" height="10" rx="1"></rect><rect x="9.25" y="3" width="2.75" height="10" rx="1"></rect></svg>
+        <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4v9.2a.75.75 0 0 0 1.14.64l7.5-4.6a.75.75 0 0 0 0-1.28l-7.5-4.6A.75.75 0 0 0 5 3.4Z"></path></svg>
+      </button>
+      <button class="nav" type="button" data-prev aria-controls="project-track" aria-label="Previous project">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"></path></svg>
+      </button>
+      <button class="nav" type="button" data-next aria-controls="project-track" aria-label="Next project">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"></path></svg>
+      </button>
+    </div>
+  </div>
+
+  <ol class="track" id="project-track" role="list" aria-label="Projects" tabindex="0" data-track>
+    {
+      projects.map((project, i) => (
+        <li class="slide" aria-label={`${i + 1} of ${total}: ${project.data.title}`} data-slide>
+          <div class="slide-art">
+            <HeroArt art={project.data.art} frame="slide" />
+          </div>
+          <div class="copy">
+            <h3 class="t-h3">{project.data.title}</h3>
+            <p class="sub">{project.data.summary}</p>
+            {project.data.award && <p class="award t-meta">{project.data.award}</p>}
+            {/* The name says which case study; it starts with the visible words, so speech input
+                still finds it. */}
+            <a class="btn btn--solid" href={`/work/${project.id}`} aria-label={`Read the case study: ${project.data.title}`}>
+              Read the case study
+            </a>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="page">
+    <p class="more">
+      {/* A button, not a text link: it is the way on from here, to every project on one page. */}
+      <a class="btn" href="/work">View all projects</a>
+      <a class="link" href={site.socials.github}>The rest of my code is on GitHub</a>
+    </p>
+  </div>
+</section>
+
+<script>
+  import { initCarousel } from "@/scripts/carousel";
+  document.querySelectorAll<HTMLElement>("[data-carousel]").forEach(initCarousel);
+</script>
+
+<style>
+  .head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s-5);
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .controls[hidden] {
+    display: none;
+  }
+  .count {
+    margin-right: var(--s-3);
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .nav {
+    display: grid;
+    place-items: center;
+    width: var(--control-h);
+    height: var(--control-h);
+    border-radius: var(--r-pill);
+    border: 1px solid var(--line-2);
+    color: var(--ink);
+    transition:
+      background-color var(--dur-hover) var(--ease-out),
+      opacity var(--dur-hover) var(--ease-out),
+      transform var(--dur-press) var(--ease-press);
+  }
+  .nav svg {
+    width: var(--s-4);
+    height: var(--s-4);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .nav:active {
+    transform: translateY(1px);
+  }
+  /* The pause button times the next move: a ring fills round its edge over --project-interval,
+     and stops where it is while the carousel is held (keyboard focus inside, off screen, a hidden
+     tab, a drag). Paused, the ring is gone and the button offers play. */
+  .play {
+    position: relative;
+  }
+  .play .ring {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px); /* over the button's 1px border */
+    height: calc(100% + 2px);
+    rotate: -90deg;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    stroke-linecap: butt; /* a round cap draws a dot while the ring is still empty */
+  }
+  .is-autoplay .play .ring circle {
+    animation: ring var(--project-interval) linear forwards;
+  }
+  /* The ring is the slideshow's timer (it moves on when the ring is full), so it keeps its length
+     under reduced motion, where the slideshow only runs once the visitor presses Play: shortened by
+     the global rule, it would flip the slides many times a second. */
+  @media (prefers-reduced-motion: reduce) {
+    .is-autoplay .play .ring circle {
+      animation-duration: var(--project-interval) !important;
+    }
+  }
+  .is-autoplay.is-held .play .ring circle {
+    animation-play-state: paused;
+  }
+  @keyframes ring {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .play .icon-pause,
+  .play .icon-play {
+    fill: currentColor;
+    stroke: none;
+  }
+  .play .icon-play,
+  .play[aria-pressed="true"] .icon-pause {
+    display: none;
+  }
+  .play[aria-pressed="true"] .icon-play {
+    display: block;
+  }
+  @media (hover: hover) {
+    .nav:hover {
+      background: var(--wash);
+    }
+  }
+
+  /* The track runs to the viewport's edges; its first slide lines up with the page column, and
+     the next one shows at the right, so it reads as a row that goes on. */
+  .track {
+    --edge: max(var(--page-x), (100% - var(--page-max)) / 2 + var(--page-x));
+    position: relative;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(calc(100% - var(--s-8)), var(--slide-max));
+    gap: var(--gutter);
+    margin-top: var(--s-6);
+    padding-inline: var(--edge);
+    scroll-padding-inline: var(--edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .track::-webkit-scrollbar {
+    display: none;
+  }
+  .track:focus-visible {
+    outline-offset: calc(var(--focus-offset) * -1 - 2px);
+  }
+  .slide {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border-radius: var(--r-media);
+    background: var(--surface);
+    scroll-snap-align: start;
+  }
+  /* Two columns in one card: the copy on the left, and the art's drawing whole in a box of its
+     own on the right, from the copy's column to the card's padding, centred. The svg keeps its
+     16:9 box, sized so the drawing's bounds (from HeroArt) just fit, and overflows it where an art
+     bleeds past its canvas. The art was cropped around a focal point and faded under the copy,
+     which cut Lucy's trace at the card's edge and dimmed the solver's first tiles. */
+  .slide-art {
+    position: absolute;
+    inset: 0;
+  }
+  .slide-art :global(.art--slide svg) {
+    --box-x: 46cqw;
+    --box-y: var(--s-7);
+    --box-w: calc(100cqw - var(--box-x) - var(--s-7));
+    --box-h: calc(100cqh - 2 * var(--s-7));
+    --fit: min(var(--box-w) / var(--dw), var(--box-h) * 16 / 9 / var(--dh));
+    left: calc(var(--box-x) + var(--box-w) / 2 - var(--fit) * (var(--dx) + var(--dw) / 2));
+    top: calc(var(--box-y) + var(--box-h) / 2 - var(--fit) * 9 / 16 * (var(--dy) + var(--dh) / 2));
+    width: var(--fit);
+    height: calc(var(--fit) * 9 / 16);
+    overflow: visible;
+    transform: none;
+  }
+  .copy {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--s-4);
+    max-width: min(var(--measure), 46%);
+    padding: var(--s-7);
+  }
+  .sub {
+    color: var(--ink-2);
+  }
+  /* The award sits right under the line, as part of it, a touch closer than the button. */
+  .award {
+    margin-top: calc(-1 * var(--s-2));
+  }
+  .copy .btn {
+    margin-top: var(--s-2);
+  }
+  .more {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+    margin-top: var(--s-6);
+  }
+
+  /* The loop (carousel.ts adds .is-loop): every slide sits in one cell and moves to its place, one
+     slide-width and a gutter per step from the centre. Side slides are smaller and dimmed; slides
+     further round wait off screen. The row is dragged, not scrolled. */
+  .is-loop .track {
+    --peek: clamp(var(--s-6), 8vw, var(--s-10)); /* room each side for the neighbours */
+    --art-shift: -45%; /* how far a right-hand neighbour's art moves to meet its visible edge */
+    container: track / inline-size;
+    grid-template-areas: "slide";
+    grid-auto-columns: auto;
+    justify-content: center;
+    padding-inline: 0;
+    overflow: clip;
+    scroll-snap-type: none;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+  .is-loop .track.is-dragging {
+    cursor: grabbing;
+  }
+  .is-loop .slide {
+    --scale: 1;
+    grid-area: slide;
+    width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max));
+    transform: translateX(calc(var(--d, 0) * (100% + var(--gutter)) + var(--drag, 0px))) scale(var(--scale));
+    transition:
+      transform var(--dur-move) var(--ease-in-out),
+      opacity var(--dur-move) var(--ease-in-out);
+  }
+  /* Side slides recede: smaller and dimmed, card and art only (their copy fades out, so no
+     half-cut words or greyed buttons at the edges). */
+  .is-loop .slide:not(.is-current) {
+    --scale: 0.92;
+    opacity: 0.4;
+  }
+  .is-loop .copy {
+    transition: opacity var(--dur-move) var(--ease-in-out);
+  }
+  .is-loop .slide:not(.is-current) .copy {
+    opacity: 0;
+  }
+  /* A slide waiting at the right shows only its left edge, and each art's focal point is on its
+     right: there the art moves left to meet the edge, and moves back as the slide comes in. */
+  .is-loop .slide-art {
+    transition: transform var(--dur-move) var(--ease-in-out);
+  }
+  .is-loop .slide.is-after .slide-art {
+    transform: translateX(var(--art-shift));
+  }
+  /* The controls end on the centre slide's right edge and the links under it start on its left
+     (carousel.ts keeps --slide-w), so they read as the carousel's, not the page's. */
+  .is-loop .controls {
+    margin-right: max(0px, (100% - var(--slide-w, 100%)) / 2);
+  }
+  .is-loop .more {
+    margin-inline: max(0px, (100% - var(--slide-w, 100%)) / 2);
+  }
+  .is-loop .slide.is-current {
+    z-index: 1;
+  }
+  .is-loop .is-dragging .slide {
+    transition: none;
+  }
+  /* Stacked, one slide shows at a time, so each keeps its own height: the copy sits right under
+     the art instead of at the foot of the tallest slide. */
+  @media (max-width: 640px), (max-width: 1023px) and (orientation: portrait) {
+    .is-loop .slide {
+      align-self: start;
+    }
+    .is-loop .copy {
+      margin-top: 0;
+    }
+  }
+  /* A desktop frame: the carousel fits the screen. The track takes the height the title and the
+     GitHub line leave, and a slide is no taller than that. */
+  @media (hover: hover) and (pointer: fine) and (min-width: 641px) and (orientation: landscape) {
+    .projects.is-loop {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+    }
+    .is-loop .track {
+      flex: 1;
+      min-height: 0;
+      container-type: size;
+      align-content: center;
+    }
+    .is-loop .slide {
+      width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 16 / 10);
+    }
+  }
+  /* A short frame (a 720–800px laptop screen) makes a short slide: it widens to 2:1, so the copy
+     keeps its column, and the copy's spacing steps down to fit. */
+  @container track (max-height: 30rem) {
+    .is-loop .slide {
+      aspect-ratio: 2 / 1;
+      width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 2);
+    }
+    .copy {
+      gap: var(--s-3);
+      padding: var(--s-6);
+    }
+  }
+
+  /* Phones and portrait tablets: the art becomes a panel above the copy, fading into the slide at
+     its foot. */
+  @media (max-width: 640px), (max-width: 1023px) and (orientation: portrait) {
+    .slide {
+      flex-direction: column;
+      align-items: stretch;
+      aspect-ratio: auto;
+    }
+    .slide-art {
+      position: relative;
+      inset: auto;
+      aspect-ratio: 4 / 3;
+    }
+    .copy {
+      max-width: none;
+    }
+    /* The panel's box is all of it, inside the copy's padding. */
+    .slide-art :global(.art--slide svg) {
+      --box-x: var(--s-5);
+      --box-y: var(--s-5);
+      --box-w: calc(100cqw - 2 * var(--s-5));
+      --box-h: calc(100cqh - 2 * var(--s-5));
+    }
+    /* Slides in a row share the tallest one's height; the spare goes above the copy, so every
+       button sits at the same height. */
+    .copy {
+      margin-top: auto;
+      gap: var(--s-3);
+      padding: var(--s-5);
+    }
+    .count {
+      margin-right: var(--s-1);
+    }
+  }
+  /* A phone's title row has room for the title and three buttons, not the count too: there the
+     count is read out but not shown (the neighbours at the sides already say there are more). */
+  @media (max-width: 640px) {
+    .head {
+      gap: var(--s-3);
+    }
+    .count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* Narrower than a 375px phone, the buttons end on the page's edge rather than the slide's. */
+  @media (max-width: 374px) {
+    .is-loop .controls {
+      margin-right: 0;
+    }
+  }
+</style>
