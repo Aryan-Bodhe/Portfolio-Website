@@ -2,8 +2,7 @@
 title: Lucy
 summary: "A coding agent for the terminal. It reads and edits code and runs commands, and it asks before anything that can change your machine."
 order: 1
-start: 2026-01-01
-end: 2026-04-01
+start: 2026-07-01
 stack: [Python, Strands Agents, LangSmith, OpenAI API]
 repo: https://github.com/Aryan-Bodhe/Lucy
 art: spans

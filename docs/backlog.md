@@ -12,17 +12,14 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **The proofs scene and the Projects carousel overlap.** With today's art the scene's cards read as empty slabs. Decide whether the scene becomes the project index once screenshots exist.
 - **The carousel breaks the grid.** The heading sits on the page margin while the card, its controls and the GitHub link align to the card. Four of the five projects sit behind autoplay or clicks.
 - **Too much weight on entrance exams for a freelance client.** Three exams are listed under Education, and "IIIT Hyderabad's entrance exam" next to "IIT Hyderabad" reads like a typo.
-- **Lucy's dates.** The site keeps the résumé's Jan–Apr 2026; the public repo's history starts with the v1.0 release on 15 Jul 2026 and runs to 30 Nov 2026. Aryan to say which is right.
 - **"Hindi (fluent)"** understates the résumé's "Bilingual".
 - **NovaPlay leads with its torrent client** ("at speeds close to µTorrent's"). Some readers associate that with piracy, so consider leading with the media player.
 - **No portrait yet,** and the cards and carousel still show code-drawn art. Two case studies now end with real screens; NovaPlay's recording shows film footage and a Google page, so it has none yet.
 - **Hero slide 3's backdrop** is the flight-routes art, which doesn't illustrate "I build with the people who'll use it". A candid photo of Aryan working with people would.
-- **The concept-lattice project's live site** (fca-project.vercel.app, the repo's homepage) returns 404, so the Work page links only its code.
 - **The public `resume.pdf` is missing,** so the Résumé link returns a 404 from every page.
 
 ## Design
-- **Two navigations** (round-7 critique). The header has Work, Journal and Résumé; the dock has the home page's sections, and on other pages its items jump back to the home page. The critic's fix: the dock on the home page only. Aryan to decide, since the dock was his "quick way back".
-- **Slide 1 could name the proof** (round-7 critique): "I shipped one at Expedia" is vague next to COMET's numbers on slide 2, and "forward-deployed" is one phrase. For the copy pass, with the role label ("AI engineer") and the "See my work" button.
+- **Slide 1 could name the proof** (round-7 critique): "I shipped one at Expedia" is vague next to COMET's numbers on slide 2. For the copy pass, with the role label ("AI engineer") and the "See my work" button.
 - **Case-study body text** is the site's body size (17px), smaller than the journal's (20px); the critic would set it larger, since it's what recruiters read most.
 - **The footer's colophon** ("Set in Mona Sans and built with Astro.") is a common developer-portfolio line.
 - **The console's answer lands under the dock at 1366×768 and 1024.** On phones the answer and its buttons are a screen below the trace, with no cue. Ideas:
@@ -47,7 +44,6 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **The page's only h1 is in the rotating hero slide,** so it is hidden two-thirds of the time. Keep a persistent h1 outside the slides.
 - **The hero's pause control is last in its tab order.** The WAI-ARIA carousel pattern puts it first.
 - **Without JavaScript, eight buttons do nothing:** the three hero bars, the three questions, Replay and Copy email. Hide them until the script runs, as the projects controls already are.
-- **On a case study, the dock's home mark goes to the home page,** not the top of the page you are on.
 - **At a 200% default text size,** the hero's progress row (fixed px offsets) overlaps the header, and the dock grows past a phone's width.
 - **The glide should stand down while the page is pinch-zoomed** (`visualViewport.scale > 1`). A phone's toolbar resize may cut short a link glide (not verified).
 - **The trace's live region announces runs that autoplay started,** not just the visitor's own.
@@ -97,7 +93,6 @@ items move to the bottom with the branch that fixed them, so this file stays the
   - CLS;
   - text zoom;
   - the dead controls without JavaScript;
-  - the dock's home mark on case studies;
   - copy email.
 - axe runs only on the first state of the home page, so states after interaction aren't checked.
 - `scripts/serve-dist.mjs` doesn't redirect directories to a trailing slash.
@@ -121,9 +116,14 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **The projects timer ring no longer shows a dot** while it is empty.
 
 ## Fixed in `phase2/positioning`
-- **The site says what he is, and what he wants, at once.** The header names him and his role on every page ("Aryan Bodhe, AI engineer", the home page's h1), and slide 1 names the roles: AI engineering and forward-deployed, after IIT Hyderabad in 2027.
+- **The site says what he is at once.** The header names him and his role on every page ("Aryan Bodhe, AI engineer", the home page's h1), and slide 1 says what he does: he shipped one at Expedia and takes on freelance agent builds.
 - **Hero slide 3 no longer repeats the Education heading.** It is now how he works: with the people who'll use what he builds.
 - **Lucy's case study matches the code:** Strands Agents with five tools, an approval gate enforced in code, per-session token and cost accounting, 229 offline tests, CI on Python 3.12–3.14. No LangGraph, planning stage or checkpoints.
 - **Every page has a share image** (`public/og.png`, with its size and alt text).
-- **A Work page lists every project,** with newer work under the five case studies; the Journal gets its own pages; both live in the header, so the dock needs no sixth item.
+- **A Work page lists every project with a write-up;** the Journal gets its own pages; both live in the header, so the dock needs no sixth item.
 - **Focusing a hero bar or its pause button no longer scrolls the hero away.** The page's `scroll-padding-bottom` (from `phase2/feel-and-fixes`) made the browser think the controls beside the dock were under it.
+- **Lucy is dated from the repo:** Jul 2026–now.
+- **COMET is described as Aryan confirmed it:** a team of three that he led, two MCP servers (SQL database queries, Datadog metrics), latencies measured in LangSmith.
+- **One navigation per page.** The dock is the home page's only; other pages use the header. This closes "two navigations" and the dock's home mark on case studies.
+- **The concept-lattice project is off the site,** so its dead live link is moot.
+- **The flight-routes art shows the outline of the lower 48,** so it reads as a map of the US.

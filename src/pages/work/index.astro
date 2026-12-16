@@ -1,9 +1,8 @@
 ---
 /**
  * Every project on one page, weighted as Aryan weighs them: Lucy as the one large frame, then the
- * other case studies and the newer, smaller work (src/data/more-work.ts) as rows, a picture on the
- * left and the words on the case studies' column. A project shows its art, or a real screen where
- * its `cover` says so.
+ * other case studies as rows, a picture on the left and the words on the case studies' column. A
+ * project shows its art, or a real screen where its `cover` says so.
  */
 import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
@@ -12,45 +11,31 @@ import HeroArt from "@/components/hero/HeroArt.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
-import { moreWork } from "@/data/more-work";
 import { monthRange, WJ } from "@/lib/format";
 
 const [lead, ...rest] = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
 const feature = lead!;
-const rows = [
-  ...rest.map((p) => ({
-    title: p.data.title,
-    summary: p.data.summary,
-    when: monthRange(p.data.start, p.data.end),
-    award: p.data.award,
-    stack: p.data.stack,
-    art: p.data.art,
-    shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
-    caseStudy: `/work/${p.id}`,
-    links: [{ label: "Code", href: p.data.repo }],
-  })),
-  ...moreWork.map((w) => ({
-    title: w.title,
-    summary: w.summary,
-    when: monthRange(w.start, w.end),
-    award: undefined,
-    stack: w.stack,
-    art: w.art,
-    shot: undefined,
-    caseStudy: undefined,
-    links: w.links,
-  })),
-];
+const rows = rest.map((p) => ({
+  title: p.data.title,
+  summary: p.data.summary,
+  when: monthRange(p.data.start, p.data.end),
+  award: p.data.award,
+  stack: p.data.stack,
+  art: p.data.art,
+  shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
+  caseStudy: `/work/${p.id}`,
+  repo: p.data.repo,
+}));
 ---
 
 <Base
   title="Work"
-  description="Aryan Bodhe’s projects: Lucy, a terminal coding agent; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; a ball tree k-NN in C++; and newer work."
+  description="Aryan Bodhe’s projects: Lucy, a terminal coding agent; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
 >
   <header class="page head">
     <h1 class="t-h1">Work</h1>
     <p class="t-lead intro">
-      {`The five projects with a write-${WJ}up come first, Lucy leading; newer work follows them. The code for all of it is on GitHub.`}
+      {`Five projects, each with a write-${WJ}up, Lucy first. The code for these and the rest of my work is on GitHub.`}
     </p>
   </header>
 
@@ -88,17 +73,11 @@ const rows = [
           );
           return (
             <li class="row">
-              {r.caseStudy ? (
-                <a class="thumb" href={r.caseStudy} tabindex="-1" aria-hidden="true">
-                  {picture}
-                </a>
-              ) : (
-                <div class="thumb" aria-hidden="true">
-                  {picture}
-                </div>
-              )}
+              <a class="thumb" href={r.caseStudy} tabindex="-1" aria-hidden="true">
+                {picture}
+              </a>
               <div class="text">
-                <h2 class="t-h3 title">{r.caseStudy ? <a href={r.caseStudy}>{r.title}</a> : r.title}</h2>
+                <h2 class="t-h3 title"><a href={r.caseStudy}>{r.title}</a></h2>
                 <p class="summary">{r.summary}</p>
                 <p class="t-meta meta">
                   <span>{r.when}</span>
@@ -108,18 +87,12 @@ const rows = [
                 <p class="links">
                   {/* A plain link, not a white button: one bright button (Lucy's) per page, so
                       the titles stay the brightest thing in each row. */}
-                  {r.caseStudy && (
-                    <a class="link" href={r.caseStudy}>
-                      Read the case study<span class="visually-hidden">: {r.title}</span>
-                    </a>
-                  )}
-                  {r.links.map((l) => (
-                    <a class="link has-icon" href={l.href}>
-                      <Icon name="github" />
-                      {l.label}
-                      <span class="visually-hidden"> for {r.title}</span>
-                    </a>
-                  ))}
+                  <a class="link" href={r.caseStudy}>
+                    Read the case study<span class="visually-hidden">: {r.title}</span>
+                  </a>
+                  <a class="link has-icon" href={r.repo}>
+                    <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
+                  </a>
                 </p>
               </div>
             </li>
@@ -230,8 +203,8 @@ const rows = [
   }
   /* The arts are composed for a wide frame with words on their left, so their drawing sits up and
      to the right, out to the edge. A thumbnail has no words over it: zoom in on the drawing from
-     its top-right corner. The lattice is drawn whole and centred, so it stays as it is. */
-  .thumb :global(.art:not(.art--lattice)) {
+     its top-right corner. */
+  .thumb :global(.art) {
     transform: scale(1.45);
     transform-origin: 98% 6%;
   }

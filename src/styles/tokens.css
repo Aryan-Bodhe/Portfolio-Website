@@ -121,3 +121,8 @@
     --dock-clear: 96px;
   }
 }
+
+/* Only the home page has the dock (Base.astro's `dock`), so no other page keeps room for it. */
+html.no-dock {
+  --dock-clear: 0px;
+}

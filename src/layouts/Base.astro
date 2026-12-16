@@ -11,9 +11,11 @@ interface Props {
   description?: string;
   /** Absolute path of a 1200 × 630 share image; the default is the home page's first screen. */
   ogImage?: string;
+  /** The floating section dock. Only the home page has sections to move between, so only it sets this. */
+  dock?: boolean;
 }
 
-const { title, description = site.description, ogImage = "/og.png" } = Astro.props;
+const { title, description = site.description, ogImage = "/og.png", dock = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
 
@@ -36,7 +38,7 @@ const person = {
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" class:list={{ "no-dock": !dock }}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -69,6 +71,6 @@ const person = {
     </main>
     <!-- Outside main, so the footer is the page's contentinfo landmark. -->
     <slot name="footer" />
-    <Dock />
+    {dock && <Dock />}
   </body>
 </html>

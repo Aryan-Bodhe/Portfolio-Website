@@ -1,8 +1,8 @@
 # Handoff (16 Dec 2026)
 
-Where the site stands (phase 1 accepted; phase 2 built, with seven rounds of changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2 built, with eight rounds of changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
-**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
+**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` is installed in `~/.local/bin`: once Aryan has logged it in (`! gh auth login`) and says to push, Claude opens the PR with it.
 - PR #1 (`chore/session-setup`) is merged as `50144e4`.
 - Branch `phase1/round5-fixes` finishes the round-5 critique items (below).
 
@@ -604,8 +604,36 @@ Branch `phase2/positioning`, on top of `phase2/feel-and-fixes`. You asked for a 
 
 **Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 75 passed and 9 skipped. Screenshots in `.screens/r49`–`r52`.
 
+## Phase 2, round 8: your answers (16 Dec 2026)
+Same branch, `phase2/positioning`.
+
+- **Lucy** is dated Jul 2026–now, since you keep coming back to it. A project's `end` is optional now; without one its dates read "–now".
+- **COMET, with your corrections, as strongly as they hold:**
+  - "In a team of three interns, I led the design of COMET and built most of it".
+  - Two MCP servers, one for SQL database queries and one for Datadog metrics (the site said three).
+  - The p50 and p99 are named as measured in LangSmith.
+  - The review bullet paraphrases your manager's feedback (framing the problem, design options and trade-offs, leading the team, guardrails around the agent's security and the quality of its answers), without naming or quoting anyone.
+  - Slide 2, the share description, both trace answers and About say "led" too.
+- **Slide 1 no longer asks for roles.** It says what you do: "I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT Hyderabad." It dates, so rewrite it when you graduate. The About bracket that asked what you're looking for now asks which problems you'd like brought to you.
+- **The concept-lattice project is gone** (your call: a maths course project, not what the site sells), with its art and the more-work list. Work lists the five case studies only, and the carousel's link says "See all five on one page".
+- **The dock is on the home page only** (you left it to me). Every other page moves by the header alone, so "two navigations" and "the dock's home mark on case studies" are closed. `html.no-dock` sets `--dock-clear` to 0 there, so the footer and the 404 close up.
+- **The flight map reads as the US** (your mid-round ask).
+  - The routes art now draws the lower 48 under the routes: a faint landmass (4% white) with a hairline coast (24%).
+  - The outline is Natural Earth's 1:50m, which is public domain, simplified into `scripts/data/us-outline.json`, so `npm run art` stays offline.
+  - The frame now fits the land rather than the airports, so the northern border clears the header.
+  - Your To-Do's "world map with routes" is still open for the art pass.
+- **Not featured:**
+  - InvoiceDesk stays off: it was a friend's hackathon entry.
+  - The Amex hackathon design is a yes, written up as a design rather than a build, as its own unit once you confirm your part and the wording.
+- **gh** is installed, and `CLAUDE.md` says Claude opens PRs once you say to push.
+- **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 75 passed and 9 skipped. Screenshots in `.screens/r53` (slide 3, the flight case study and the carousel slide).
+
 ## Next steps
-1. **You: the round-7 questions** (Lucy's dates, the COMET wording, InvoiceDesk, your LinkedIn text, the target-role wording; see the end of the round-7 report) and your first journal entry.
+1. **You:**
+   - log `gh` in;
+   - put the LinkedIn screenshots in `~/Downloads/LinkedIn`;
+   - confirm your part in the Amex design;
+   - write your first journal entry.
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
@@ -614,7 +642,7 @@ Branch `phase2/positioning`, on top of `phase2/feel-and-fixes`. You asked for a 
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, then `phase2/proofs-tiers` and `phase2/proofs-flow`).
+5. **One PR for everything since phase 1:** `phase2/build-out` (pushed, not merged) fast-forwards to `phase2/positioning`, once you say so.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

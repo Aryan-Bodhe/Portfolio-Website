@@ -1,15 +1,14 @@
 #!/usr/bin/env node
 /**
  * Generates the hero backdrops from Aryan's own project data (no stock, no decoration):
- *   routes.svg   — airports + hub-to-hub routes from Expedia-Flight-Pricing-Analysis (01. Dataset/data/airportsData.csv)
+ *   routes.svg   — airports + hub-to-hub routes from Expedia-Flight-Pricing-Analysis (01. Dataset/data/airportsData.csv),
+ *                  over the lower 48's outline (Natural Earth 1:50m, public domain; simplified in data/us-outline.json)
  *   balltree.svg — median-split Ball Tree (port of lib/MedianSplitConstruction.cpp) over Datasets/csv/2D_Moons.csv
  *   spans.svg     — one agent request drawn as a trace (illustrative structure: model calls, tool calls, approval wait)
  *   *-portrait.svg — phone compositions (spans, balltree, pipelines), drawn for the text column
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
  *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
  *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
- *   lattice.svg   — the concept lattice of the planets context (the textbook FCA example), part-built, as the
- *                   FCA-Project teaching tool shows it: concepts found so far, the one just found, the rest to come
  *
  * Output goes to src/assets/art/*.svg and is committed; rerun with `node scripts/gen-art.mjs` after changes.
  * Every drawable element carries class "a" and a --i custom property so the hero can replay it in order.
@@ -53,14 +52,21 @@ const svgOpen = (label) =>
   const HUBS = ["ATL", "BOS", "CLT", "DEN", "DFW", "DTW", "EWR", "IAD", "JFK", "LAX", "LGA", "MIA", "OAK", "ORD", "PHL", "SFO"];
 
   const pts = airports.map((a) => ({ ...a, p: albers(a.lat, a.lon) }));
-  const xs = pts.map((a) => a.p[0]);
-  const ys = pts.map((a) => a.p[1]);
+  // The lower 48 under the routes, so the dots read as a map of the US at a glance. Rings of
+  // [lon, lat], already simplified to about a pixel at this size. The frame fits the land, which
+  // reaches past the outermost airports.
+  const outline = JSON.parse(readFileSync(join(root, "scripts/data/us-outline.json"), "utf8"));
+  const rings = outline.map((ring) => ring.map(([lon, lat]) => albers(lat, lon)));
+  const xs = rings.flat().map((p) => p[0]);
+  const ys = rings.flat().map((p) => p[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  // Frame: weighted to the upper right, leaving the lower left dark for the headline.
-  const box = { x: 760, y: 60, w: 1100, h: 630 };
+  // Frame: weighted to the upper right, leaving the lower left dark for the headline, and the
+  // top clear of the site header.
+  const box = { x: 760, y: 110, w: 1100, h: 620 };
   const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
   const proj = ([x, y]) => [box.x + (x - minX) * s + (box.w - (maxX - minX) * s) / 2, box.y + (maxY - y) * s];
   for (const a of pts) a.xy = proj(a.p);
+  const land = rings.map((ring) => "M" + ring.map((p) => proj(p).map(f).join(" ")).join("L") + "Z").join("");
 
   const byCode = Object.fromEntries(pts.map((a) => [a.code, a]));
   const hubs = HUBS.map((c) => byCode[c]).filter(Boolean);
@@ -96,7 +102,7 @@ const svgOpen = (label) =>
 
   out(
     "routes.svg",
-    `${svgOpen("Flight routes between 16 hub airports")}<g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g></svg>\n`,
+    `${svgOpen("Flight routes between 16 hub airports, over a map of the United States")}<path class="land" d="${land}"/><g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g></svg>\n`,
   );
   console.log(`routes.svg: ${pts.length} airports, ${hubs.length} hubs, ${arcs.length} routes`);
 }
@@ -401,79 +407,4 @@ const svgOpen = (label) =>
   );
   out("solver.svg", `${svgOpen("A handwritten polynomial, segmented, read and solved")}${crops.join("")}${lines.join("")}</svg>\n`);
   console.log(`solver.svg: ${glyphs.length} crops`);
-}
-
-/* ---------------------------------------------------------------- lattice */
-{
-  // Formal Concept Analysis's textbook context: nine planets by size, distance from the sun and
-  // whether they have a moon. Every concept (a closed set of planets with the attributes they
-  // all share) is found by closing each set of planets; the Hasse diagram links each concept to
-  // the ones directly below it. Drawn part-built, in the order NextClosure lists the intents.
-  const attrs = ["small", "medium", "large", "near", "far", "moon", "no moon"];
-  const ctx = {
-    Mercury: ["small", "near", "no moon"],
-    Venus: ["small", "near", "no moon"],
-    Earth: ["small", "near", "moon"],
-    Mars: ["small", "near", "moon"],
-    Jupiter: ["large", "far", "moon"],
-    Saturn: ["large", "far", "moon"],
-    Uranus: ["medium", "far", "moon"],
-    Neptune: ["medium", "far", "moon"],
-    Pluto: ["small", "far", "moon"],
-  };
-  const objs = Object.keys(ctx);
-  const intentOf = (ext) => attrs.filter((a) => ext.every((o) => ctx[o].includes(a)));
-  const extentOf = (int) => objs.filter((o) => int.every((a) => ctx[o].includes(a)));
-  const seen = new Map();
-  for (let m = 0; m < 1 << objs.length; m++) {
-    const ext = extentOf(intentOf(objs.filter((_, i) => m & (1 << i))));
-    const key = ext.join(",");
-    if (!seen.has(key)) seen.set(key, { ext, int: intentOf(ext) });
-  }
-  const concepts = [...seen.values()];
-  const below = (a, b) => b.ext.length < a.ext.length && b.ext.every((o) => a.ext.includes(o));
-  const covers = [];
-  concepts.forEach((a, i) =>
-    concepts.forEach((b, j) => {
-      if (below(a, b) && !concepts.some((c) => below(a, c) && below(c, b))) covers.push([i, j]);
-    }),
-  );
-  // Rank: longest path down from the top concept, so each row is one step of refinement.
-  const rank = concepts.map(() => 0);
-  for (let pass = 0; pass < concepts.length; pass++) for (const [i, j] of covers) rank[j] = Math.max(rank[j], rank[i] + 1);
-  const rows = Math.max(...rank) + 1;
-  const [cx, top, bottom, spread] = [1440, 150, 930, 190];
-  const x = concepts.map(() => 0);
-  const byRow = [...Array(rows)].map((_, r) => concepts.map((_, i) => i).filter((i) => rank[i] === r));
-  for (let sweep = 0; sweep < 4; sweep++) {
-    for (const row of byRow) {
-      const bary = (i) => {
-        const ps = covers.filter(([, j]) => j === i).map(([p]) => x[p]);
-        const cs = covers.filter(([p]) => p === i).map(([, c]) => x[c]);
-        const all = sweep % 2 ? cs : ps;
-        return all.length ? all.reduce((a, b) => a + b, 0) / all.length : x[i];
-      };
-      row.sort((a, b) => bary(a) - bary(b) || a - b);
-      row.forEach((i, k) => (x[i] = cx + (k - (row.length - 1) / 2) * spread));
-    }
-  }
-  const y = concepts.map((_, i) => top + (rank[i] * (bottom - top)) / (rows - 1));
-  // NextClosure's order: intents in lectic order (attributes read as bits, last attribute lowest).
-  const lectic = (int) => attrs.reduce((v, a, k) => v + (int.includes(a) ? 2 ** (attrs.length - 1 - k) : 0), 0);
-  const order = concepts.map((_, i) => i).sort((a, b) => lectic(concepts[a].int) - lectic(concepts[b].int));
-  const foundCount = Math.round(concepts.length * 0.6);
-  const state = concepts.map(() => "todo");
-  order.slice(0, foundCount).forEach((i) => (state[i] = "found"));
-  state[order[foundCount - 1]] = "new";
-  const edges = covers.map(([i, j], k) => {
-    const done = state[i] !== "todo" && state[j] !== "todo";
-    return `<line class="a edge${done ? "" : " is-todo"}" style="--i:${k}" pathLength="1" x1="${f(x[i])}" y1="${f(y[i])}" x2="${f(x[j])}" y2="${f(y[j])}"/>`;
-  });
-  const nodes = concepts.map((_, i) => {
-    const cls = { found: "", new: " is-new", todo: " is-todo" }[state[i]];
-    const ring = state[i] === "new" ? `<circle class="ring" cx="${f(x[i])}" cy="${f(y[i])}" r="24"/>` : "";
-    return `<g class="a node${cls}" style="--i:${order.indexOf(i)}">${ring}<circle cx="${f(x[i])}" cy="${f(y[i])}" r="${state[i] === "new" ? 11 : 9}"/></g>`;
-  });
-  out("lattice.svg", `${svgOpen("The concept lattice of nine planets, part-built")}${edges.join("")}${nodes.join("")}</svg>\n`);
-  console.log(`lattice.svg: ${concepts.length} concepts, ${covers.length} covers, ${foundCount} found`);
 }

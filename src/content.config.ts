@@ -36,7 +36,8 @@ const projects = defineCollection({
       /** Position in the carousel, from 1. */
       order: z.number().int().positive(),
       start: z.coerce.date(),
-      end: z.coerce.date(),
+      /** Leave out while the work is ongoing: the dates then read "Jul 2026–now". */
+      end: z.coerce.date().optional(),
       /** Leave out for solo work. */
       team: z.string().optional(),
       stack: z.array(z.string()).min(1),

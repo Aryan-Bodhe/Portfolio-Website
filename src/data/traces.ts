@@ -79,7 +79,7 @@ export const runs: TraceRun[] = [
         ms: 212,
         node: "experience",
         result:
-          `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack-native agent over 106 Airflow DAGs, wired to 20+ tools and 3${NBSP}MCP servers. About $0.10 a request, p50${NBSP}15${NBSP}s, p99${NBSP}24${NBSP}s. Incident triage time down${NBSP}20%.`,
+          `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack-native agent over 106 Airflow DAGs, built by a team of three he led, wired to 20+ tools and 2${NBSP}MCP servers. About $0.10 a request, p50${NBSP}15${NBSP}s, p99${NBSP}24${NBSP}s. Incident triage time down${NBSP}20%.`,
       },
       {
         tool: "list_projects",
@@ -107,7 +107,7 @@ export const runs: TraceRun[] = [
         ms: 187,
         node: "experience",
         result:
-          "Built COMET for on-call data engineers at Expedia. It reads Airflow state, Datadog and data-quality results from Slack, and its write actions are guarded.",
+          "Led the build of COMET for on-call data engineers at Expedia. From Slack it reads Airflow state, data-quality results, SQL tables and Datadog metrics, and its write actions are guarded.",
       },
       {
         tool: "get_services",

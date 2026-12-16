@@ -5,15 +5,13 @@
  */
 
 const NBSP = " ";
-/** Word joiner: stops a line break after a hyphen (Mona Sans has no non-breaking hyphen). */
-const WJ = "⁠";
 
 export const site = {
   name: "Aryan Bodhe",
   role: "AI engineer",
   url: "https://aryanbodhe.com", // placeholder until the domain is bought (also astro.config.mjs)
   description:
-    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He built COMET, an incident-triage agent for Airflow pipelines, at Expedia, and graduates from IIT Hyderabad in 2027.",
+    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET, an incident-triage agent for Airflow pipelines, at Expedia, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
   /** Cal.com booking link. Null until Aryan creates the event; the UI falls back to email. */
   calUrl: null as string | null,
@@ -32,7 +30,7 @@ export const booking = {
 };
 
 /** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
-export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver", "lattice"] as const;
+export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver"] as const;
 export type HeroArt = (typeof arts)[number];
 
 export interface HeroSlide {
@@ -54,7 +52,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "agents",
     headline: `I build AI agents that ask before they${NBSP}act.`,
-    sub: `I’m Aryan. I shipped one at Expedia, and I’m looking for AI engineering and forward-${WJ}deployed roles after IIT${NBSP}Hyderabad in${NBSP}2027.`,
+    sub: `I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT${NBSP}Hyderabad.`,
     cta: { label: "See my work", href: "#experience" },
     art: "spans",
     caption: "One agent request as a trace: a plan, parallel tool calls, a wait for human approval, then the answer.",
@@ -62,7 +60,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "comet",
     headline: `COMET triages 106 Airflow pipelines from${NBSP}Slack.`,
-    sub: `The agent I built at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
+    sub: `I led its build at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
     cta: { label: "Read about COMET", href: "#experience" },
     art: "pipelines",
     caption: "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage.",

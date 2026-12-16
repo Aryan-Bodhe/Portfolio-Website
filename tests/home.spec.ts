@@ -503,7 +503,7 @@ test.describe("pages", () => {
     await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
   });
 
-  test("/work: the five case studies in the carousel's order, then newer work", async ({ page }) => {
+  test("/work: the five case studies in the carousel's order, each with its code", async ({ page }) => {
     await page.goto("/work");
     const titles = page.locator("main h2 a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
@@ -513,7 +513,7 @@ test.describe("pages", () => {
       "/work/equation-solver",
       "/work/ball-tree",
     ]);
-    await expect(page.getByRole("heading", { name: "Concept lattices, built step by step" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
