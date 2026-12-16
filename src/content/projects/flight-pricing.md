@@ -8,6 +8,13 @@ team: Team of five, a course project at IIT Hyderabad
 stack: [Python, PySpark, Parquet, scikit-learn, XGBoost, LightGBM, CatBoost]
 repo: https://github.com/Aryan-Bodhe/Expedia-Flight-Pricing-Analysis
 art: routes
+shots:
+  - src: ../../assets/shots/flight-all-routes.png
+    alt: "A dark map of the United States crossed by thin teal lines between airports. A panel on the left lists the map’s layers: all routes, top hubs, top routes, airline airports, haul types, layover hubs, fare against average and cabin class."
+    caption: "The interactive map with every route in the dataset drawn."
+  - src: ../../assets/shots/flight-long-haul.png
+    alt: "The same map with only the long routes drawn, in red, most of them crossing the country from coast to coast."
+    caption: "The haul-type layer, set to routes over 1,500 miles."
 ---
 
 ## The question

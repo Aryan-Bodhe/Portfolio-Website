@@ -24,7 +24,9 @@ test.describe("home", () => {
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
     await page.goto("/");
-    await expect(page.locator("h1")).toHaveText(/I build AI agents that ask before they.act\./);
+    // The page's one h1 is who and what he is; the slides' headlines rotate, so they're h2s.
+    await expect(page.locator("h1")).toHaveText("Aryan Bodhe, AI engineer");
+    await expect(page.locator("[data-slide].is-active h2")).toHaveText(/I build AI agents that ask before they.act\./);
     await expect(page).toHaveTitle(/Aryan Bodhe/);
     // Only the chosen question's run is shown.
     await expect(page.locator("[data-run]:visible")).toHaveCount(1);
@@ -46,6 +48,8 @@ test.describe("home", () => {
     const pause = page.locator("[data-pause]");
     await expect(pause).toHaveAttribute("aria-pressed", "false");
     await pause.click();
+    // The controls sit beside the dock; focusing them must not scroll the hero away.
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expect(pause).toHaveAttribute("aria-pressed", "true");
     await expect(pause).toHaveAccessibleName("Play slideshow");
   });
@@ -188,8 +192,6 @@ test.describe("home", () => {
     const [projects, education] = await Promise.all(["#projects", "#education"].map((s) => topOf(page, s)));
     expect(education).toBeGreaterThan(projects);
     await expect(section.locator("dt")).toHaveText(["JEE\u00A0Main", "UGEE", "MHT-\u2060CET", "Innov-\u2060AI-\u2060thon"]);
-    // The hero's third slide sends people here.
-    await expect(page.locator("a[href='#education']").first()).toBeAttached();
   });
 
   test("projects: a loop that opens on Lucy, with the last project at the left", async ({ page }) => {
@@ -490,6 +492,49 @@ test.describe("missing pages", () => {
   });
 });
 
+test.describe("pages", () => {
+  test("the header says who this is on every page, and links home from the others", async ({ page }) => {
+    await page.goto("/work");
+    await expect(page.locator("h1")).toHaveText("Work");
+    await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toHaveAttribute("href", "/");
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+    await page.goto("/work/lucy");
+    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+  });
+
+  test("/work: the five case studies in the carousel's order, then newer work", async ({ page }) => {
+    await page.goto("/work");
+    const titles = page.locator(".featured h2 a");
+    expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
+      "/work/lucy",
+      "/work/flight-pricing",
+      "/work/novaplay",
+      "/work/equation-solver",
+      "/work/ball-tree",
+    ]);
+    await expect(page.getByRole("heading", { name: "Concept lattices, built step by step" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test("the home page's projects lead on to /work", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("#projects a[href='/work']")).toBeAttached();
+  });
+
+  test("journal: drafts stay off the live site, and the header links it only once it has a page", async ({ page }) => {
+    const draft = await page.goto("/journal/how-to-write-an-entry");
+    expect(draft?.status()).toBe(404);
+    const list = await page.request.get("/journal");
+    await page.goto("/");
+    const link = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Journal" });
+    await expect(link).toHaveCount(list.status() === 200 ? 1 : 0);
+  });
+});
+
 test.describe("case studies", () => {
   const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
   for (const slug of slugs) {
@@ -505,6 +550,15 @@ test.describe("case studies", () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test("real screens from a project sit under its write-up, each described", async ({ page }) => {
+    await page.goto("/work/flight-pricing");
+    const shots = page.getByRole("region", { name: "Screens from the project" }).locator("figure");
+    await expect(shots).toHaveCount(2);
+    for (const img of await shots.locator("img").all()) {
+      expect((await img.getAttribute("alt"))?.length).toBeGreaterThan(40);
+    }
+  });
 
   test("no case study has serious accessibility violations", async ({ page }) => {
     for (const slug of slugs) {

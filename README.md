@@ -2,13 +2,16 @@
 
 The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a final-year Mathematics & Computing student at IIT Hyderabad. It's meant to be his main home on the web: for recruiters, for freelance clients who want agents built, and for everyone else.
 
-**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: the sliding-text scene, Experience, the projects with their case studies, Education, About, “Let’s talk” and the footer are built, and Aryan's rounds of changes are being applied; the writing section, assets, polish and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
+**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: the sliding-text scene, Experience, the projects with their case studies, Education, About, “Let’s talk” and the footer are built, and Aryan's rounds of changes are being applied; assets, polish and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
 
 ## What's here
-- **Hero story carousel:** three slides, each a claim backed by proof. Each slide's backdrop is drawn in code from Aryan's own project data: an agent trace, the pipelines COMET watches, and a ball tree from his C++ k-NN project. Video loops will replace them later.
+- **Header:** "Aryan Bodhe, AI engineer" on every page (the home page's h1), with Work, Journal (once an entry is published) and Résumé.
+- **Hero story carousel:** three slides: what he builds, the proof (COMET), and how he works. Each slide's backdrop is drawn in code from Aryan's own project data: an agent trace, the pipelines COMET watches, and flight routes from his flight-pricing project. Video loops will replace them later.
 - **Ask my portfolio:** a scripted agent run over real facts from his work. It shows a plan, tool calls and their results, an answer, and an approval step for booking a call. It's labelled as scripted, and it shows no invented timings.
 - **Experience:** a timeline of roles from Markdown files, newest first: COMET at Expedia, then Rainbow Money with each tool linked to its repo.
-- **Projects:** a carousel of five projects, each opening a case study at `/work/<slug>`, written from the résumé and the project's public README.
+- **Projects:** a carousel of five projects, each opening a case study at `/work/<slug>`, written from the résumé and the project's public README; some end with real screens from the project.
+- **Work** (`/work`): every project, the five case studies first, then newer and smaller work.
+- **Journal** (`/journal`): Aryan's writing about life, in dated entries. Hidden until the first entry is published.
 - **Education:** the degree as one large centred sentence, the JEE Advanced rank that got him in, then a ledger of the other ranks and a hackathon prize, each explained for readers outside India.
 - **About and “Let’s talk”:** a short bio (with brackets left for Aryan to fill), then how a freelance agent build goes in four steps, with ways to get in touch.
 - **Accessibility and robustness:** reduced motion respected, readable without JavaScript, keyboard and screen-reader support, tested with axe.
@@ -45,12 +48,17 @@ src/components/trace/     "Ask my portfolio" console and tool graph
 src/components/scenes/    the page's other sections (Experience so far)
 src/content/experience/   one Markdown file per role (schema in src/content.config.ts)
 src/content/projects/     one Markdown file per project; the file name is its /work/ URL
+src/content/journal/      one Markdown file per journal entry; the file name is its /journal/ URL
+src/data/more-work.ts     smaller projects listed on /work under the case studies
+src/assets/shots/         real screens from the projects, used by their case studies
 src/data/education.ts     degree, ranks and prizes (also the Person JSON-LD awards)
-src/pages/work/[slug].astro  the case-study page
+src/pages/work/            the Work page and the case-study page
+src/pages/journal/        the journal's list and entry pages
 src/lib/format.ts         shared text helpers: date ranges, no-break space, word joiner
 src/scripts/              client behaviour: carousel, agent run, pacing
 src/styles/tokens.css     design tokens (colour, type scale, space, radius, motion)
 scripts/gen-art.mjs       draws the backdrops from scripts/data/
+scripts/og.mjs            renders the share image (public/og.png) from the hero
 docs/design.md            the design system and its rules
 docs/handoff.md           current state and next steps
 docs/hero-video-brief.md  plan for the hero video loops
@@ -60,13 +68,14 @@ docs/hero-video-brief.md  plan for the hero video loops
 - **Hero copy:** edit `heroSlides` in `src/config/site.ts`. To swap a backdrop for a video, give the slide a `video` (MP4, optional WebM, poster) in place of `art`. No code changes are needed.
 - **Agent runs:** edit `src/data/traces.ts`. Every fact must come from the résumé or a public repo.
 - **A role:** add a Markdown file to `src/content/experience/`. Frontmatter: `org`, `role`, `start` and `end` (first of the month, as `2026-05-01`; leave `end` out for a current role) and `summary`, the one sentence set large. The body is the list of what you did; link a repo where you name it. Roles sort themselves newest first.
-- **A project:** add a Markdown file to `src/content/projects/`; its name becomes `/work/<name>`. Frontmatter: `title`, `summary` (one line), `order` (its place in the carousel), `start`, `end`, `team` (leave out for solo work), `stack`, `repo`, `art` (one of the code-drawn arts in `src/config/site.ts`) and an optional `award`. The body is the case study, in Markdown: `##` headings, lists, tables and code blocks are styled.
+- **A project:** add a Markdown file to `src/content/projects/`; its name becomes `/work/<name>`. Frontmatter: `title`, `summary` (one line), `order` (its place in the carousel), `start`, `end`, `team` (leave out for solo work), `stack`, `repo`, `art` (one of the code-drawn arts in `src/config/site.ts`) an optional `award`, and optional `shots` (real screens: `src`, `alt`, `caption`, with the image in `src/assets/shots/`). The body is the case study, in Markdown: `##` headings, lists, tables and code blocks are styled.
 - **Ranks and education:** edit `src/data/education.ts`.
 - **Bio:** edit `src/data/about.md` (Markdown). Replace the `[brackets]` before launch.
 - **Booking:** set `calUrl` in `src/config/site.ts`; every "book a call" button switches from email to Cal.com.
 - **Design:** read `docs/design.md` first. Use tokens only, and check its banned list before adding anything new.
 
-Writing (posts) arrives later as another content collection, hidden until the first post.
+- **A smaller project:** add it to `src/data/more-work.ts`. It's listed on `/work` under the case studies.
+- **A journal entry:** copy `src/content/journal/how-to-write-an-entry.md` (a draft that explains the format), rename it and write. `draft: true` keeps it off the live site; `make dev` or `make drafts` shows drafts. The Journal link appears in the header once one entry is published.
 
 ## Contributing workflow
 One branch and one pull request per unit of work. Each PR passes `npm run check`, `npm run build` and `npm test`, and UI changes go through the screenshot review gates in `docs/design.md`. The PR template lists the checks, and `CLAUDE.md` has the full routine.

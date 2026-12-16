@@ -9,6 +9,10 @@ stack: [Python, Convolutional neural network, SymPy]
 repo: https://github.com/Aryan-Bodhe/Handwritten-Math-Equation-Solver
 art: solver
 award: 3rd prize, Innov-AI-thon at IIT Hyderabad
+shots:
+  - src: ../../assets/shots/equation-solver-result.png
+    alt: "The ComputeX web app: a drawing canvas with x squared plus 5x plus 6 equals 0 written by hand, and beside it the result in three steps: the equation, its factorised form (x + 2)(x + 3) = 0, and the solutions x = −3 and x = −2."
+    caption: "ComputeX, the web app, solving a quadratic written by hand: the equation it read, the factorised form, then both roots."
 ---
 
 ## How it reads a line

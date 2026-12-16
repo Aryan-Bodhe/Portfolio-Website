@@ -13,7 +13,7 @@ export const site = {
   role: "AI engineer",
   url: "https://aryanbodhe.com", // placeholder until the domain is bought (also astro.config.mjs)
   description:
-    "Aryan Bodhe builds AI agents that ask before they act. Final-year Mathematics & Computing at IIT Hyderabad; built COMET, an agent for Airflow pipelines, at Expedia.",
+    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He built COMET, an incident-triage agent for Airflow pipelines, at Expedia, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
   /** Cal.com booking link. Null until Aryan creates the event; the UI falls back to email. */
   calUrl: null as string | null,
@@ -48,11 +48,13 @@ export interface HeroSlide {
   video?: { mp4: string; webm?: string; poster: string };
 }
 
+/* The story in three slides: what he builds, the proof, how he works. The header says who he is
+   ("Aryan Bodhe, AI engineer") above all three, so each slide can spend its words on one point. */
 export const heroSlides: HeroSlide[] = [
   {
     id: "agents",
     headline: `I build AI agents that ask before they${NBSP}act.`,
-    sub: `I’m Aryan Bodhe. I shipped one as an intern at Expedia, and I take on freelance agent${NBSP}builds.`,
+    sub: `I’m Aryan. I shipped one at Expedia, and I’m looking for AI engineering and forward-${WJ}deployed roles after IIT${NBSP}Hyderabad in${NBSP}2027.`,
     cta: { label: "See my work", href: "#experience" },
     art: "spans",
     caption: "One agent request as a trace: a plan, parallel tool calls, a wait for human approval, then the answer.",
@@ -66,11 +68,11 @@ export const heroSlides: HeroSlide[] = [
     caption: "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage.",
   },
   {
-    id: "iith",
-    headline: `Mathematics &${NBSP}Computing at${NBSP}IIT${NBSP}Hyderabad.`,
-    sub: `B.Tech, class of${NBSP}2027. All-India rank 2,415 in JEE${NBSP}Advanced, the entrance exam for the${NBSP}IITs.`,
-    cta: { label: "See education and ranks", href: "#education" },
-    art: "balltree",
-    caption: `A ball tree from my C++ k-${WJ}NN project, partitioning the two-${WJ}moons dataset.`,
+    id: "people",
+    headline: `I build with the people who’ll use${NBSP}it.`,
+    sub: `On-call engineers at Expedia, the founders at Rainbow Money, a professor emailing his class. I start from their day, then ship what they${NBSP}need.`,
+    cta: { label: "Let’s talk", href: "#contact" },
+    art: "routes",
+    caption: "US flight routes, drawn from the airport data in my flight-pricing project.",
   },
 ];

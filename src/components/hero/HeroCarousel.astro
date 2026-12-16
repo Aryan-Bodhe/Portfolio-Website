@@ -39,7 +39,7 @@ const total = heroSlides.length;
           </div>
           <div class="scrim" aria-hidden="true" />
           <div class="copy">
-            {i === 0 ? <h1 class="t-h1 headline">{s.headline}</h1> : <h2 class="t-h1 headline">{s.headline}</h2>}
+            <h2 class="t-h1 headline">{s.headline}</h2>
             <p class="t-lead sub">{s.sub}</p>
             <a class="btn btn--solid btn--lg cta" href={s.cta.href}>
               {s.cta.label}
@@ -174,6 +174,12 @@ const total = heroSlides.length;
     --controls-h: 36px;
     --bar-w: 64px;
     --controls-w: calc(var(--bars) * var(--bar-w) + (var(--bars) - 1) * var(--s-2) + var(--s-4) + var(--controls-h));
+  }
+  /* The controls sit beside the dock, inside the band the page's scroll-padding keeps clear of it
+     (global.css). Without this, focusing a bar or the pause button, by click or Tab, would scroll
+     the hero away to bring them out from under a dock that isn't covering them. */
+  .controls button {
+    scroll-margin-bottom: calc(-1 * var(--dock-clear));
   }
   .controls {
     bottom: calc(var(--dock-bottom) + (var(--dock-h) - var(--controls-h)) / 2);

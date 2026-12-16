@@ -1,24 +1,25 @@
 ---
 title: Lucy
-summary: "A coding agent for the terminal. It plans, edits code and runs tools, and it asks before anything risky."
+summary: "A coding agent for the terminal. It reads and edits code and runs commands, and it asks before anything that can change your machine."
 order: 1
 start: 2026-01-01
 end: 2026-04-01
-stack: [Python, Strands Agents, LangGraph, LangSmith, OpenAI API]
+stack: [Python, Strands Agents, LangSmith, OpenAI API]
 repo: https://github.com/Aryan-Bodhe/Lucy
 art: spans
 ---
 
 ## What it is
-Lucy is an AI coding copilot that lives in your terminal. You describe a change; it plans the work, reads the repository, edits code and runs commands, showing each step as it happens. Anything sensitive waits for your approval. Version&nbsp;1.0 runs on GPT-5.4-mini.
+Lucy is an AI coding copilot that lives in your terminal. You describe a change; it reads the repository, edits files and runs commands, showing each step as it happens. Anything that can change your machine waits for your yes. Version&nbsp;1.0 runs on GPT-5.4-mini.
 
 ## How it’s built
-- The agent runtime sits on Strands and LangGraph: planning, tool orchestration, and context management that knows the shape of the repository.
-- Reasoning, execution, the terminal interface and the tools are separate modules, so a new tool or workflow plugs in without touching the rest. Capabilities ship as Agent&nbsp;Skills.
-- A run survives failure: it checkpoints, retries, recovers, and carries on without a tool that has failed rather than giving up on the task.
+- One agent on Strands Agents with five tools: a file editor, a shell, a Python REPL, the clock, and a hand-off back to you. Further capabilities ship as Agent&nbsp;Skills, so a new workflow plugs in without touching the agent.
+- The approval gate is code, not an instruction in the prompt. A hook runs before every tool call, and the editor, the shell and the Python REPL can’t run until you’ve seen the exact command and said yes. A command that needs `sudo` asks you for the password in the terminal.
+- Every session keeps its own token count and cost, cached tokens included, so you can see what a task spent.
+- The agent, the terminal interface, sessions and the command line are separate modules. 229 tests run offline on every push, on Python 3.12, 3.13 and&nbsp;3.14.
 
 ## In the terminal
-Progress streams live while tools run, command history persists between sessions, and approval gates hold sensitive operations until you say yes. API keys live in your operating system’s keychain, not in a plain file.
+Progress streams live while tools run, command history persists between sessions, and the approval prompt shows the command before it runs. API keys live in your operating system’s keychain, not in a plain file.
 
 ## Tracing
 Tracing to LangSmith is optional and off by default. Each session appears as one thread, with its model calls, tool calls and token use. Lucy ignores `LANGSMITH_*` environment variables, so credentials exported for another project can never redirect its traces, and it tells you on screen whenever a session is being traced.

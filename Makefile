@@ -9,7 +9,7 @@ NEXT_ROUND = r$(shell n=$$(ls .screens 2>/dev/null | sed -n 's/^r\([0-9][0-9]*\)
 ROUND     ?= $(NEXT_ROUND)
 
 .DEFAULT_GOAL := help
-.PHONY: help install dev build preview stop status check test verify art shots clean
+.PHONY: help install dev build preview drafts stop status check test verify art shots og clean
 
 help: ## List the commands
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "} {printf "  make %-9s %s\n", $$1, $$2}'
@@ -27,6 +27,11 @@ preview: build ## Build, then serve dist/ in the background until `make stop`
 	npx astro preview --port $(PORT)
 	@echo "Open $(URL)"
 
+drafts: ## Like `make preview`, with journal drafts included (never deploy this build)
+	SHOW_DRAFTS=1 npm run build
+	npx astro preview --port $(PORT)
+	@echo "Open $(URL)/journal"
+
 stop: ## Stop the background preview server
 	npx astro preview stop
 
@@ -43,6 +48,9 @@ verify: check test ## Everything a branch must pass before it is pushed
 
 art: ## Redraw the hero backdrops from scripts/data/
 	npm run art
+
+og: ## Re-render the share image (public/og.png) from the running preview
+	node scripts/og.mjs $(URL)
 
 shots: ## Screenshots of a running preview: make shots [VIEWPORTS=390,1440] [ROUND=r30]
 	VIEWPORTS=$(VIEWPORTS) node scripts/shoot.mjs $(URL) .screens/$(ROUND)

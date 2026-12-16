@@ -28,23 +28,49 @@ const experience = defineCollection({
  */
 const projects = defineCollection({
   loader: glob({ pattern: "*.md", base: "./src/content/projects" }),
-  schema: z.object({
-    title: z.string(),
-    /** One line: what it is, in plain words. Under the title on the slide and the case study. */
-    summary: z.string(),
-    /** Position in the carousel, from 1. */
-    order: z.number().int().positive(),
-    start: z.coerce.date(),
-    end: z.coerce.date(),
-    /** Leave out for solo work. */
-    team: z.string().optional(),
-    stack: z.array(z.string()).min(1),
-    repo: z.url(),
-    /** Code-drawn art shown until real screenshots or video exist. */
-    art: z.enum(arts),
-    /** A prize or recognition, in a few words. */
-    award: z.string().optional(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      /** One line: what it is, in plain words. Under the title on the slide and the case study. */
+      summary: z.string(),
+      /** Position in the carousel, from 1. */
+      order: z.number().int().positive(),
+      start: z.coerce.date(),
+      end: z.coerce.date(),
+      /** Leave out for solo work. */
+      team: z.string().optional(),
+      stack: z.array(z.string()).min(1),
+      repo: z.url(),
+      /** Code-drawn art shown until real screenshots or video exist. */
+      art: z.enum(arts),
+      /** A prize or recognition, in a few words. */
+      award: z.string().optional(),
+      /** Real screens from the project, shown in its case study, each with a caption that says what it shows. */
+      shots: z
+        .array(z.object({ src: image(), alt: z.string(), caption: z.string() }))
+        .optional(),
+    }),
 });
 
-export const collections = { experience, projects };
+/**
+ * The journal: Aryan's own writing about life, in dated entries, one Markdown file each. The file
+ * name is the URL (/journal/<name>). Entries stay hidden while `draft` is true.
+ */
+const journal = defineCollection({
+  loader: glob({ pattern: "*.md", base: "./src/content/journal" }),
+  schema: ({ image }) =>
+    z.object({
+      title: z.string(),
+      /** The day it happened, or the day it was written: the entry's place in the list. */
+      date: z.coerce.date(),
+      /** Where, in a few words ("Hyderabad", "On the train to Pune"). Optional. */
+      place: z.string().optional(),
+      /** One or two sentences, shown in the list under the title. */
+      summary: z.string(),
+      /** A photo at the top of the entry, with its description for screen readers. */
+      cover: z.object({ src: image(), alt: z.string() }).optional(),
+      draft: z.boolean().default(false),
+    }),
+});
+
+export const collections = { experience, projects, journal };

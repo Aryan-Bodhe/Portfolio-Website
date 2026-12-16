@@ -1,10 +1,53 @@
 ---
+/**
+ * The header: who this is, on every page, and the site's other pages. The name and role are the
+ * first thing read, so the role is never more than a glance away. On the home page they are the
+ * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home.
+ * Journal appears once it has an entry to read.
+ */
 import { site } from "@/config/site";
+import { journalEntries } from "@/lib/journal";
+
+const path = Astro.url.pathname.replace(/\/$/, "") || "/";
+const isHome = path === "/";
+const hasJournal = (await journalEntries()).length > 0;
+const pages = [
+  // "Work", not "Projects": the dock's Projects goes to the home page's carousel.
+  { href: "/work", label: "Work" },
+  ...(hasJournal ? [{ href: "/journal", label: "Journal" }] : []),
+];
 ---
 
 <header class="header">
-  <a class="wordmark" href="/" aria-label={`${site.name}, home`}>{site.name}</a>
-  <a class="resume" href={site.resumePath}>Résumé</a>
+  {
+    isHome ? (
+      <h1 class="byline">
+        <span class="name">
+          {site.name}<span class="visually-hidden">,</span>
+        </span>
+        <span class="role">{site.role}</span>
+      </h1>
+    ) : (
+      <a class="byline" href="/" aria-label={`${site.name}, ${site.role}: home`}>
+        <span class="name">{site.name}</span>
+        <span class="role">{site.role}</span>
+      </a>
+    )
+  }
+  <nav aria-label="Pages">
+    <ul>
+      {
+        pages.map((p) => (
+          <li>
+            <a href={p.href} aria-current={path === p.href || path.startsWith(`${p.href}/`) ? "page" : undefined}>
+              {p.label}
+            </a>
+          </li>
+        ))
+      }
+      <li><a href={site.resumePath}>Résumé</a></li>
+    </ul>
+  </nav>
 </header>
 
 <style>
@@ -15,19 +58,39 @@ import { site } from "@/config/site";
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: var(--s-4);
     padding: var(--s-5) var(--page-x);
     max-width: var(--page-max);
     margin-inline: auto;
   }
-  .wordmark {
+  /* Name over role: a lockup that reads as one mark, and fits a 320px phone beside the links. */
+  .byline {
+    display: grid;
+    gap: var(--s-1);
+    margin: 0;
+    padding-block: var(--s-1);
     font-size: var(--step-1);
     font-weight: 600;
     font-stretch: var(--wdth-h1);
     letter-spacing: -0.02em;
     line-height: 1;
-    padding-block: var(--s-2);
   }
-  .resume {
+  .role {
+    font-size: var(--step--1);
+    font-weight: var(--w-meta);
+    font-stretch: normal;
+    letter-spacing: 0;
+    color: var(--ink-3);
+  }
+  ul {
+    display: flex;
+    gap: var(--s-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  nav a {
+    display: block;
     padding: var(--s-2) 0;
     font-size: var(--step-0);
     font-weight: var(--w-control);
@@ -37,9 +100,33 @@ import { site } from "@/config/site";
     text-decoration-color: var(--underline);
     transition: text-decoration-color var(--dur-hover) var(--ease-out);
   }
+  nav a[aria-current="page"] {
+    text-decoration-color: var(--ink);
+  }
   @media (hover: hover) {
-    .resume:hover {
+    nav a:hover {
       text-decoration-color: var(--ink);
+    }
+  }
+  .name {
+    white-space: nowrap;
+  }
+  /* Phones: the name stays on one line beside three links, down to a 320px screen. */
+  @media (max-width: 599px) {
+    ul {
+      gap: var(--s-4);
+    }
+    nav a {
+      font-size: var(--step--1);
+    }
+  }
+  @media (max-width: 359px) {
+    .header,
+    ul {
+      gap: var(--s-3);
+    }
+    .byline {
+      font-size: var(--step-0);
     }
   }
 </style>

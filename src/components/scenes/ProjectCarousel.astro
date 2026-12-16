@@ -56,7 +56,8 @@ const total = projects.length;
   </ol>
 
   <p class="page more">
-    <a class="link" href={site.socials.github}>See the rest of my code on GitHub</a>
+    <a class="link" href="/work">See all my work, newer projects included</a>
+    <a class="link" href={site.socials.github}>The rest of my code is on GitHub</a>
   </p>
 </section>
 
@@ -229,6 +230,9 @@ const total = projects.length;
     margin-top: var(--s-2);
   }
   .more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3) var(--s-6);
     margin-top: var(--s-6);
   }
 
@@ -284,12 +288,12 @@ const total = projects.length;
   .is-loop .slide.is-after .slide-art {
     transform: translateX(var(--art-shift));
   }
-  /* The controls end on the centre slide's right edge and the GitHub line starts on its left
+  /* The controls end on the centre slide's right edge and the links under it start on its left
      (carousel.ts keeps --slide-w), so they read as the carousel's, not the page's. */
   .is-loop .controls {
     margin-right: max(0px, (100% - var(--slide-w, 100%)) / 2);
   }
-  .is-loop .more a {
+  .is-loop .more a:first-child {
     margin-left: max(0px, (100% - var(--slide-w, 100%)) / 2);
   }
   .is-loop .slide.is-current {

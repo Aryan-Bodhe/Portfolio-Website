@@ -1,0 +1,235 @@
+---
+/**
+ * Every project on one page: the five case studies first, each as a large slide like the home
+ * page's carousel with its line and links underneath, then smaller and newer work as a plain list
+ * (src/data/more-work.ts), then the way to the rest of the code.
+ */
+import { getCollection } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import HeroArt from "@/components/hero/HeroArt.astro";
+import Icon from "@/components/Icon.astro";
+import Footer from "@/components/Footer.astro";
+import { site } from "@/config/site";
+import { moreWork } from "@/data/more-work";
+import { monthRange } from "@/lib/format";
+
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Base
+  title="Work"
+  description="Aryan Bodhe’s projects: Lucy, a terminal coding agent; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; a ball tree k-NN in C++; and newer work."
+>
+  <header class="page head">
+    <h1 class="t-h1">Work</h1>
+    <p class="t-lead lead">
+      The five projects I’d walk you through first, each with a write-up, then newer and smaller ones. The code for all of it is on GitHub.
+    </p>
+  </header>
+
+  <div class="page">
+    <ol class="featured" role="list">
+      {
+        projects.map((project) => {
+          const href = `/work/${project.id}`;
+          const { title, summary, start, end, stack, repo, art, award } = project.data;
+          return (
+            <li class="project">
+              {/* The art opens the case study too, for a pointer; keyboards and screen readers use the title. */}
+              <a class="media" href={href} tabindex="-1" aria-hidden="true">
+                <HeroArt art={art} frame="slide" />
+              </a>
+              <div class="text">
+                <h2 class="t-h2 title">
+                  <a href={href}>{title}</a>
+                </h2>
+                <div class="about">
+                  <p class="summary">{summary}</p>
+                  <p class="t-meta meta">
+                    {monthRange(start, end)}
+                    {award && <span class="award">{award}</span>}
+                  </p>
+                  <p class="t-meta">{stack.join(", ")}</p>
+                  <p class="links">
+                    <a class="btn btn--solid" href={href}>
+                      Read the case study<span class="visually-hidden">: {title}</span></a
+                    >
+                    <a class="link has-icon" href={repo}>
+                      <Icon name="github" />Code<span class="visually-hidden"> for {title}</span>
+                    </a>
+                  </p>
+                </div>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ol>
+  </div>
+
+  <section class="page more" aria-labelledby="more-title">
+    <h2 class="t-h2" id="more-title">Newer and smaller</h2>
+    <ul class="list" role="list">
+      {
+        moreWork.map((w) => (
+          <li class="row">
+            <p class="t-meta year">{w.year}</p>
+            <div class="row-text">
+              <h3 class="t-h3">{w.title}</h3>
+              <p class="summary">{w.summary}</p>
+              <p class="t-meta">{w.stack.join(", ")}</p>
+              <p class="row-links">
+                {w.links.map((l) => (
+                  <a class="link" href={l.href}>
+                    {l.label}
+                    <span class="visually-hidden">: {w.title}</span>
+                  </a>
+                ))}
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="rest">
+      <a class="link has-icon" href={site.socials.github}><Icon name="github" />Everything else is on GitHub</a>
+    </p>
+  </section>
+
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--s-10);
+  }
+  .lead {
+    max-width: 44ch;
+    margin-top: var(--s-5);
+  }
+
+  .featured {
+    display: grid;
+    gap: var(--s-9);
+    margin-top: var(--s-9);
+    list-style: none;
+  }
+  .media {
+    position: relative;
+    display: block;
+    aspect-ratio: 21 / 9;
+    overflow: hidden;
+    border-radius: var(--r-media);
+    background: var(--surface);
+  }
+  /* Title on the left, the rest on the right, on the page's twelve columns, as in a case study. */
+  .text {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    margin-top: var(--s-6);
+  }
+  .title {
+    grid-column: 1 / span 5;
+  }
+  .title a {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .title a:hover,
+    .project:has(.media:hover) .title a {
+      text-decoration-color: var(--ink);
+    }
+  }
+  .about {
+    grid-column: 7 / -1;
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    max-width: var(--measure);
+  }
+  .summary {
+    color: var(--ink-2);
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s-4);
+  }
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-3);
+  }
+
+  .more {
+    margin-top: var(--scene-y);
+    margin-bottom: var(--scene-y);
+  }
+  .list {
+    margin-top: var(--s-7);
+    list-style: none;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-2);
+  }
+  .row + .row {
+    margin-top: var(--s-7);
+  }
+  .year {
+    grid-column: 1 / span 2;
+  }
+  .row-text {
+    grid-column: 7 / -1;
+    display: grid;
+    gap: var(--s-3);
+    max-width: var(--measure);
+  }
+  .row-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-5);
+  }
+  .rest {
+    margin-top: var(--s-8);
+  }
+
+  @media (max-width: 1023px) {
+    .title {
+      grid-column: 1 / span 6;
+    }
+  }
+  @media (max-width: 767px) {
+    .featured {
+      gap: var(--s-8);
+      margin-top: var(--s-8);
+    }
+    .media {
+      aspect-ratio: 4 / 3;
+    }
+    .text,
+    .row {
+      display: block;
+    }
+    .text {
+      margin-top: var(--s-5);
+    }
+    .about {
+      margin-top: var(--s-4);
+    }
+    .row-text {
+      margin-top: var(--s-3);
+    }
+  }
+</style>

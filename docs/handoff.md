@@ -1,6 +1,6 @@
 # Handoff (16 Dec 2026)
 
-Where the site stands (phase 1 accepted; phase 2 built, with three rounds of your changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2 built, with seven rounds of changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
 **Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
 - PR #1 (`chore/session-setup`) is merged as `50144e4`.
@@ -562,8 +562,26 @@ The whole stack went up as one branch, `phase2/build-out` (one PR into `main`; i
 
 **Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 65 passed and 9 skipped.
 
+## Phase 2, round 7: positioning, Work and the journal (16 Dec 2026)
+Branch `phase2/positioning`, on top of `phase2/feel-and-fixes`. You asked for a home page that sells AI engineer or forward-deployed engineer at once, a page for every project, and pages about your life beyond the career.
+
+- **Who and what, before anything moves.** The header is now a lockup on every page: "Aryan Bodhe" over "AI engineer". On the home page it is the h1; the slides rotate, so their headlines are h2s. Its links are Work, Journal (once an entry is published) and Résumé. "Work", not "Projects", because the dock's Projects jumps to the home carousel.
+- **The hero says what you want.**
+  - Slide 1's sub: "I’m Aryan. I shipped one at Expedia, and I’m looking for AI engineering and forward-deployed roles after IIT Hyderabad in 2027."
+  - Slide 3 was the Education heading word for word. It is now the forward-deployed pitch: "I build with the people who’ll use it. On-call engineers at Expedia, the founders at Rainbow Money, a professor emailing his class. I start from their day, then ship what they need." The button is "Let’s talk". Its backdrop is the flight-routes art for now; a candid photo of you working with people is the right picture.
+  - All of it is my wording for your copy pass.
+- **Work (`/work`).** Every project: the five case studies, then "Newer and smaller" (the concept-lattice teaching tool, from its public repo), then GitHub. The carousel links to it.
+- **Journal (`/journal`).** Dated entries, newest first, under their year; an entry is one long-form column. Nothing like your friend's archive: no chapters, personas or photo strips, and sentence case. It has one entry, a draft called "How to write an entry" that explains the format. Drafts never reach the live site: the list page, the entry and the header link only appear once an entry is published. `make dev` or `make drafts` shows drafts.
+- **Real screens.** From your Drive: the flight project's interactive map (all routes, and long-haul) ends its case study, and a ComputeX frame (a handwritten quadratic, factorised and solved) ends the solver's. Each is cropped to the app, with no browser or desktop chrome. NovaPlay's recording shows film footage and a Google page, so it has none yet.
+- **Lucy's case study now matches the code:** Strands Agents with five tools, approval enforced in code before every sensitive tool call, per-session token and cost accounting, 229 offline tests and CI on Python 3.12–3.14. The LangGraph, planning and checkpoint claims are gone (the five-stage LangGraph prototype was replaced before v1.0). The dates still follow your résumé (Jan–Apr 2026); the repo says Jul–Nov 2026. Which is right?
+- **A share image** (`public/og.png`): the home page's first screen. `make og` re-renders it.
+- **A bug from round 6, fixed.** Clicking or tabbing to a hero bar scrolled the page 451px: the new `scroll-padding-bottom` made the browser think the controls beside the dock were under it. Fixed with a negative `scroll-margin` on those buttons, with a test.
+- **Docs:** `docs/design.md` (header, Work, journal, screens, share image), `docs/backlog.md` (fixed items moved, new open ones), the README, and the video brief's slide table.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 75 passed and 9 skipped. Screenshots in `.screens/r49`.
+
 ## Next steps
-1. **The positioning pass:** the home page sells AI Engineer / Forward Deployed Engineer; a projects page; the life archive (see round 7 when it lands).
+1. **You: the round-7 questions** (Lucy's dates, the COMET wording, InvoiceDesk, your LinkedIn text, the target-role wording; see the end of the round-7 report) and your first journal entry.
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
@@ -573,9 +591,9 @@ The whole stack went up as one branch, `phase2/build-out` (one PR into `main`; i
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
 5. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, then `phase2/proofs-tiers` and `phase2/proofs-flow`).
-6. **The writing section** (your life-and-experiences archive): its own page, hidden until the first post, plus a phone menu for the dock once it has a sixth item.
+6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
-   - OG images per page, a designed 404, RSS (once writing exists);
+   - OG images per page (one default exists), RSS (once the journal has entries);
    - remove the unused GSAP;
    - responsive checks down to 360px; media weight;
    - `scripts/encode-hero.sh`.
@@ -587,9 +605,8 @@ The whole stack went up as one branch, `phase2/build-out` (one PR into `main`; i
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**
   - all three headlines and subs;
-  - the slide order (claim → proof → pedigree);
-  - the button labels ("See my work", "Read about COMET", "See education and ranks");
-  - "as an intern" in slide 1's sub;
+  - the slide order (claim → proof → how you work);
+  - the button labels ("See my work", "Read about COMET", "Let’s talk");
   - "Ask my portfolio" and its lead line;
   - the three questions and every answer in `src/data/traces.ts` (facts only, from your résumé);
   - the three hero captions in `src/config/site.ts` (slide 2's was rewritten in round 9);

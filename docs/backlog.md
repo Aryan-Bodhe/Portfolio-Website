@@ -5,18 +5,19 @@ Each item was checked before it went in (see "Whole-site inspection" in `docs/ha
 items move to the bottom with the branch that fixed them, so this file stays the one list.
 
 ## Content and structure (the positioning pass)
-- **About still shows two `[bracketed]` placeholders**, and the site never says what role Aryan wants after graduating in 2027.
+- **About still shows two `[bracketed]` placeholders.**
 - **The home page repeats itself.**
-  - Hero slide 3 and the Education heading are word for word the same.
-  - The JEE Advanced rank appears three times (hero, Education, About).
+  - The JEE Advanced rank appears twice (Education, About).
   - The projects appear twice, in the proofs scene and in the carousel, with the same drawings.
 - **The proofs scene and the Projects carousel overlap.** With today's art the scene's cards read as empty slabs. Decide whether the scene becomes the project index once screenshots exist.
 - **The carousel breaks the grid.** The heading sits on the page margin while the card, its controls and the GitHub link align to the card. Four of the five projects sit behind autoplay or clicks.
 - **Too much weight on entrance exams for a freelance client.** Three exams are listed under Education, and "IIIT Hyderabad's entrance exam" next to "IIT Hyderabad" reads like a typo.
-- **Lucy's case study says more than the code does.** It claims LangGraph, a planning stage, "context management that knows the shape of the repository", checkpoints and Jan–Apr 2026 dates. The repo shows Strands Agents, no planning stage, no checkpoints, and work from July 2026. Rewrite it from the code: approval enforced in code, opt-in LangSmith tracing as one thread per session, cost accounting, 229 offline tests, CI on Python 3.12–3.14.
+- **Lucy's dates.** The site keeps the résumé's Jan–Apr 2026; the public repo's history starts with the v1.0 release on 15 Jul 2026 and runs to 30 Nov 2026. Aryan to say which is right.
 - **"Hindi (fluent)"** understates the résumé's "Bilingual".
 - **NovaPlay leads with its torrent client** ("at speeds close to µTorrent's"). Some readers associate that with piracy, so consider leading with the media player.
-- **No portrait yet,** and no real screenshots in the cards.
+- **No portrait yet,** and the cards and carousel still show code-drawn art. Two case studies now end with real screens; NovaPlay's recording shows film footage and a Google page, so it has none yet.
+- **Hero slide 3's backdrop** is the flight-routes art, which doesn't illustrate "I build with the people who'll use it". A candid photo of Aryan working with people would.
+- **The concept-lattice project's live site** (fca-project.vercel.app, the repo's homepage) returns 404, so the Work page links only its code.
 - **The public `resume.pdf` is missing,** so the Résumé link returns a 404 from every page.
 
 ## Design
@@ -24,7 +25,7 @@ items move to the bottom with the branch that fixed them, so this file stays the
   - collapse finished tool outputs to one line;
   - cap the console's height;
   - on phones, scroll the answer into view when a run finishes.
-- **The mobile dock.** Its condensed labels look squeezed, and the home mark (a ring with an off-centre dot) has no obvious meaning. A sixth item (Writing) needs a phone menu.
+- **The mobile dock.** Its condensed labels look squeezed, and the home mark (a ring with an off-centre dot) has no obvious meaning.
 - **The hero on phones** shows the progress bars and the art's caption above the headline. The caption is a footnote promoted over the message.
 - **Contact:**
   - the four-step strip is a familiar freelancer pattern;
@@ -54,7 +55,6 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **Each art is inlined two or three times** (hero, proofs, projects): 406 KB of HTML, 89% of it SVG, and 5,143 DOM nodes. Fix: `<symbol>`/`<use>`, or `<img>` for the decorative copies.
 
 ## SEO and sharing
-- **No page has an `og:image`,** yet every page asks for a large image card, so shares show no picture. A designed image waits on the new headline.
 - **Trailing slashes:** links use `/work/lucy` while canonicals and the sitemap use `/work/lucy/`, which costs a redirect on Cloudflare. Pick one (`trailingSlash: "always"`, or `build.format: "file"`).
 - The home description is 164 characters (Google cuts at about 155).
 - Case studies say `og:type=website`.
@@ -115,3 +115,11 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **A designed 404 page,** sized for phones.
 - **The flight project's data is named as a public Kaggle dataset** everywhere, not internship data.
 - **The projects timer ring no longer shows a dot** while it is empty.
+
+## Fixed in `phase2/positioning`
+- **The site says what he is, and what he wants, at once.** The header names him and his role on every page ("Aryan Bodhe, AI engineer", the home page's h1), and slide 1 names the roles: AI engineering and forward-deployed, after IIT Hyderabad in 2027.
+- **Hero slide 3 no longer repeats the Education heading.** It is now how he works: with the people who'll use what he builds.
+- **Lucy's case study matches the code:** Strands Agents with five tools, an approval gate enforced in code, per-session token and cost accounting, 229 offline tests, CI on Python 3.12–3.14. No LangGraph, planning stage or checkpoints.
+- **Every page has a share image** (`public/og.png`, with its size and alt text).
+- **A Work page lists every project,** with newer work under the five case studies; the Journal gets its own pages; both live in the header, so the dock needs no sixth item.
+- **Focusing a hero bar or its pause button no longer scrolls the hero away.** The page's `scroll-padding-bottom` (from `phase2/feel-and-fixes`) made the browser think the controls beside the dock were under it.
