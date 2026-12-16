@@ -3,6 +3,11 @@
  * Let’s talk: how a freelance agent build usually goes, as four steps side by side (a real sequence,
  * so they are numbered), then the ways to start: book a call (or email, until there is a Cal.com
  * link), copy the address, or read it. The page's last scene before the footer.
+ *
+ * The steps play through once as they come into view: all dimmed, then each lights in turn while
+ * the line above it fills, ending with all four lit. A step waits until it has been on screen, so
+ * on a phone, where they stack, they light as you scroll down to them. Without script or with
+ * reduced motion they are simply all lit.
  */
 import { booking, site } from "@/config/site";
 
@@ -31,7 +36,7 @@ const steps = [
     <h2 class="t-h2" id="contact-title">Let’s talk</h2>
     <p class="t-lead lead">I take on freelance builds of AI agents and automation. Here’s how one usually&nbsp;goes.</p>
 
-    <ol class="steps" role="list">
+    <ol class="steps" role="list" data-steps>
       {
         steps.map((step, i) => (
           <li class="step">
@@ -65,6 +70,43 @@ const steps = [
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
     if (btn) void copyEmail(btn);
   });
+
+  // The steps play once, in order: each lights (data-lit) after the one before it has had its
+  // turn, and once it has been on screen itself. A step seen means every step above it was too.
+  const list = document.querySelector<HTMLElement>("[data-steps]");
+  if (list && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    const steps = [...list.querySelectorAll<HTMLElement>(".step")];
+    list.dataset.state = "waiting";
+    const turn = () => {
+      const value = getComputedStyle(list).getPropertyValue("--step-interval").trim();
+      return value.endsWith("ms") ? parseFloat(value) : parseFloat(value) * 1000;
+    };
+    let seen = -1;
+    let lit = -1;
+    let busy = false;
+    const next = () => {
+      if (busy || lit >= seen) return;
+      lit += 1;
+      steps[lit]!.dataset.lit = "";
+      busy = true;
+      window.setTimeout(() => {
+        busy = false;
+        next();
+      }, turn());
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          seen = Math.max(seen, steps.indexOf(entry.target as HTMLElement));
+          observer.unobserve(entry.target);
+        }
+        next();
+      },
+      { threshold: 0.6, rootMargin: "0px 0px -10% 0px" },
+    );
+    for (const step of steps) observer.observe(step);
+  }
 </script>
 
 <style>
@@ -80,8 +122,44 @@ const steps = [
     margin-top: var(--s-8);
   }
   .step {
+    position: relative;
     padding-top: var(--s-4);
     border-top: 1px solid var(--line-2);
+  }
+  /* The line that fills while a step is lit: 2px over the 1px rule, as the case study's reading
+     line. Hidden until the steps play. */
+  .step::before {
+    content: "";
+    position: absolute;
+    top: -1px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  [data-state="waiting"] .step:not([data-lit]) h3,
+  [data-state="waiting"] .step:not([data-lit]) .text {
+    color: var(--ink-3);
+  }
+  /* A step lights as its line starts, and stays lit with its line full. */
+  .step[data-lit]::before {
+    animation: step-fill var(--step-interval) linear both;
+  }
+  .step[data-lit] h3,
+  .step[data-lit] .text {
+    animation: step-light var(--dur-reveal) var(--ease-out);
+  }
+  @keyframes step-fill {
+    to {
+      transform: scaleX(1);
+    }
+  }
+  @keyframes step-light {
+    from {
+      color: var(--ink-3);
+    }
   }
   .n {
     margin-bottom: var(--s-5);

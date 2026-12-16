@@ -685,7 +685,7 @@ Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points,
 **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 78 passed and 10 skipped. Screenshots in `.screens/r55` (Work, a case study top and scrolled, the carousel and each of its cards at 1440, 1280×720, 768 and 390, About, the 320px header and the phone dock).
 
 ## Phase 2, round 10 (16 Dec 2026)
-Branch `phase2/round10`, on top of `phase2/build-out`. **PR #2** (`phase2/build-out` into `main`: everything since phase 1, through round 9) is open for you to merge.
+Branch `phase2/round10`. **PR #2** (everything since phase 1, through round 9) is merged into `main`, and this branch is rebased on it.
 
 - **The pinned name reads as the title.** It is set a step under the h1, in its display weight (`t-h2`); at `--step-2` it matched the story's section headings. Under it, a 2px line like the hero's bars fills as you read through the story: pure CSS, scroll-driven. On phones it is the slim bar's bottom edge.
 - **The home page is lighter to render, with no loader.**
@@ -697,7 +697,6 @@ Branch `phase2/round10`, on top of `phase2/build-out`. **PR #2** (`phase2/build-
 - **Rainbow Money names its products:** the SWP Calculator (with what an SWP is, for readers outside India), the Financial Goals Calculator and the Personal Finance Health Analyzer, each linked to its repo.
 - **A test that relied on speed.** The projects drag test's "short drag" was 20px in four instant steps, which is a flick by the carousel's own rule. It passed only while the page was slow enough to space the steps out. The test now drags slowly, as it means to.
 - **Waiting on you:**
-  - **The "Let’s talk" animation:** a loop, or your sequence played once when the section comes into view, ending with all four lit.
   - **A phone-free `resume.pdf`.** The résumé on disk has the phone number in its header, so it can't go on the site as it is.
   - **A candid photo.** The headshots on disk are corporate (suit and tie), which is right for LinkedIn but wrong in tone for this site.
 - **Blind critique (r56).** It confirmed that the pinned name reads as the title and that the line reads as reading progress. Its one material point: Lucy's install command wrapped mid-URL at 390 and 1024 ("…/aryan-" over "bodhe/lucy.git"), reading as two commands.
@@ -706,10 +705,35 @@ Branch `phase2/round10`, on top of `phase2/build-out`. **PR #2** (`phase2/build-
   - Left minor: the progress fill's brightness, `text-wrap: pretty` holes in two paragraphs, the 404's three exit styles, and the "development … development" line (the copy pass).
 - Declined, as discussed: a loading bar; dates on the title line on Work; a subheading for About (the portrait fills that column); the manager's review as a quote, until there is a public recommendation in their own words.
 
+## Phase 2, round 10, part 2: your changes (16 Dec 2026)
+Same branch, after PR #2 was merged.
+
+- **"Let’s talk" plays once.** When the steps come into view they are all dimmed; then each lights in turn while the line above it fills left to right (1.2s a step), ending with all four lit. No loop. On phones each step waits until you've scrolled to it. Under reduced motion they are simply lit. The pace is one value (`--step-interval` in `tokens.css`).
+- **The header comes back on scroll up,** on every page, so Projects and Résumé are one gesture away from anywhere. It leaves again on scroll down. Back, it sits on a band of black that fades into the page, so whatever scrolls under it fades rather than being cut. On a case study the pinned side column moves down to clear it.
+- **Work is now Projects** (`/projects`, and `/projects/<slug>` for case studies), in the header too. The hero's first button says "See my projects" and goes to the carousel; it said "See my work" and went to Experience. On the home page the dock and the header both say Projects: the dock's goes to the carousel (a summary of the five), the header's to the full list.
+- **The hero's sides are click zones** with a mouse: over the left or right quarter the cursor becomes a round arrow, and a click goes back or on. Touch keeps the swipe.
+- **Case studies: the summary is the story's lead.** It moved from under the title to the top of the right-hand column, level with the art, at the lead size in white. That fills the space beside a short title like "Lucy" and puts more of the story on the first screen. A strict two-column page was declined: a long title in four columns stacks into a tower ("Handwritten equation solver"), and the left column already holds the art and the facts. Phones are unchanged.
+- **"From projects to production."** "Proofs" assumed the reader knew a mathematician's meaning; "projects" says what the cards are. The size cap was reworked for the longer first words.
+- **Projects on the home page:** the GitHub line is gone and "View all projects" is centred under the carousel.
+- **Expedia:** the lead sentence is back to "I built and shipped COMET…", without the share of a team of three, which read as bragging. The measured figures (106, $0.10, 15 s and 24 s, 20%, and Rainbow Money's 40%) are bold in white, reading "no highlights on the numbers" as wanting them. Easy to undo if you meant the opposite.
+- **A visitor counter: not now, and not public.** Analytics come at deploy time with Cloudflare Web Analytics (no cookies, no banner); a public counter would need a backend and reads as a template feature.
+- **Blind critique (r57).** It confirmed that the lead beside the art and the centred button work, and that "From projects to production" tells the story. From its points:
+  - **Applied:**
+    - The steps were too slow at 2.4s each (about 10s for all four); now 1.2s. On phones each step waits until you've scrolled to it, so steps 3 and 4 no longer light off screen.
+    - About's pinned title (and the journal's years) sat under the returning header. Everything sticky now clears it.
+    - The bold figures had no single rule ("106 Airflow pipelines" with its words, "15 s" without its 24 s pair). Now only the number and its unit, the measured ones, on first mention, Rainbow Money's 40% included.
+    - The lead is white on phones too.
+    - "scikit-learn" no longer breaks at its hyphen.
+  - **Declined:**
+    - Ending the sliding line with "production" on the right margin: with this line length that leaves "projects" sliced at the left edge, and the rule is that no word is cut.
+    - An "empty" phone card: a capture artefact. Captures of the screen show the art even 30 ms after jumping to the section; only a capture taller than the screen, which resizes the page for a frame, missed it. The screenshot script now always draws the arts. A second pass found nothing material.
+  - **For you:** on the home page the header and the dock both say Projects, the dock's going to the carousel and the header's to the full list. The critique suggested "All projects" in the header. I kept "Projects", as you asked; say if you'd rather.
+- **Tests:** new ones for the header's return, the hero's click zones and the steps (and the steps under reduced motion). 87 pass, 11 skipped by design.
+
 ## Next steps
 1. **You:**
    - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
-   - a candid photo, a phone-free résumé, and your choice for the "Let’s talk" animation;
+   - a candid photo and a phone-free résumé;
    - confirm your part in the Amex design;
    - write your first journal entry.
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
@@ -720,7 +744,7 @@ Branch `phase2/round10`, on top of `phase2/build-out`. **PR #2** (`phase2/build-
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **Merge PR #2** (everything since phase 1). Then `phase2/round10` goes up as its own PR, once you say so.
+5. **`phase2/round10` goes up as its own PR,** once you say so.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

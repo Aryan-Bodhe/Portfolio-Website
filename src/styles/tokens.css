@@ -109,6 +109,7 @@
   --dur-move: 560ms; /* a carousel moving one slide */
   --hero-interval: 7s;
   --project-interval: 7s; /* the projects loop moving on by itself */
+  --step-interval: 1.2s; /* one "Let’s talk" step lit while its line fills (Contact.astro) */
 
   /* Focus */
   --focus-ring: 2px solid var(--signal);

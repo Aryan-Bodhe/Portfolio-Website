@@ -5,7 +5,8 @@
  * - Keyboard focus inside the hero, an off-screen hero or a hidden tab hold the timer without losing
  *   progress. Hover doesn't: nothing shows that it pauses, so it read as a glitch. The visible
  *   pause button is the way to stop it.
- * - Arrow keys and horizontal swipes move between slides.
+ * - Arrow keys and horizontal swipes move between slides. With a mouse, the hero's two sides are
+ *   click zones: an arrow cursor over either, and a click moves back or on.
  * - On phones, --band (the free height above the tightest slide's copy) sizes one art box shared
  *   by every slide; when it is too small for any art, the hero goes type-only (.is-cramped).
  */
@@ -143,6 +144,7 @@ export function initHero(): void {
   });
 
   let start: { x: number; y: number } | null = null;
+  let swiped = false;
   const surface = hero.querySelector<HTMLElement>("[data-slides]");
   surface?.addEventListener("pointerdown", (e) => (start = { x: e.clientX, y: e.clientY }));
   surface?.addEventListener("pointerup", (e) => {
@@ -150,7 +152,32 @@ export function initHero(): void {
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     start = null;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) go(index + (dx < 0 ? 1 : -1));
+    swiped = Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4;
+    if (swiped) go(index + (dx < 0 ? 1 : -1));
+  });
+
+  // With a mouse, a quarter of the hero's width at each side is a click zone. The cursor shows
+  // which way it goes (HeroCarousel.astro: data-edge); links and buttons keep their own click.
+  const EDGE = 0.25;
+  const mouse = window.matchMedia("(hover: hover) and (pointer: fine)");
+  const edgeAt = (x: number): "prev" | "next" | "" => {
+    if (!mouse.matches) return "";
+    const box = hero.getBoundingClientRect();
+    if (x < box.left + box.width * EDGE) return "prev";
+    if (x > box.right - box.width * EDGE) return "next";
+    return "";
+  };
+  surface?.addEventListener("pointermove", (e) => {
+    const edge = e.pointerType === "mouse" ? edgeAt(e.clientX) : "";
+    if (hero.dataset.edge !== edge) hero.dataset.edge = edge;
+  });
+  surface?.addEventListener("pointerleave", () => (hero.dataset.edge = ""));
+  surface?.addEventListener("click", (e) => {
+    // Not after a drag, a double click or a text selection, which are reading, not asking to move.
+    if (swiped || e.detail > 1 || !window.getSelection()?.isCollapsed) return;
+    if ((e.target as Element).closest("a, button")) return;
+    const edge = edgeAt(e.clientX);
+    if (edge) go(index + (edge === "next" ? 1 : -1));
   });
 
   reduce.addEventListener("change", () => {

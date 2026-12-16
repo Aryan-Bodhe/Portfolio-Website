@@ -55,7 +55,7 @@ export const heroSlides: HeroSlide[] = [
     id: "agents",
     headline: `I build AI agents that ask before they${NBSP}act.`,
     sub: `I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT${NBSP}Hyderabad.`,
-    cta: { label: "See my work", href: "#experience" },
+    cta: { label: "See my projects", href: "#projects" },
     art: "spans",
     caption: "One agent request as a trace: a plan, parallel tool calls, a wait for human approval, then the answer.",
   },

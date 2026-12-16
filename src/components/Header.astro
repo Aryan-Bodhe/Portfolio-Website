@@ -4,6 +4,10 @@
  * first thing read, so the role is never more than a glance away. On the home page they are the
  * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home,
  * and the links start with Home. Journal appears once it has an entry to read.
+ *
+ * It sits at the top of the page and scrolls away with it; once it has, it slides back in on any
+ * scroll up (or keyboard focus), so the other pages are never more than a flick away, and slides
+ * out again while you read down. Back at the top it is part of the page again.
  */
 import { site } from "@/config/site";
 import { journalEntries } from "@/lib/journal";
@@ -15,13 +19,14 @@ const pages = [
   // Off the home page, the way back is a link like the others, not only the name: a visitor who
   // arrived on a case study shouldn't have to guess that the name goes home.
   ...(isHome ? [] : [{ href: "/", label: "Home" }]),
-  // "Work", not "Projects": the dock's Projects goes to the home page's carousel.
-  { href: "/work", label: "Work" },
+  // The full list. On the home page the dock's Projects goes to the carousel, a summary of the
+  // same five, so the two say the same thing at two depths.
+  { href: "/projects", label: "Projects" },
   ...(hasJournal ? [{ href: "/journal", label: "Journal" }] : []),
 ];
 ---
 
-<header class="header">
+<header class="header" data-header data-state="top">
   {
     isHome ? (
       <h1 class="byline">
@@ -53,11 +58,57 @@ const pages = [
   </nav>
 </header>
 
+<script>
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  if (header) {
+    const root = document.documentElement;
+    const set = (state: "top" | "hidden" | "shown") => {
+      if (header.dataset.state === state) return;
+      // Leaving the top for "hidden" happens off screen: no slide, or it would flash past.
+      const still = header.dataset.state === "top";
+      if (still) header.style.transition = "none";
+      header.dataset.state = state;
+      root.dataset.headerState = state;
+      if (still) {
+        void header.offsetHeight;
+        header.style.transition = "";
+      }
+    };
+    const measure = () => root.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    let lastY = window.scrollY;
+    const update = () => {
+      const y = window.scrollY;
+      if (y <= 0) set("top");
+      else if (header.dataset.state === "top" && y > header.offsetHeight) set("hidden");
+      // A link moving the page (glide.ts) isn't someone scrolling back up: the header stays put.
+      else if (!("linkGlide" in root.dataset) && Math.abs(y - lastY) >= 8 && header.dataset.state !== "top") {
+        set(y < lastY ? "shown" : "hidden");
+      }
+      if (Math.abs(y - lastY) >= 8 || y <= 0) lastY = y;
+    };
+    measure();
+    update();
+    new ResizeObserver(measure).observe(header);
+    window.addEventListener("scroll", update, { passive: true });
+    header.addEventListener("focusin", () => {
+      if (header.dataset.state === "hidden") set("shown");
+    });
+  }
+</script>
+
 <style>
+  /* While the header is back on screen, whatever sticks to the top of the screen (a case study's
+     side column, About's title, a journal year) moves down to clear it and its fade. */
+  :global(html) {
+    --header-clear: 0px;
+  }
+  :global(html[data-header-state="shown"]) {
+    --header-clear: calc(var(--header-h, 0px) + var(--s-6));
+  }
   .header {
     position: absolute;
     inset: 0 0 auto 0;
-    z-index: 20;
+    z-index: 40; /* over the case study's phone bar, which it covers while it shows */
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -65,6 +116,36 @@ const pages = [
     padding: var(--s-5) var(--page-x);
     max-width: var(--page-max);
     margin-inline: auto;
+  }
+  /* Away from the top it is fixed to the screen: out of sight while reading down, back on a scroll
+     up. Its band is the canvas, fading out over --s-6 below the links, so whatever scrolls under
+     it fades rather than being cut by an edge. No blur: frosted glass reads as a template. */
+  .header[data-state="hidden"],
+  .header[data-state="shown"] {
+    position: fixed;
+    transition: transform var(--dur-reveal) var(--ease-out);
+  }
+  .header[data-state="hidden"] {
+    transform: translateY(calc(-100% - var(--s-6)));
+  }
+  .header::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc((100% - 100vw) / 2) calc(-1 * var(--s-6));
+    z-index: -1;
+    background: linear-gradient(to bottom, var(--canvas) calc(100% - var(--s-6)), transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .header[data-state="hidden"]::before,
+  .header[data-state="shown"]::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .header[data-state="hidden"],
+    .header[data-state="shown"] {
+      transition: none;
+    }
   }
   /* Name over role: a lockup that reads as one mark, and fits a 320px phone beside the links. */
   .byline {
@@ -114,7 +195,7 @@ const pages = [
   .name {
     white-space: nowrap;
   }
-  /* Phones: the name stays on one line beside the links (up to four: Home, Work, Journal and
+  /* Phones: the name stays on one line beside the links (up to four: Home, Projects, Journal and
      Résumé), down to a 320px screen. */
   @media (max-width: 599px) {
     ul {

@@ -97,6 +97,18 @@ const total = heroSlides.length;
     inset: 0;
     touch-action: pan-y;
   }
+  /* With a mouse, the hero's two sides move back and on, and the cursor says which (hero.ts sets
+     data-edge). Links keep their own pointer. */
+  .hero[data-edge="prev"] .slides {
+    cursor:
+      url("/cursors/prev.svg") 16 16,
+      w-resize;
+  }
+  .hero[data-edge="next"] .slides {
+    cursor:
+      url("/cursors/next.svg") 16 16,
+      e-resize;
+  }
   .slide {
     position: absolute;
     inset: 0;

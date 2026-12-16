@@ -74,7 +74,13 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
     grid-column: 1 / span 4;
     align-self: start;
     position: sticky;
-    top: clamp(var(--s-8), 11svh, var(--s-9));
+    top: max(clamp(var(--s-8), 11svh, var(--s-9)), var(--header-clear));
+    transition: top var(--dur-reveal) var(--ease-out);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .title {
+      transition: none;
+    }
   }
   .main {
     grid-column: 6 / -1;

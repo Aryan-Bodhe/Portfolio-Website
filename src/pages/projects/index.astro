@@ -11,7 +11,7 @@ import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
-import { monthRange, WJ } from "@/lib/format";
+import { monthRange, toolList, WJ } from "@/lib/format";
 
 const rows = (await getCollection("projects"))
   .sort((a, b) => a.data.order - b.data.order)
@@ -23,18 +23,18 @@ const rows = (await getCollection("projects"))
     stack: p.data.stack,
     art: p.data.art,
     shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
-    caseStudy: `/work/${p.id}`,
+    caseStudy: `/projects/${p.id}`,
     repo: p.data.repo,
     featured: i === 0,
   }));
 ---
 
 <Base
-  title="Work"
+  title="Projects"
   description="Aryan Bodhe’s projects: Lucy, a terminal coding agent; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
 >
   <header class="page head">
-    <h1 class="t-h1">Work</h1>
+    <h1 class="t-h1">Projects</h1>
     <p class="t-lead intro">
       {`Five projects, each with a write-${WJ}up, Lucy first. The code for these and the rest of my work is on GitHub.`}
     </p>
@@ -61,7 +61,7 @@ const rows = (await getCollection("projects"))
               <p class="summary">{r.summary}</p>
               <p class="t-meta">{r.when}</p>
               {r.award && <p class="t-meta">{r.award}</p>}
-              <p class="t-meta">{r.stack.join(", ")}</p>
+              <p class="t-meta">{toolList(r.stack)}</p>
               <p class="links">
                 {/* The name says which case study; it starts with the visible words, so speech
                     input still finds it. */}
