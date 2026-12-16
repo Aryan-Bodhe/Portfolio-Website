@@ -3,6 +3,7 @@
  * The journal's list: every entry, newest first, under its year. Built only once there's an entry
  * to read (drafts count in `astro dev` and `make drafts`), so the live site has no empty page.
  */
+import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import Footer from "@/components/Footer.astro";
 import { journalEntries, dayAndMonth, type JournalEntry } from "@/lib/journal";
@@ -35,6 +36,11 @@ for (const e of entries) {
           <ol class="entries" role="list">
             {list.map((e) => (
               <li class="entry">
+                {e.data.cover && (
+                  <a class="cover" href={`/journal/${e.id}`} tabindex="-1" aria-hidden="true">
+                    <Image src={e.data.cover.src} alt="" widths={[640, 1200]} sizes="(min-width: 1024px) 50vw, 92vw" />
+                  </a>
+                )}
                 <p class="t-meta when">
                   <time datetime={e.data.date.toISOString().slice(0, 10)}>{dayAndMonth(e.data.date)}</time>
                   {e.data.place && <span>{e.data.place}</span>}
@@ -82,18 +88,37 @@ for (const e of entries) {
     top: var(--s-6);
     color: var(--ink-3);
   }
+  /* Entries on column 6, the line the case studies and Work set their words on. */
   .entries {
-    grid-column: 5 / -1;
+    grid-column: 6 / -1;
     display: grid;
     gap: var(--s-7);
-    max-width: var(--measure);
     list-style: none;
+  }
+  /* The hairlines run to the column's end, like the footer's; the words keep to the measure. */
+  .entry > :not(.cover) {
+    max-width: var(--measure);
   }
   .entry {
     display: grid;
     gap: var(--s-3);
     padding-top: var(--s-5);
     border-top: 1px solid var(--line-2);
+  }
+  /* An entry with a photo leads with it: the journal is where pictures carry the colour. */
+  .cover {
+    display: block;
+    margin-bottom: var(--s-3);
+    overflow: hidden;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  .cover :global(img) {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
   }
   .when {
     display: flex;
@@ -124,6 +149,11 @@ for (const e of entries) {
     color: var(--ink-2);
   }
 
+  @media (max-width: 1023px) {
+    .entries {
+      grid-column: 5 / -1;
+    }
+  }
   @media (max-width: 767px) {
     .years {
       gap: var(--s-8);

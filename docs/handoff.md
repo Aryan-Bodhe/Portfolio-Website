@@ -558,7 +558,7 @@ The whole stack went up as one branch, `phase2/build-out` (one PR into `main`; i
   Each blocker with behaviour to break has a test, checked to fail without its fix.
 - **The flight data is named as a public Kaggle dataset** everywhere: you confirmed it was never internship data.
 - **The rest of the inspection is in `docs/backlog.md`.**
-- **Videos of the proofs scene under mouse input:** `/tmp/claude-1000/s/261531850573/scratchpad/motion/proofs-mouse-slow.mp4` and `proofs-mouse-bursts.mp4`. They're in the scratchpad, so they may be cleared.
+- **Videos of the proofs scene under mouse input** were recorded in the scratchpad, which the laptop's crash on 16 Dec cleared. They can be re-recorded over the DevTools protocol if needed.
 
 **Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 65 passed and 9 skipped.
 
@@ -578,7 +578,31 @@ Branch `phase2/positioning`, on top of `phase2/feel-and-fixes`. You asked for a 
 - **A bug from round 6, fixed.** Clicking or tabbing to a hero bar scrolled the page 451px: the new `scroll-padding-bottom` made the browser think the controls beside the dock were under it. Fixed with a negative `scroll-margin` on those buttons, with a test.
 - **Docs:** `docs/design.md` (header, Work, journal, screens, share image), `docs/backlog.md` (fixed items moved, new open ones), the README, and the video brief's slide table.
 
-**Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 75 passed and 9 skipped. Screenshots in `.screens/r49`.
+**Blind critiques (three rounds on the new pages).**
+- Round 1 said Work was five identical blocks, "Newer and smaller" was a heading over one item, the column line moved between pages (732, 622, 512px), and the screens were the loudest thing on the site. Applied:
+  - Work became Lucy as the one large frame, then rows;
+  - the concept-lattice project joined the rows, with code-drawn art of its own (the planets concept lattice, part-built, in `gen-art.mjs`);
+  - words start on column 6 on every page with a left column;
+  - each case study keeps one screen, in the write-up's column, after the paragraph it shows;
+  - the solver art now uses the demo's equation (x² + 5x + 6).
+- Round 2 applied:
+  - plain links instead of five white buttons (Lucy keeps the page's one);
+  - tighter crops (the solver's canvas and result, the map without its layer panel);
+  - Lucy's frame 16:9 on phones;
+  - sticky facts on case studies;
+  - the journal's rules run to the column's end.
+- Declined, and logged in `docs/backlog.md`:
+  - the two navigations (your call);
+  - the phone dock and the phone hero's order (already logged);
+  - the art's top-right composition (the art pass);
+  - the slide-1 wording (the copy pass);
+  - case-study body size;
+  - the colophon.
+- Round 3 found no layout problems; its two material points were the screens, both fixed. The map is now cropped to the map alone (no title, toolbar or legend). The solver's screen is its two meaningful parts, the handwriting canvas and the result panel, cut from the demo frame and set side by side on `--surface`, with the caption saying so. Also from round 3: the Work intro now says plainly that newer work follows the five, meta lines get a small gap when they wrap, and "Innov-AI-thon" can't break at its hyphens. Declined as minor: the journal year's baseline, and the footer icons' widths on phones.
+
+**Left uncommitted on purpose:** `astro.config.mjs` has a `vite.server.allowedHosts` entry for an ngrok address. It isn't mine: I take it you added it to view the dev server from another device. It shouldn't go into the repo; say if you want it kept another way.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 75 passed and 9 skipped. Screenshots in `.screens/r49`–`r52`.
 
 ## Next steps
 1. **You: the round-7 questions** (Lucy's dates, the COMET wording, InvoiceDesk, your LinkedIn text, the target-role wording; see the end of the round-7 report) and your first journal entry.

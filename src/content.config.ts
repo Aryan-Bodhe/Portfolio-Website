@@ -49,6 +49,8 @@ const projects = defineCollection({
       shots: z
         .array(z.object({ src: image(), alt: z.string(), caption: z.string() }))
         .optional(),
+      /** What the Work page shows for it: the code-drawn art, or the first of its shots. */
+      cover: z.enum(["art", "shot"]).default("art"),
     }),
 });
 

@@ -1,19 +1,46 @@
 ---
 /**
- * Every project on one page: the five case studies first, each as a large slide like the home
- * page's carousel with its line and links underneath, then smaller and newer work as a plain list
- * (src/data/more-work.ts), then the way to the rest of the code.
+ * Every project on one page, weighted as Aryan weighs them: Lucy as the one large frame, then the
+ * other case studies and the newer, smaller work (src/data/more-work.ts) as rows, a picture on the
+ * left and the words on the case studies' column. A project shows its art, or a real screen where
+ * its `cover` says so.
  */
 import { getCollection } from "astro:content";
+import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import HeroArt from "@/components/hero/HeroArt.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
 import { moreWork } from "@/data/more-work";
-import { monthRange } from "@/lib/format";
+import { monthRange, WJ } from "@/lib/format";
 
-const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+const [lead, ...rest] = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+const feature = lead!;
+const rows = [
+  ...rest.map((p) => ({
+    title: p.data.title,
+    summary: p.data.summary,
+    when: monthRange(p.data.start, p.data.end),
+    award: p.data.award,
+    stack: p.data.stack,
+    art: p.data.art,
+    shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
+    caseStudy: `/work/${p.id}`,
+    links: [{ label: "Code", href: p.data.repo }],
+  })),
+  ...moreWork.map((w) => ({
+    title: w.title,
+    summary: w.summary,
+    when: monthRange(w.start, w.end),
+    award: undefined,
+    stack: w.stack,
+    art: w.art,
+    shot: undefined,
+    caseStudy: undefined,
+    links: w.links,
+  })),
+];
 ---
 
 <Base
@@ -22,79 +49,89 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
 >
   <header class="page head">
     <h1 class="t-h1">Work</h1>
-    <p class="t-lead lead">
-      The five projects I’d walk you through first, each with a write-up, then newer and smaller ones. The code for all of it is on GitHub.
+    <p class="t-lead intro">
+      {`The five projects with a write-${WJ}up come first, Lucy leading; newer work follows them. The code for all of it is on GitHub.`}
     </p>
   </header>
 
   <div class="page">
-    <ol class="featured" role="list">
+    <article class="feature">
+      {/* The art opens the case study too, for a pointer; keyboards and screen readers use the title. */}
+      <a class="media" href={`/work/${feature.id}`} tabindex="-1" aria-hidden="true">
+        <HeroArt art={feature.data.art} frame="slide" />
+      </a>
+      <div class="grid">
+        <h2 class="t-h2 title"><a href={`/work/${feature.id}`}>{feature.data.title}</a></h2>
+        <div class="text">
+          <p class="t-lead summary">{feature.data.summary}</p>
+          <p class="t-meta">{monthRange(feature.data.start, feature.data.end)}</p>
+          <p class="t-meta">{feature.data.stack.join(", ")}</p>
+          <p class="links">
+            <a class="btn btn--solid" href={`/work/${feature.id}`}>
+              Read the case study<span class="visually-hidden">: {feature.data.title}</span></a
+            >
+            <a class="link has-icon" href={feature.data.repo}>
+              <Icon name="github" />Code<span class="visually-hidden"> for {feature.data.title}</span>
+            </a>
+          </p>
+        </div>
+      </div>
+    </article>
+
+    <ol class="rows" role="list">
       {
-        projects.map((project) => {
-          const href = `/work/${project.id}`;
-          const { title, summary, start, end, stack, repo, art, award } = project.data;
+        rows.map((r) => {
+          const picture = r.shot ? (
+            <Image class="shot" src={r.shot.src} alt="" widths={[640, 1000]} sizes="(min-width: 768px) 30vw, 92vw" />
+          ) : (
+            <HeroArt art={r.art} frame="slide" />
+          );
           return (
-            <li class="project">
-              {/* The art opens the case study too, for a pointer; keyboards and screen readers use the title. */}
-              <a class="media" href={href} tabindex="-1" aria-hidden="true">
-                <HeroArt art={art} frame="slide" />
-              </a>
-              <div class="text">
-                <h2 class="t-h2 title">
-                  <a href={href}>{title}</a>
-                </h2>
-                <div class="about">
-                  <p class="summary">{summary}</p>
-                  <p class="t-meta meta">
-                    {monthRange(start, end)}
-                    {award && <span class="award">{award}</span>}
-                  </p>
-                  <p class="t-meta">{stack.join(", ")}</p>
-                  <p class="links">
-                    <a class="btn btn--solid" href={href}>
-                      Read the case study<span class="visually-hidden">: {title}</span></a
-                    >
-                    <a class="link has-icon" href={repo}>
-                      <Icon name="github" />Code<span class="visually-hidden"> for {title}</span>
-                    </a>
-                  </p>
+            <li class="row">
+              {r.caseStudy ? (
+                <a class="thumb" href={r.caseStudy} tabindex="-1" aria-hidden="true">
+                  {picture}
+                </a>
+              ) : (
+                <div class="thumb" aria-hidden="true">
+                  {picture}
                 </div>
+              )}
+              <div class="text">
+                <h2 class="t-h3 title">{r.caseStudy ? <a href={r.caseStudy}>{r.title}</a> : r.title}</h2>
+                <p class="summary">{r.summary}</p>
+                <p class="t-meta meta">
+                  <span>{r.when}</span>
+                  {r.award && <span>{r.award}</span>}
+                </p>
+                <p class="t-meta">{r.stack.join(", ")}</p>
+                <p class="links">
+                  {/* A plain link, not a white button: one bright button (Lucy's) per page, so
+                      the titles stay the brightest thing in each row. */}
+                  {r.caseStudy && (
+                    <a class="link" href={r.caseStudy}>
+                      Read the case study<span class="visually-hidden">: {r.title}</span>
+                    </a>
+                  )}
+                  {r.links.map((l) => (
+                    <a class="link has-icon" href={l.href}>
+                      <Icon name="github" />
+                      {l.label}
+                      <span class="visually-hidden"> for {r.title}</span>
+                    </a>
+                  ))}
+                </p>
               </div>
             </li>
           );
         })
       }
     </ol>
-  </div>
 
-  <section class="page more" aria-labelledby="more-title">
-    <h2 class="t-h2" id="more-title">Newer and smaller</h2>
-    <ul class="list" role="list">
-      {
-        moreWork.map((w) => (
-          <li class="row">
-            <p class="t-meta year">{w.year}</p>
-            <div class="row-text">
-              <h3 class="t-h3">{w.title}</h3>
-              <p class="summary">{w.summary}</p>
-              <p class="t-meta">{w.stack.join(", ")}</p>
-              <p class="row-links">
-                {w.links.map((l) => (
-                  <a class="link" href={l.href}>
-                    {l.label}
-                    <span class="visually-hidden">: {w.title}</span>
-                  </a>
-                ))}
-              </p>
-            </div>
-          </li>
-        ))
-      }
-    </ul>
     <p class="rest">
       <a class="link has-icon" href={site.socials.github}><Icon name="github" />Everything else is on GitHub</a>
     </p>
-  </section>
+  </div>
 
   <Footer slot="footer" />
 </Base>
@@ -104,34 +141,44 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
   .head {
     padding-top: var(--s-10);
   }
-  .lead {
+  .intro {
     max-width: 44ch;
     margin-top: var(--s-5);
   }
 
-  .featured {
-    display: grid;
-    gap: var(--s-9);
+  /* Lucy: the case study's own header frame, then its grid, title left and words from column 6. */
+  .feature {
     margin-top: var(--s-9);
-    list-style: none;
   }
-  .media {
+  .media,
+  .thumb {
     position: relative;
     display: block;
-    aspect-ratio: 21 / 9;
     overflow: hidden;
     border-radius: var(--r-media);
     background: var(--surface);
   }
-  /* Title on the left, the rest on the right, on the page's twelve columns, as in a case study. */
-  .text {
+  .media {
+    aspect-ratio: 21 / 9;
+  }
+  .grid,
+  .row {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
+  }
+  .grid {
     margin-top: var(--s-6);
   }
-  .title {
-    grid-column: 1 / span 5;
+  .feature .title {
+    grid-column: 1 / span 4;
+  }
+  .text {
+    grid-column: 6 / -1;
+    display: grid;
+    gap: var(--s-3);
+    align-content: start;
+    max-width: var(--measure);
   }
   .title a {
     text-decoration: underline;
@@ -142,16 +189,9 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
   }
   @media (hover: hover) {
     .title a:hover,
-    .project:has(.media:hover) .title a {
+    :is(.feature, .row):has(:is(.media, .thumb):hover) .title a {
       text-decoration-color: var(--ink);
     }
-  }
-  .about {
-    grid-column: 7 / -1;
-    display: grid;
-    gap: var(--s-3);
-    align-content: start;
-    max-width: var(--measure);
   }
   .summary {
     color: var(--ink-2);
@@ -159,7 +199,7 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
   .meta {
     display: flex;
     flex-wrap: wrap;
-    column-gap: var(--s-4);
+    gap: var(--s-1) var(--s-4);
   }
   .links {
     display: flex;
@@ -169,67 +209,67 @@ const projects = (await getCollection("projects")).sort((a, b) => a.data.order -
     margin-top: var(--s-3);
   }
 
-  .more {
-    margin-top: var(--scene-y);
-    margin-bottom: var(--scene-y);
-  }
-  .list {
-    margin-top: var(--s-7);
+  /* The rest: a picture on columns 1–4, the words on the same column as Lucy's. */
+  .rows {
+    display: grid;
+    gap: var(--s-9);
+    margin-top: var(--s-10);
     list-style: none;
   }
-  .row {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line-2);
+  .thumb {
+    grid-column: 1 / span 4;
+    align-self: start;
+    aspect-ratio: 16 / 10;
+    border-radius: var(--r-surface);
   }
-  .row + .row {
-    margin-top: var(--s-7);
+  .shot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
   }
-  .year {
-    grid-column: 1 / span 2;
-  }
-  .row-text {
-    grid-column: 7 / -1;
-    display: grid;
-    gap: var(--s-3);
-    max-width: var(--measure);
-  }
-  .row-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-5);
+  /* The arts are composed for a wide frame with words on their left, so their drawing sits up and
+     to the right, out to the edge. A thumbnail has no words over it: zoom in on the drawing from
+     its top-right corner. The lattice is drawn whole and centred, so it stays as it is. */
+  .thumb :global(.art:not(.art--lattice)) {
+    transform: scale(1.45);
+    transform-origin: 98% 6%;
   }
   .rest {
-    margin-top: var(--s-8);
+    margin-block: var(--s-7) var(--scene-y);
   }
 
+  /* Narrow desktops and tablets: the words start a column earlier, as in a case study. */
   @media (max-width: 1023px) {
-    .title {
-      grid-column: 1 / span 6;
+    .text {
+      grid-column: 5 / -1;
     }
   }
   @media (max-width: 767px) {
-    .featured {
-      gap: var(--s-8);
+    .feature {
       margin-top: var(--s-8);
     }
+    /* The art's own 16:9, not the case study's 4:3: its drawing fills the top, so a taller frame
+       was half empty. */
     .media {
-      aspect-ratio: 4 / 3;
+      aspect-ratio: 16 / 9;
     }
-    .text,
+    .grid,
     .row {
       display: block;
     }
-    .text {
+    .grid {
       margin-top: var(--s-5);
     }
-    .about {
+    .feature .text {
       margin-top: var(--s-4);
     }
-    .row-text {
-      margin-top: var(--s-3);
+    .rows {
+      gap: var(--s-8);
+      margin-top: var(--s-8);
+    }
+    .row .text {
+      margin-top: var(--s-4);
     }
   }
 </style>

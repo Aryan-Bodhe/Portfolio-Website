@@ -21,6 +21,10 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **The public `resume.pdf` is missing,** so the Résumé link returns a 404 from every page.
 
 ## Design
+- **Two navigations** (round-7 critique). The header has Work, Journal and Résumé; the dock has the home page's sections, and on other pages its items jump back to the home page. The critic's fix: the dock on the home page only. Aryan to decide, since the dock was his "quick way back".
+- **Slide 1 could name the proof** (round-7 critique): "I shipped one at Expedia" is vague next to COMET's numbers on slide 2, and "forward-deployed" is one phrase. For the copy pass, with the role label ("AI engineer") and the "See my work" button.
+- **Case-study body text** is the site's body size (17px), smaller than the journal's (20px); the critic would set it larger, since it's what recruiters read most.
+- **The footer's colophon** ("Set in Mona Sans and built with Astro.") is a common developer-portfolio line.
 - **The console's answer lands under the dock at 1366×768 and 1024.** On phones the answer and its buttons are a screen below the trace, with no cue. Ideas:
   - collapse finished tool outputs to one line;
   - cap the console's height;

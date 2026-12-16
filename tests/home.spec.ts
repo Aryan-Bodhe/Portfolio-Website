@@ -505,7 +505,7 @@ test.describe("pages", () => {
 
   test("/work: the five case studies in the carousel's order, then newer work", async ({ page }) => {
     await page.goto("/work");
-    const titles = page.locator(".featured h2 a");
+    const titles = page.locator("main h2 a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
       "/work/lucy",
       "/work/flight-pricing",
@@ -551,10 +551,13 @@ test.describe("case studies", () => {
     });
   }
 
-  test("real screens from a project sit under its write-up, each described", async ({ page }) => {
+  test("real screens from a project end its write-up, each described", async ({ page }) => {
     await page.goto("/work/flight-pricing");
-    const shots = page.getByRole("region", { name: "Screens from the project" }).locator("figure");
-    await expect(shots).toHaveCount(2);
+    const region = page.getByRole("region", { name: "Screens from the project" });
+    // In the write-up's column, after its last paragraph, not a second header.
+    await expect(page.locator(".story").getByRole("region", { name: "Screens from the project" })).toHaveCount(1);
+    const shots = region.locator("figure");
+    await expect(shots).toHaveCount(1);
     for (const img of await shots.locator("img").all()) {
       expect((await img.getAttribute("alt"))?.length).toBeGreaterThan(40);
     }

@@ -68,23 +68,24 @@ const { Content } = await render(project);
           <dd><a class="link has-icon" href={repo}><Icon name="github" />View it on GitHub</a></dd>
         </div>
       </dl>
-      <div class="prose story">
-        <Content />
+      <div class="story">
+        <div class="prose">
+          <Content />
+        </div>
+        {
+          shots.length > 0 && (
+            <section class="shots" aria-label="Screens from the project">
+              {shots.map((shot) => (
+                <figure>
+                  <Image class="shot" src={shot.src} alt={shot.alt} widths={[700, 1400]} sizes="(min-width: 1024px) 50vw, 92vw" />
+                  <figcaption>{shot.caption}</figcaption>
+                </figure>
+              ))}
+            </section>
+          )
+        }
       </div>
     </div>
-
-    {
-      shots.length > 0 && (
-        <section class="page shots" aria-label="Screens from the project">
-          {shots.map((shot) => (
-            <figure>
-              <Image class="shot" src={shot.src} alt={shot.alt} widths={[800, 1400, 2000]} sizes="(min-width: 1440px) 1296px, 92vw" />
-              <figcaption>{shot.caption}</figcaption>
-            </figure>
-          ))}
-        </section>
-      )
-    }
 
     <nav class="page next" aria-label="Next project">
       <a href={`/work/${next.id}`}>
@@ -124,9 +125,12 @@ const { Content } = await render(project);
     column-gap: var(--gutter);
     margin-top: var(--s-8);
   }
+  /* The facts stay in view beside a long write-up instead of leaving the column empty. */
   .facts {
     grid-column: 1 / span 4;
     align-self: start;
+    position: sticky;
+    top: var(--s-6);
     display: grid;
     gap: var(--s-4);
   }
@@ -147,22 +151,23 @@ const { Content } = await render(project);
   .story :global(h2:first-child) {
     margin-top: 0;
   }
-  /* Real screens: the frame of the art above, at the image's own shape, so nothing is cropped. */
+  /* Real screens end the write-up, in its column, at their own proportions: a picture of what the
+     last paragraphs describe, not a second header. */
   .shots {
     display: grid;
-    gap: var(--s-8);
-    margin-top: var(--scene-y);
+    gap: var(--s-7);
+    margin-top: var(--s-7);
   }
   .shot {
     display: block;
     width: 100%;
     height: auto;
-    border-radius: var(--r-media);
+    border-radius: var(--r-surface);
     background: var(--surface);
   }
   figcaption {
-    max-width: var(--measure);
     margin-top: var(--s-3);
+    text-wrap: pretty;
     font-size: var(--step--1);
     line-height: var(--step--1-lh);
     color: var(--ink-3);
@@ -206,6 +211,7 @@ const { Content } = await render(project);
       margin-top: var(--s-7);
     }
     .facts {
+      position: static;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       column-gap: var(--gutter);
       padding-bottom: var(--s-6);
