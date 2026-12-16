@@ -5,7 +5,7 @@
  *                  over the lower 48's outline (Natural Earth 1:50m, public domain; simplified in data/us-outline.json)
  *   balltree.svg — median-split Ball Tree (port of lib/MedianSplitConstruction.cpp) over Datasets/csv/2D_Moons.csv
  *   spans.svg     — one agent request drawn as a trace (illustrative structure: model calls, tool calls, approval wait)
- *   *-portrait.svg — phone compositions (spans, balltree, pipelines), drawn for the text column
+ *   *-portrait.svg — phone compositions (spans, balltree, pipelines, routes), drawn for the text column
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
  *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
  *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
@@ -60,51 +60,66 @@ const svgOpen = (label) =>
   const xs = rings.flat().map((p) => p[0]);
   const ys = rings.flat().map((p) => p[1]);
   const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  // Frame: weighted to the upper right, leaving the lower left dark for the headline, and the
-  // top clear of the site header.
-  const box = { x: 760, y: 110, w: 1100, h: 620 };
-  const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
-  const proj = ([x, y]) => [box.x + (x - minX) * s + (box.w - (maxX - minX) * s) / 2, box.y + (maxY - y) * s];
-  for (const a of pts) a.xy = proj(a.p);
-  const land = rings.map((ring) => "M" + ring.map((p) => proj(p).map(f).join(" ")).join("L") + "Z").join("");
-
+  const aspect = (maxX - minX) / (maxY - minY);
   const byCode = Object.fromEntries(pts.map((a) => [a.code, a]));
-  const hubs = HUBS.map((c) => byCode[c]).filter(Boolean);
+  const hubCodes = HUBS.filter((c) => byCode[c]);
 
-  let i = 0;
-  const arcs = [];
-  for (let a = 0; a < hubs.length; a++) {
-    for (let b = a + 1; b < hubs.length; b++) {
-      const [x1, y1] = hubs[a].xy;
-      const [x2, y2] = hubs[b].xy;
-      const [dx, dy] = [x2 - x1, y2 - y1];
-      const len = Math.hypot(dx, dy);
-      let [nx, ny] = [-dy / len, dx / len];
-      if (ny > 0) [nx, ny] = [-nx, -ny]; // always bow upward
-      const k = 0.2 * len;
-      const [cx, cy] = [(x1 + x2) / 2 + nx * k, (y1 + y2) / 2 + ny * k];
-      arcs.push({ len, d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}` });
+  // Draws the land, the airports and the hub-to-hub routes with the land fitted to box.
+  const draw = ({ box, dotR, hubR, hubDot }) => {
+    const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
+    const proj = ([x, y]) => [box.x + (x - minX) * s + (box.w - (maxX - minX) * s) / 2, box.y + (maxY - y) * s];
+    const xy = Object.fromEntries(pts.map((a) => [a.code, proj(a.p)]));
+    const land = rings.map((ring) => "M" + ring.map((q) => proj(q).map(f).join(" ")).join("L") + "Z").join("");
+
+    const arcs = [];
+    for (let a = 0; a < hubCodes.length; a++) {
+      for (let b = a + 1; b < hubCodes.length; b++) {
+        const [x1, y1] = xy[hubCodes[a]];
+        const [x2, y2] = xy[hubCodes[b]];
+        const [dx, dy] = [x2 - x1, y2 - y1];
+        const len = Math.hypot(dx, dy);
+        let [nx, ny] = [-dy / len, dx / len];
+        if (ny > 0) [nx, ny] = [-nx, -ny]; // always bow upward
+        const k = 0.2 * len;
+        const [cx, cy] = [(x1 + x2) / 2 + nx * k, (y1 + y2) / 2 + ny * k];
+        arcs.push({ len, d: `M${f(x1)} ${f(y1)}Q${f(cx)} ${f(cy)} ${f(x2)} ${f(y2)}` });
+      }
     }
-  }
-  arcs.sort((p, q) => p.len - q.len); // short hops draw first
+    arcs.sort((p, q) => p.len - q.len); // short hops draw first
 
-  const dots = pts
-    .filter((a) => !HUBS.includes(a.code))
-    .sort((p, q) => p.xy[0] - q.xy[0])
-    .map((a) => `<circle class="a dot" style="--i:${i++}" cx="${f(a.xy[0])}" cy="${f(a.xy[1])}" r="1.7"/>`);
-  i = 0;
-  const arcEls = arcs.map((a) => `<path class="a arc" style="--i:${i++}" pathLength="1" d="${a.d}"/>`);
-  i = 0;
-  const hubEls = hubs.map(
-    (h) =>
-      `<g class="a hub" style="--i:${i++}"><circle cx="${f(h.xy[0])}" cy="${f(h.xy[1])}" r="9"/><circle cx="${f(h.xy[0])}" cy="${f(h.xy[1])}" r="3.2"/></g>`,
-  );
+    let i = 0;
+    const dots = pts
+      .filter((a) => !HUBS.includes(a.code))
+      .sort((p, q) => xy[p.code][0] - xy[q.code][0])
+      .map((a) => `<circle class="a dot" style="--i:${i++}" cx="${f(xy[a.code][0])}" cy="${f(xy[a.code][1])}" r="${dotR}"/>`);
+    i = 0;
+    const arcEls = arcs.map((a) => `<path class="a arc" style="--i:${i++}" pathLength="1" d="${a.d}"/>`);
+    i = 0;
+    const hubEls = hubCodes.map((c) => {
+      const [x, y] = xy[c].map(f);
+      return `<g class="a hub" style="--i:${i++}"><circle cx="${x}" cy="${y}" r="${hubR}"/><circle cx="${x}" cy="${y}" r="${hubDot}"/></g>`;
+    });
+    return {
+      markup: `<path class="land" d="${land}"/><g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g>`,
+      arcs: arcs.length,
+    };
+  };
 
+  // Wide frame: weighted to the upper right, leaving the lower left dark for the headline, the
+  // top clear of the site header and the east coast clear of the right margin.
+  const wide = draw({ box: { x: 760, y: 110, w: 1000, h: 600 }, dotR: 1.7, hubR: 9, hubDot: 3.2 });
+  const label = "Flight routes between 16 hub airports, over a map of the United States";
+  out("routes.svg", `${svgOpen(label)}${wide.markup}</svg>\n`);
+  // Portrait: the whole map on a phone's text column (the wide frame's crop lost the west), at
+  // the land's own proportion with a small inset, drawn about 1:1.
+  const PW = 352;
+  const PH = Math.round((PW - 16) / aspect + 16);
+  const phone = draw({ box: { x: 8, y: 8, w: PW - 16, h: PH - 16 }, dotR: 1, hubR: 4.5, hubDot: 1.8 });
   out(
-    "routes.svg",
-    `${svgOpen("Flight routes between 16 hub airports, over a map of the United States")}<path class="land" d="${land}"/><g class="dots">${dots.join("")}</g><g class="arcs">${arcEls.join("")}</g><g class="hubs">${hubEls.join("")}</g></svg>\n`,
+    "routes-portrait.svg",
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="0.5" role="img" aria-label="${label}">${phone.markup}</svg>\n`,
   );
-  console.log(`routes.svg: ${pts.length} airports, ${hubs.length} hubs, ${arcs.length} routes`);
+  console.log(`routes.svg, routes-portrait.svg (${PW}×${PH}): ${pts.length} airports, ${hubCodes.length} hubs, ${wide.arcs} routes`);
 }
 
 /* -------------------------------------------------------------- balltree */

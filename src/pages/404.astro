@@ -27,7 +27,15 @@ import Footer from "@/components/Footer.astro";
     flex-direction: column;
     justify-content: flex-end;
     min-height: 100svh;
-    padding-block: var(--scene-y) calc(var(--dock-clear) + var(--s-8));
+    padding-block: var(--scene-y);
+  }
+  /* A phone shows no art above the line, so a full screen would leave its top half empty: the
+     page runs on under the header instead. */
+  @media (max-width: 560px) {
+    .missing {
+      min-height: auto;
+      padding-top: var(--s-10); /* clear of the header, as on Work */
+    }
   }
   h1 {
     max-width: 12ch;

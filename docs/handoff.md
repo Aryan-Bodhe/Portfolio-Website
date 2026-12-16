@@ -621,12 +621,24 @@ Same branch, `phase2/positioning`.
   - The routes art now draws the lower 48 under the routes: a faint landmass (4% white) with a hairline coast (24%).
   - The outline is Natural Earth's 1:50m, which is public domain, simplified into `scripts/data/us-outline.json`, so `npm run art` stays offline.
   - The frame now fits the land rather than the airports, so the northern border clears the header.
+  - The coast was brightened from 24% to 42% after the round-8 critique found it vanished on a laptop screen. Phones get their own frame of the whole map, because the wide frame's crop lost the west coast.
   - Your To-Do's "world map with routes" is still open for the art pass.
 - **Not featured:**
   - InvoiceDesk stays off: it was a friend's hackathon entry.
   - The Amex hackathon design is a yes, written up as a design rather than a build, as its own unit once you confirm your part and the wording.
 - **gh** is installed, and `CLAUDE.md` says Claude opens PRs once you say to push.
-- **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 75 passed and 9 skipped. Screenshots in `.screens/r53` (slide 3, the flight case study and the carousel slide).
+- **Round-8 blind critique.**
+  - Applied:
+    - the map's contrast;
+    - the phone map frame;
+    - Maine on the margin;
+    - room under the 404's links and under every footer (they had closed up with the dock gone);
+    - on phones the 404 runs on under the header instead of filling a half-empty screen;
+    - in a short phone window the map shrinks to fit instead of being cropped to a strip.
+    - "flight-pricing" no longer breaks in slide 3's caption.
+  - Logged for the art pass: the art's placement inside case-study and Work frames, and the flight thumbnail breaking the monochrome set.
+  - Already logged: the condensed phone dock, "Next project" as a bare title, the phone hero's order, and LA's hub under the headline's "the".
+- **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 75 passed and 9 skipped. Screenshots in `.screens/r53` (slide 3 on four screens, Work, the flight case study and the 404). The critique's second pass found the phone map and the phone 404 still material; both were fixed after it, as above.
 
 ## Next steps
 1. **You:**

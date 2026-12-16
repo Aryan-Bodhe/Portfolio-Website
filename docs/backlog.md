@@ -28,6 +28,7 @@ items move to the bottom with the branch that fixed them, so this file stays the
   - on phones, scroll the answer into view when a run finishes.
 - **The mobile dock.** Its condensed labels look squeezed, and the home mark (a ring with an off-centre dot) has no obvious meaning.
 - **The hero on phones** shows the progress bars and the art's caption above the headline. The caption is a footnote promoted over the message.
+- **Art in frames** (round-8 critique, for the art pass). The arts are composed for the hero, with the drawing up and to the right. In a case study's 21:9 frame that leaves most of the frame's left side empty (the flight map), and Lucy's frame on Work has dead space under its trace, which runs off the right edge. The flight thumbnail on Work, a full-colour screenshot, breaks the set of monochrome arts.
 - **Contact:**
   - the four-step strip is a familiar freelancer pattern;
   - the step numbers are nearly invisible;

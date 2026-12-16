@@ -14,6 +14,7 @@ import solver from "@/assets/art/solver.svg?raw";
 import spansPortrait from "@/assets/art/spans-portrait.svg?raw";
 import balltreePortrait from "@/assets/art/balltree-portrait.svg?raw";
 import pipelinesPortrait from "@/assets/art/pipelines-portrait.svg?raw";
+import routesPortrait from "@/assets/art/routes-portrait.svg?raw";
 
 interface Props {
   art: HeroArt;
@@ -25,7 +26,12 @@ interface Props {
 const { art, playing = false, frame = "hero" } = Astro.props;
 const decorative = (markup: string) => markup.replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true" focusable="false"');
 /* An art with a phone composition ships both frames; CSS shows one. */
-const portraits: Partial<Record<HeroArt, string>> = { spans: spansPortrait, balltree: balltreePortrait, pipelines: pipelinesPortrait };
+const portraits: Partial<Record<HeroArt, string>> = {
+  spans: spansPortrait,
+  balltree: balltreePortrait,
+  pipelines: pipelinesPortrait,
+  routes: routesPortrait,
+};
 const portrait = frame === "hero" ? portraits[art] : undefined;
 const svg = decorative({ routes, balltree, spans, pipelines, pieces, solver }[art]) + (portrait ? decorative(portrait) : "");
 /* Focal point (0–1 of the artwork's width) kept in view on narrow screens. */
@@ -127,6 +133,13 @@ if (portrait) {
       );
     }
   }
+  /* A map has to be seen whole to read as one: where the band is shorter than the map at the
+     column's width (a phone in Safari), the map is drawn smaller to fit it instead of cropped. */
+  @media (max-aspect-ratio: 4/5) and (max-width: 560px) {
+    .art--routes :global(svg.portrait) {
+      --col: min(calc(100cqw - 2 * var(--page-x)), min(var(--band, 220px), 220px) * var(--pa));
+    }
+  }
   /* hero.ts marks the hero cramped when the band is too small to show the art whole. */
   :global(.is-cramped) .has-portrait {
     display: none;
@@ -143,9 +156,9 @@ if (portrait) {
      airports and routes replay over it */
   .art--routes :global(.land) {
     fill: var(--ink);
-    fill-opacity: 0.04;
+    fill-opacity: 0.06;
     stroke: var(--ink);
-    stroke-opacity: 0.24;
+    stroke-opacity: 0.42;
     stroke-width: 1.2;
     stroke-linejoin: round;
   }
@@ -263,6 +276,15 @@ if (portrait) {
   }
   .art--balltree :global(.portrait .pt) {
     stroke-width: 1.1;
+  }
+  .art--routes :global(.portrait .land) {
+    stroke-width: 0.8;
+  }
+  .art--routes :global(.portrait .arc) {
+    stroke-width: 0.7;
+  }
+  .art--routes :global(.portrait .hub circle:first-child) {
+    stroke-width: 0.8;
   }
   /* the pipelines frame is drawn at about half size, so its strokes are doubled in its units */
   .art--pipelines :global(.portrait .edges) {

@@ -5,6 +5,8 @@
  */
 
 const NBSP = " ";
+/** Word joiner: stops a line break after a hyphen (Mona Sans has no non-breaking hyphen). */
+const WJ = "⁠";
 
 export const site = {
   name: "Aryan Bodhe",
@@ -71,6 +73,6 @@ export const heroSlides: HeroSlide[] = [
     sub: `On-call engineers at Expedia, the founders at Rainbow Money, a professor emailing his class. I start from their day, then ship what they${NBSP}need.`,
     cta: { label: "Let’s talk", href: "#contact" },
     art: "routes",
-    caption: "US flight routes, drawn from the airport data in my flight-pricing project.",
+    caption: `US flight routes, drawn from the airport data in my flight-${WJ}pricing project.`,
   },
 ];

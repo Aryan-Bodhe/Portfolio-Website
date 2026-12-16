@@ -29,8 +29,10 @@ const year = new Date().getFullYear();
 
 <style>
   /* The hairline sits on the text column, like every other divider, not across the viewport. */
+  /* Clear of the dock on the home page; elsewhere (no dock, --dock-clear 0) still a proper end
+     to the page, above a phone's home indicator. */
   .footer {
-    padding-bottom: calc(var(--dock-clear) + var(--s-5));
+    padding-bottom: max(calc(var(--dock-clear) + var(--s-5)), var(--s-8));
   }
   .top {
     padding-top: var(--s-7);
