@@ -6,6 +6,8 @@
  *   spans.svg     — one agent request drawn as a trace (illustrative structure: model calls, tool calls, approval wait)
  *   *-portrait.svg — phone compositions (spans, balltree, pipelines), drawn for the text column
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
+ *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
+ *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
  *
  * Output goes to src/assets/art/*.svg and is committed; rerun with `node scripts/gen-art.mjs` after changes.
  * Every drawable element carries class "a" and a --i custom property so the hero can replay it in order.
@@ -325,4 +327,75 @@ const svgOpen = (label) =>
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="${((focal.y - vb.y) / vb.h).toFixed(3)}" role="img" aria-label="${block.length} of the pipelines, one failing">${block.join("")}</svg>\n`,
   );
   console.log(`pipelines.svg: ${dags.length} DAGs, failure at ${focal.x},${focal.y} (${f(focal.x / W)} of width)`);
+}
+
+/* ---------------------------------------------------------------- pieces */
+{
+  // NovaPlay's torrent client, mid-download: the file as a map of pieces, as libtorrent tracks
+  // them. Pieces arrive rarest-first, so the ones it has are scattered rather than a solid bar;
+  // a handful are downloading now (bright outlines), the rest are still to come (faint).
+  // Weighted to the upper right like the other backdrops, quieter toward the headline.
+  let seed = 2026;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const COLS = 30;
+  const ROWS = 17;
+  const cell = 22;
+  const gap = 7;
+  const x0 = 1880 - COLS * (cell + gap);
+  const y0 = 96;
+  const pieces = [];
+  let have = 0;
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const i = r * COLS + c;
+      const roll = rand();
+      const state = roll < 0.012 ? "get" : roll < 0.62 ? "have" : "miss";
+      if (state === "have") have++;
+      // the columns nearest the headline recede, and the bottom rows fade before the copy
+      const lean = Math.min(1, 0.35 + (0.65 * c) / (COLS * 0.6));
+      const sink = Math.min(1, Math.max(0, (ROWS - r) / 6));
+      const x = x0 + c * (cell + gap);
+      const y = y0 + r * (cell + gap);
+      pieces.push(
+        `<rect class="a piece ${state}" style="--i:${i};--o:${f(lean * sink)}" x="${x}" y="${y}" width="${cell}" height="${cell}" rx="3"/>`,
+      );
+    }
+  }
+  out("pieces.svg", `${svgOpen("A torrent's pieces, mid-download")}${pieces.join("")}</svg>\n`);
+  console.log(`pieces.svg: ${pieces.length} pieces, ${have} downloaded`);
+}
+
+/* ---------------------------------------------------------------- solver */
+{
+  // The equation solver's pipeline, top to bottom: the handwritten line cut into one crop per
+  // character (each box is what the CNN sees), the string the rules assemble from its
+  // predictions, and the roots SymPy returns. The example is illustrative; the glyphs are set in
+  // the page's type, not handwriting.
+  const glyphs = ["x", "²", "−", "5", "x", "+", "6", "=", "0"];
+  const bw = 92;
+  const bh = 118;
+  const gap = 14;
+  const x0 = 1880 - glyphs.length * (bw + gap) + gap;
+  const y0 = 120;
+  const crops = glyphs.map((g, i) => {
+    const x = x0 + i * (bw + gap);
+    const sup = g === "²";
+    return (
+      `<g class="a crop" style="--i:${i}"><rect x="${x}" y="${y0}" width="${bw}" height="${bh}" rx="6"/>` +
+      `<text x="${x + bw / 2}" y="${y0 + (sup ? 62 : 86)}" text-anchor="middle" class="glyph${sup ? " sup" : ""}">${g}</text></g>`
+    );
+  });
+  const right = x0 + glyphs.length * (bw + gap) - gap;
+  const lines = [
+    { cls: "parsed", y: y0 + bh + 120, text: "x² − 5x + 6 = 0" },
+    { cls: "step", y: y0 + bh + 220, text: "(x − 2)(x − 3) = 0" },
+    { cls: "roots", y: y0 + bh + 340, text: "x = 2,  x = 3" },
+  ].map(
+    (l, i) => `<text class="a line ${l.cls}" style="--i:${glyphs.length + i}" x="${right}" y="${l.y}" text-anchor="end">${l.text}</text>`,
+  );
+  out("solver.svg", `${svgOpen("A handwritten polynomial, segmented, read and solved")}${crops.join("")}${lines.join("")}</svg>\n`);
+  console.log(`solver.svg: ${glyphs.length} crops`);
 }

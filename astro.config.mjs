@@ -10,6 +10,8 @@ export default defineConfig({
   site: SITE,
   compressHTML: true,
   integrations: [mdx(), sitemap()],
+  // Code blocks are set plain in Monaspace (docs/design.md): no syntax colours on a monochrome site.
+  markdown: { syntaxHighlight: false },
   fonts: [
     {
       name: "Mona Sans",

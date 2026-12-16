@@ -2,12 +2,14 @@
 
 The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a final-year Mathematics & Computing student at IIT Hyderabad. It's meant to be his main home on the web: for recruiters, for freelance clients who want agents built, and for everyone else.
 
-**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience is built; education, projects and case studies, Hire and About, and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
+**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, and the projects with their case studies are built; Hire, About, the sliding-text scene, the footer and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
 
 ## What's here
 - **Hero story carousel:** three slides, each a claim backed by proof. Each slide's backdrop is drawn in code from Aryan's own project data: an agent trace, the pipelines COMET watches, and a ball tree from his C++ k-NN project. Video loops will replace them later.
 - **Ask my portfolio:** a scripted agent run over real facts from his work. It shows a plan, tool calls and their results, an answer, and an approval step for booking a call. It's labelled as scripted, and it shows no invented timings.
 - **Experience:** a timeline of roles from Markdown files, newest first: COMET at Expedia, then Rainbow Money with each tool linked to its repo.
+- **Education and ranks:** the JEE Advanced rank as one large centred sentence, then a ledger of the other ranks and a hackathon prize, each explained for readers outside India.
+- **Projects:** a carousel of five projects, each opening a case study at `/work/<slug>`, written from the résumé and the project's public README.
 - **Accessibility and robustness:** reduced motion respected, readable without JavaScript, keyboard and screen-reader support, tested with axe.
 
 ## Stack
@@ -41,6 +43,9 @@ src/components/hero/      carousel and the code-drawn backdrops
 src/components/trace/     "Ask my portfolio" console and tool graph
 src/components/scenes/    the page's other sections (Experience so far)
 src/content/experience/   one Markdown file per role (schema in src/content.config.ts)
+src/content/projects/     one Markdown file per project; the file name is its /work/ URL
+src/data/education.ts     degree, ranks and prizes (also the Person JSON-LD awards)
+src/pages/work/[slug].astro  the case-study page
 src/lib/format.ts         shared text helpers: date ranges, no-break space, word joiner
 src/scripts/              client behaviour: carousel, agent run, pacing
 src/styles/tokens.css     design tokens (colour, type scale, space, radius, motion)
@@ -54,9 +59,11 @@ docs/hero-video-brief.md  plan for the hero video loops
 - **Hero copy:** edit `heroSlides` in `src/config/site.ts`. To swap a backdrop for a video, give the slide a `video` (MP4, optional WebM, poster) in place of `art`. No code changes are needed.
 - **Agent runs:** edit `src/data/traces.ts`. Every fact must come from the résumé or a public repo.
 - **A role:** add a Markdown file to `src/content/experience/`. Frontmatter: `org`, `role`, `start` and `end` (first of the month, as `2026-05-01`; leave `end` out for a current role) and `summary`, the one sentence set large. The body is the list of what you did; link a repo where you name it. Roles sort themselves newest first.
+- **A project:** add a Markdown file to `src/content/projects/`; its name becomes `/work/<name>`. Frontmatter: `title`, `summary` (one line), `order` (its place in the carousel), `start`, `end`, `team` (leave out for solo work), `stack`, `repo`, `art` (one of the code-drawn arts in `src/config/site.ts`) and an optional `award`. The body is the case study, in Markdown: `##` headings, lists, tables and code blocks are styled.
+- **Ranks and education:** edit `src/data/education.ts`.
 - **Design:** read `docs/design.md` first. Use tokens only, and check its banned list before adding anything new.
 
-Projects, case studies (`/work/<slug>`) and writing arrive later in phase 2 as content collections. This README will cover adding them then.
+Writing (posts) arrives later as another content collection, hidden until the first post.
 
 ## Contributing workflow
 One branch and one pull request per unit of work. Each PR passes `npm run check`, `npm run build` and `npm test`, and UI changes go through the screenshot review gates in `docs/design.md`. The PR template lists the checks, and `CLAUDE.md` has the full routine.

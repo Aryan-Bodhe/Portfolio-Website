@@ -25,7 +25,9 @@ export const site = {
   },
 } as const;
 
-export type HeroArt = "spans" | "balltree" | "routes" | "pipelines";
+/** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
+export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver"] as const;
+export type HeroArt = (typeof arts)[number];
 
 export interface HeroSlide {
   id: string;

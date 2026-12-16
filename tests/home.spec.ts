@@ -124,8 +124,48 @@ test.describe("home", () => {
     await expect(page.locator("a[href='#education']").first()).toBeAttached();
   });
 
+  test("projects: the carousel steps through five case studies", async ({ page }) => {
+    await page.goto("/#projects");
+    const section = page.locator("#projects");
+    const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    expect(links).toEqual(["/work/lucy", "/work/flight-pricing", "/work/novaplay", "/work/equation-solver", "/work/ball-tree"]);
+    const count = section.locator("[data-current]");
+    await expect(count).toHaveText("1");
+    await expect(section.locator("[data-prev]")).toHaveAttribute("aria-disabled", "true");
+    await section.locator("[data-next]").click();
+    await expect(count).toHaveText("2");
+    await section.locator("[data-next]").click();
+    await expect(count).toHaveText("3");
+    await section.locator("[data-prev]").click();
+    await expect(count).toHaveText("2");
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+});
+
+test.describe("case studies", () => {
+  const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
+  for (const slug of slugs) {
+    test(`/work/${slug} renders with its repo link and the next project`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (e) => errors.push(e.message));
+      const res = await page.goto(`/work/${slug}`);
+      expect(res?.status()).toBe(200);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveAttribute("href", /^https:\/\/github\.com\/Aryan-Bodhe\//);
+      const next = slugs[(slugs.indexOf(slug) + 1) % slugs.length];
+      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/work/${next}`);
+      expect(errors).toEqual([]);
+    });
+  }
+
+  test("a case study has no serious accessibility violations", async ({ page }) => {
+    await page.goto("/work/flight-pricing");
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

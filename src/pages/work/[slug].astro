@@ -1,0 +1,181 @@
+---
+/**
+ * A project's case study, from src/content/projects/<slug>.md. The header repeats the carousel
+ * slide's art and line; facts sit on the left (as in Experience), the write-up on the right, and
+ * the page ends on the next project, so a reader can go through all five in turn.
+ */
+import { getCollection, render } from "astro:content";
+import Base from "@/layouts/Base.astro";
+import HeroArt from "@/components/hero/HeroArt.astro";
+import Footer from "@/components/Footer.astro";
+import { monthRange } from "@/lib/format";
+
+export async function getStaticPaths() {
+  const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, i) => ({
+    params: { slug: project.id },
+    props: { project, next: projects[(i + 1) % projects.length]! },
+  }));
+}
+
+const { project, next } = Astro.props;
+const { title, summary, start, end, team, stack, repo, art, award } = project.data;
+const { Content } = await render(project);
+---
+
+<Base title={title} description={summary}>
+  <article class="case">
+    <header class="page head">
+      <a class="link back" href="/#projects">See all projects</a>
+      <h1 class="t-h1">{title}</h1>
+      <p class="t-lead summary">{summary}</p>
+    </header>
+
+    <div class="page">
+      <div class="media"><HeroArt art={art} frame="slide" /></div>
+    </div>
+
+    <div class="page body">
+      <dl class="facts">
+        <div>
+          <dt>When</dt>
+          <dd>{monthRange(start, end)}</dd>
+        </div>
+        {
+          team && (
+            <div>
+              <dt>Team</dt>
+              <dd>{team}</dd>
+            </div>
+          )
+        }
+        {
+          award && (
+            <div>
+              <dt>Recognition</dt>
+              <dd>{award}</dd>
+            </div>
+          )
+        }
+        <div>
+          <dt>Built with</dt>
+          <dd>{stack.join(", ")}</dd>
+        </div>
+        <div>
+          <dt>Code</dt>
+          <dd><a class="link" href={repo}>View it on GitHub</a></dd>
+        </div>
+      </dl>
+      <div class="prose story">
+        <Content />
+      </div>
+    </div>
+
+    <nav class="page next" aria-label="Next project">
+      <a href={`/work/${next.id}`}>
+        <span class="t-meta">Next project</span>
+        <span class="t-h2 next-title">{next.data.title}</span>
+      </a>
+    </nav>
+  </article>
+  <Footer />
+</Base>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--s-10);
+  }
+  .back {
+    display: inline-block;
+    margin-bottom: var(--s-6);
+    font-size: var(--step--1);
+  }
+  .summary {
+    max-width: 40ch;
+    margin-top: var(--s-5);
+  }
+  .media {
+    position: relative;
+    aspect-ratio: 21 / 9;
+    margin-top: var(--s-8);
+    overflow: hidden;
+    border-radius: var(--r-media);
+    background: var(--surface);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    margin-top: var(--s-8);
+  }
+  .facts {
+    grid-column: 1 / span 4;
+    align-self: start;
+    display: grid;
+    gap: var(--s-4);
+  }
+  dt {
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+  dd {
+    color: var(--ink);
+  }
+  .story {
+    grid-column: 6 / -1;
+    max-width: var(--measure);
+    color: var(--ink-2);
+  }
+  /* The write-up opens on its first heading, level with the facts. */
+  .story :global(h2:first-child) {
+    margin-top: 0;
+  }
+  .next {
+    margin-top: var(--scene-y);
+    margin-bottom: var(--scene-y);
+  }
+  .next a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-2);
+  }
+  .next-title {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .next a:hover .next-title {
+      text-decoration-color: var(--ink);
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .story {
+      grid-column: 5 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    .media {
+      aspect-ratio: 4 / 3;
+      margin-top: var(--s-7);
+    }
+    .body {
+      display: block;
+      margin-top: var(--s-7);
+    }
+    .facts {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--gutter);
+      padding-bottom: var(--s-6);
+      margin-bottom: var(--s-6);
+      border-bottom: 1px solid var(--line-2);
+    }
+  }
+</style>

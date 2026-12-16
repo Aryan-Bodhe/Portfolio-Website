@@ -132,7 +132,24 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
-/* Rendered Markdown (experience points, case studies): lists and inline links. */
+/* Text links: underlined, the line brightening on hover. Inline in prose, or .link anywhere. */
+.prose a,
+.link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--underline-offset);
+  text-decoration-color: var(--underline);
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+@media (hover: hover) {
+  .prose a:hover,
+  .link:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
+/* Rendered Markdown (experience points, case studies). */
 .prose > * + * {
   margin-top: var(--s-4);
 }
@@ -148,18 +165,57 @@ html {
 .prose li::marker {
   color: var(--ink-3);
 }
-.prose a {
+.prose h2 {
+  margin-top: var(--s-7);
   color: var(--ink);
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: var(--underline-offset);
-  text-decoration-color: var(--underline);
-  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  font-size: var(--step-2);
+  line-height: var(--step-2-lh);
+  letter-spacing: var(--step-2-track);
+  font-stretch: var(--wdth-h3);
 }
-@media (hover: hover) {
-  .prose a:hover {
-    text-decoration-color: var(--ink);
-  }
+.prose h2 + * {
+  margin-top: var(--s-4);
+}
+.prose strong {
+  color: var(--ink);
+  font-weight: var(--w-control);
+}
+.prose code {
+  font-family: var(--font-code);
+  font-size: 0.875em;
+}
+.prose pre {
+  padding: var(--s-4) var(--s-5);
+  overflow-x: auto;
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--step--1);
+  line-height: var(--step-0-lh);
+}
+.prose pre code {
+  font-size: inherit;
+}
+/* Tables of figures: names left, numbers right, hairlines between rows. */
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.prose th,
+.prose td {
+  padding: var(--s-2) var(--s-4) var(--s-2) 0;
+  border-bottom: 1px solid var(--line-2);
+  text-align: left;
+}
+.prose :is(th, td):not(:first-child) {
+  text-align: right;
+}
+.prose :is(th, td):last-child {
+  padding-right: 0;
+}
+.prose th {
+  color: var(--ink);
+  font-weight: var(--w-control);
 }
 
 /* Layout */

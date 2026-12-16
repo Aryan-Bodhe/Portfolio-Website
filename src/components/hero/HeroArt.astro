@@ -9,6 +9,8 @@ import routes from "@/assets/art/routes.svg?raw";
 import balltree from "@/assets/art/balltree.svg?raw";
 import spans from "@/assets/art/spans.svg?raw";
 import pipelines from "@/assets/art/pipelines.svg?raw";
+import pieces from "@/assets/art/pieces.svg?raw";
+import solver from "@/assets/art/solver.svg?raw";
 import spansPortrait from "@/assets/art/spans-portrait.svg?raw";
 import balltreePortrait from "@/assets/art/balltree-portrait.svg?raw";
 import pipelinesPortrait from "@/assets/art/pipelines-portrait.svg?raw";
@@ -16,15 +18,18 @@ import pipelinesPortrait from "@/assets/art/pipelines-portrait.svg?raw";
 interface Props {
   art: HeroArt;
   playing?: boolean;
+  /** "hero" (default) fills the hero, with a phone frame where one exists; "slide" covers any box,
+      such as a project slide, keeping its focal point in view. */
+  frame?: "hero" | "slide";
 }
-const { art, playing = false } = Astro.props;
+const { art, playing = false, frame = "hero" } = Astro.props;
 const decorative = (markup: string) => markup.replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true" focusable="false"');
 /* An art with a phone composition ships both frames; CSS shows one. */
 const portraits: Partial<Record<HeroArt, string>> = { spans: spansPortrait, balltree: balltreePortrait, pipelines: pipelinesPortrait };
-const portrait = portraits[art];
-const svg = decorative({ routes, balltree, spans, pipelines }[art]) + (portrait ? decorative(portrait) : "");
+const portrait = frame === "hero" ? portraits[art] : undefined;
+const svg = decorative({ routes, balltree, spans, pipelines, pieces, solver }[art]) + (portrait ? decorative(portrait) : "");
 /* Focal point (0–1 of the artwork's width) kept in view on narrow screens. */
-const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78 }[art];
+const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78, pieces: 0.76, solver: 0.75 }[art];
 /* The phone frame's proportion and focal height (data-fy, written by gen-art), so CSS can draw
    it at the column's width and crop a short band around its focal point. */
 let phone = "";
@@ -35,7 +40,7 @@ if (portrait) {
 }
 ---
 
-<div class:list={["art", `art--${art}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${phone}`} set:html={svg} />
+<div class:list={["art", `art--${art}`, `art--${frame}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${phone}`} set:html={svg} />
 
 <style>
   .art {
@@ -50,7 +55,7 @@ if (portrait) {
     height: 100%;
   }
   @media (max-aspect-ratio: 4/5) {
-    .art :global(svg) {
+    .art--hero :global(svg) {
       position: absolute;
       top: 150px; /* below the header, the progress bars and the caption */
       left: 0;
@@ -66,6 +71,18 @@ if (portrait) {
   }
   .art :global(svg.portrait) {
     display: none;
+  }
+  /* Slide frame: cover the box at 16:9 and slide the art sideways so its focal point (--fx) stays
+     in view, never leaving an edge uncovered. A box wider than 16:9 crops the bottom instead,
+     where every art is quietest. */
+  .art--slide :global(svg) {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: max(100cqw, 100cqh * 16 / 9);
+    height: max(100cqh, 100cqw * 9 / 16);
+    max-width: none; /* the global reset caps svg at 100% */
+    transform: translateX(clamp(calc(100cqw - 100%), calc(50cqw - var(--fx) * 100%), 0px));
   }
   /* The pipeline field runs off the right edge; fade its last column out, as its bottom rows
      already fade, so the edge reads as a field going on rather than glyphs cut mid-shape. */
@@ -251,6 +268,56 @@ if (portrait) {
   .art--pipelines :global(.portrait .node.fail) {
     r: 9px;
     stroke-width: 4.5;
+  }
+
+  /* ---------- pieces: the ones it has are solid, the ones arriving now are bright outlines */
+  .art--pieces :global(.piece) {
+    opacity: var(--o);
+  }
+  .art--pieces :global(.have) {
+    fill: var(--ink);
+    fill-opacity: 0.42;
+  }
+  .art--pieces :global(.get) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 3;
+  }
+  .art--pieces :global(.miss) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-opacity: 0.16;
+    stroke-width: 1.5;
+  }
+
+  /* ---------- solver: crops quiet, each later step brighter, the roots in full white */
+  .art--solver :global(text) {
+    font-family: var(--font-sans);
+    font-weight: var(--w-display);
+    fill: var(--ink);
+  }
+  .art--solver :global(.crop rect) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-opacity: 0.3;
+    stroke-width: 2;
+  }
+  .art--solver :global(.glyph) {
+    font-size: 72px;
+    fill-opacity: 0.6;
+  }
+  .art--solver :global(.glyph.sup) {
+    font-size: 52px;
+  }
+  .art--solver :global(.line) {
+    font-size: 76px;
+    letter-spacing: -0.02em;
+  }
+  .art--solver :global(.parsed) {
+    fill-opacity: 0.45;
+  }
+  .art--solver :global(.step) {
+    fill-opacity: 0.6;
   }
 
   /* ---------- pipelines: opacity falls off with distance from the failure (set per DAG) */
