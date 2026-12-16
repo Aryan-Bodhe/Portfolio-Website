@@ -371,7 +371,7 @@ You asked for three things: the proofs cards arranged around the centre by impac
    - Also fixed: "Ask my portfolio" is 16px taller than the screen, which gave it a second resting place that ate a gesture. A section less than 32px taller than the screen now counts as one screen.
 2. **Proofs cards around the centre, by impact.**
    - The tuck version (`06bdaad`, `r41`) put Lucy above the line and COMET below it, and let the others rise in date order. You said that read as a timeline, and it did.
-   - Landscape now ends on a pinwheel:
+   - Landscape ended on a pinwheel (replaced in round 4, below):
      - Lucy and COMET side by side across the middle, with the line running through both;
      - Flight pricing above COMET and NovaPlay below Lucy;
      - the solver in the top-left corner and the ball tree in the bottom-right.
@@ -420,8 +420,43 @@ You asked for three things: the proofs cards arranged around the centre by impac
   - **Where the line comes to rest.** This critic wanted "to production" centred, or starting on the page margin. At 1440 it ends about 75px short of the right margin, with "to" against the left edge of the screen. It's the round-2 open question ("Proofs resting frames"): one critic wanted no cut words, another wanted the margins with a word bleeding off. Three rounds have given three answers.
   - **How bright the lit home mark is.** Round 2 called it a nit; this round calls it material.
 
+## Phase 2, round 4: the proofs tiers (16 Dec 2026)
+You looked at the pinwheel and said it put all four of the bigger cards in the centre. Your order is Lucy = COMET ≫ Flight pricing = the equation solver (HMER) = NovaPlay > the ball tree, and the next tier shouldn't cluster with the first two: push it out towards the corners.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/proofs-tiers` | (this commit) | Three card sizes for your three tiers. Lucy and COMET alone at the centre; the middle tier out towards the corners. |
+
+**What changed**
+- **Sizes follow your order now.** Before, the solver was a size below Flight and NovaPlay, and the step from the top pair down to the next cards was smaller than the step down to the ball tree. That's the reverse of "≫ then >". Now there are three sizes, about 1 : 1.35 : 2.6: Lucy and COMET far the largest, Flight, the solver and NovaPlay one size, the ball tree a clear step smaller (about three-quarters of the middle size, on phones too). (The old second-largest size is gone.)
+- **Landscape end frame:**
+  - Lucy and COMET, alone, side by side across the middle, COMET a little lower, with the line running in front of both;
+  - the solver top left, Flight pricing top right, NovaPlay bottom left;
+  - the ball tree bottom right.
+- **Every caption now sits under its card**, Lucy's included. The pair rests low enough across the line for their captions to clear its descenders. (The last critique had flagged Lucy's caption as the odd one out.)
+- **Motion:** the scene opens on the solver, Flight pricing and the ball tree, which drift up a little. Lucy and COMET rise into the centre, and NovaPlay rises at Lucy's pace under it, so the two never meet.
+- **Phones keep their column.** Flight and NovaPlay are a size smaller there now, and the column still ends on Lucy above the line and COMET below it.
+- **Checked by simulation on twelve screens,** from 360×640 to 1920×1080: no two cards meet at any point of the scroll, no card rests on the dock or the line, and no caption touches the line. The simulation now uses the six-item dock's width; the old one assumed the narrower dock.
+
+**Checks (branch `phase2/proofs-tiers`)**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints. Playwright: 60 passed, 8 skipped.
+- Screenshots: `.screens/r44` has the scene at 0, 25, 50, 75 and 100% on nine screens.
+
+**Blind critique (r44)**
+- **Verdict:** the end frame reads as the intended hierarchy at a glance; the phone sequence works.
+- **Applied:**
+  - **NovaPlay sat close to Lucy,** reading as its satellite. It moved down and left into the real bottom-left corner, level with the solver's left edge. That also took it out from under the six-item dock at 1024.
+  - **Flight pricing nearly touched the top edge** (17–26px). It moved down; the two top cards' highest corners now sit level, 30–48px from the top.
+  - **The ball tree was barely smaller than the middle tier** (83% wide, 88% on phones). It's now about three-quarters, and it came in from the right edge as far as COMET allows when it rises at 1024.
+  - **The three cards at rest barely moved.** They drift a little more now, so the scene moves as one.
+- **Left for the art pass:** the line covers the middle of Lucy's and COMET's cards. Raising them would put their captions on the line's letters, and you want them across the line. The redrawn art will keep its focal point above the line on Lucy and below it on COMET.
+- **Declined:**
+  - **Brighter captions for the top tier:** the size already says it, and captions stay one quiet style.
+  - **Lucy and COMET passing under the dock mid-scroll:** every card rising from below does, for a moment.
+  - **Even gaps around the line on phones:** card sizes follow the width on tall phones and the height on short ones, so one placement can't even out both. They're even on 360×640 and uneven on 390×844 (about 77px above, 42px below).
+
 ## Next steps
-1. **You:** look at the pinwheel proofs, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
+1. **You:** look at the proofs tiers, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 2. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
    - Flight pricing as a world map with routes;
@@ -429,7 +464,7 @@ You asked for three things: the proofs cards arranged around the centre by impac
    - the solver showing more ML;
    - new cards for the proofs scene.
 3. **The copy pass together.** No cuts until then.
-4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, and the round-3 ones after `phase2/proofs-impact`).
+4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, and `phase2/proofs-tiers` last).
 5. **The writing section** (your life-and-experiences archive): its own page, hidden until the first post, plus a phone menu for the dock once it has a sixth item.
 6. **Phase 3 (polish):**
    - OG images per page, a designed 404, RSS (once writing exists);

@@ -3,10 +3,10 @@
  * "From proofs to production": a pinned scene. The section is several screens tall; its stage
  * stays on screen while scrolling through it carries one very large line from right to left,
  * while cards of art from real projects rise behind it into one composition, each sized and placed
- * by its impact rather than its date: Lucy and COMET, the largest, side by side at the centre with
- * the line running across both; Flight pricing and NovaPlay next to them; the ball tree and the
- * equation solver, the smallest, out in the corners. The line stays in front of every card, so a
- * card never covers a word. Then the section releases into Experience.
+ * by its impact rather than its date: Lucy and COMET, far the largest, alone at the centre with the
+ * line running across both; Flight pricing, the equation solver and NovaPlay a size down, out
+ * towards the corners; the ball tree, smallest, in the last corner. The line stays in front of
+ * every card, so a card never covers a word. Then the section releases into Experience.
  *
  * Pure CSS scroll-driven animation, plus a small script that measures the words so the line starts
  * and ends on a word boundary (no stray letters at either edge). Where scroll-driven animation isn't
@@ -18,8 +18,9 @@ import type { HeroArt as Art } from "@/config/site";
 interface Card {
   art: Art;
   label: string;
-  /** By impact: Lucy and COMET largest, then Flight pricing and NovaPlay, the solver, the ball tree. */
-  size: "s" | "m" | "l" | "xl";
+  /** By impact, in three tiers: Lucy and COMET (l) far above Flight pricing, the solver and
+      NovaPlay (m), a step above the ball tree (s). */
+  size: "s" | "m" | "l";
   tilt: number;
   /** Which of the card's edges `x` places: its left edge, its middle or its right edge (on a
       portrait screen, `anchorPortrait` if given). */
@@ -31,19 +32,16 @@ interface Card {
   y: [number, number];
   xPortrait: number;
   yPortrait: [number, number];
-  /** A card that rests across the line, above its partner, carries its caption on top, so the line
-      never covers a caption. */
-  captionAbove?: boolean;
 }
 const ANCHOR = { start: 0, center: 0.5, end: 1 } as const;
-/* Landscape, the scene ends on one composition, arranged around the centre by impact, a pinwheel:
-   Lucy and COMET side by side across the middle, Lucy a little higher, the line running in front
-   of both through their middles; Flight pricing above COMET and NovaPlay below Lucy; the solver
-   in the top-left corner and the ball tree in the bottom-right, smallest. The scene opens on just
-   the two corner cards, which barely drift (far away); the other four rise into place in two
-   lanes, one either side of the centre, and are all there when "production" arrives. A card that
-   ends over the dock's width stays above its clearance; the ball tree, right of the dock, may sit
-   lower. Captions stay clear of the line's letters.
+/* Landscape, the scene ends on one composition, arranged around the centre by impact: Lucy and
+   COMET alone side by side across the middle, COMET a little lower, the line running in front of
+   both, their captions under them, clear of its letters. The next tier stands apart, pushed out
+   towards the corners: the solver top left, Flight pricing top right, NovaPlay bottom left; the
+   ball tree takes the bottom-right corner. The corners keep a margin from the screen's edges and
+   from the pair. The scene opens on the top two corners and the ball tree, which drift up a
+   little (far away); Lucy, COMET and NovaPlay rise into place, NovaPlay at Lucy's pace under it,
+   and all are there when "production" arrives. Every corner card ends clear of the dock's width.
    Portrait, there is no room for all six around a line that small, so the cards rise as one evenly
    spaced column at one speed, alternating sides, and the scene ends on Lucy above the line and
    COMET below it, centred.
@@ -51,12 +49,12 @@ const ANCHOR = { start: 0, center: 0.5, end: 1 } as const;
    screens, from a 360px phone and a 375×620 Safari phone to 1920px, against where the letters
    measure. */
 const cards: Card[] = [
-  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -5, anchor: "end", anchorPortrait: "start", x: 98, y: [76, 70], xPortrait: 6, yPortrait: [6, -186] },
-  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, anchor: "start", anchorPortrait: "end", x: 3, y: [9.5, 3.5], xPortrait: 94, yPortrait: [54, -138] },
-  { art: "routes", label: "Flight pricing, 2026", size: "l", tilt: 4, anchor: "center", x: 66, y: [105.5, 5.5], xPortrait: 37, yPortrait: [102, -90] },
-  { art: "pieces", label: "NovaPlay, 2026", size: "l", tilt: -3, anchor: "center", x: 24, y: [137.5, 60.5], xPortrait: 63, yPortrait: [150, -42] },
-  { art: "spans", label: "Lucy, 2026", size: "xl", tilt: -4, anchor: "end", x: 48, y: [102, 25], xPortrait: 88, yPortrait: [198, 6], captionAbove: true },
-  { art: "pipelines", label: "COMET at Expedia, 2026", size: "xl", tilt: 3, anchor: "start", x: 52, y: [135.5, 35.5], xPortrait: 12, yPortrait: [245, 53] },
+  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: 5, anchor: "end", anchorPortrait: "start", x: 97, y: [80, 76], xPortrait: 6, yPortrait: [6, -186] },
+  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, anchor: "start", anchorPortrait: "end", x: 4, y: [11, 5], xPortrait: 94, yPortrait: [54, -138] },
+  { art: "routes", label: "Flight pricing, 2026", size: "m", tilt: -4, anchor: "end", anchorPortrait: "center", x: 95, y: [11, 5], xPortrait: 37, yPortrait: [102, -90] },
+  { art: "pieces", label: "NovaPlay, 2026", size: "m", tilt: -3, anchor: "start", anchorPortrait: "center", x: 4, y: [149, 74], xPortrait: 63, yPortrait: [150, -42] },
+  { art: "spans", label: "Lucy, 2026", size: "l", tilt: -4, anchor: "end", x: 48, y: [105, 30], xPortrait: 88, yPortrait: [198, 6] },
+  { art: "pipelines", label: "COMET at Expedia, 2026", size: "l", tilt: 3, anchor: "start", x: 52, y: [140, 32], xPortrait: 12, yPortrait: [245, 53] },
 ];
 const words = ["From", "proofs", "to", "production"];
 ---
@@ -70,7 +68,7 @@ const words = ["From", "proofs", "to", "production"];
       {
         cards.map((card) => (
           <figure
-            class:list={["card", `card--${card.size}`, card.captionAbove && "card--caption-above"]}
+            class:list={["card", `card--${card.size}`]}
             style={`--tilt:${card.tilt}deg;--al:${ANCHOR[card.anchor]};--ap:${ANCHOR[card.anchorPortrait ?? card.anchor]};--xl:${card.x}vw;--yl0:${card.y[0]}svh;--yl1:${card.y[1]}svh;--xp:${card.xPortrait}vw;--yp0:${card.yPortrait[0]}svh;--yp1:${card.yPortrait[1]}svh`}
           >
             <div class="frame">
@@ -159,9 +157,6 @@ const words = ["From", "proofs", "to", "production"];
     --w-still: clamp(9rem, 26vw, 16rem);
   }
   .card--l {
-    --w-still: clamp(10rem, 30vw, 19rem);
-  }
-  .card--xl {
     --w-still: clamp(11rem, 34vw, 22rem);
   }
   .card:nth-child(even) {
@@ -236,25 +231,16 @@ const words = ["From", "proofs", "to", "production"];
         animation: rise linear both;
       }
       /* Sized by the screen's height as well as its width, so all six, the line and the dock fit
-         one screen. The sizes step about 1 : 1.2 : 1.6 : 2.3: Lucy and COMET are far the largest. */
+         one screen. Three tiers, about 1 : 1.35 : 2.6: Lucy and COMET far above the middle tier,
+         which is a clear step above the ball tree. */
       .card--s {
-        --w: min(13vw, 19svh);
+        --w: min(13vw, 17svh);
       }
       .card--m {
         --w: min(18vw, 23svh);
       }
       .card--l {
-        --w: min(24vw, 30svh);
-      }
-      .card--xl {
         --w: min(30vw, 44svh);
-      }
-      .card--caption-above {
-        display: flex;
-        flex-direction: column-reverse;
-      }
-      .card--caption-above figcaption {
-        margin-block: 0 var(--s-3);
       }
       @media (orientation: portrait) {
         .card,
@@ -265,15 +251,12 @@ const words = ["From", "proofs", "to", "production"];
           --y1: var(--yp1);
         }
         .card--s {
-          --w: min(46vw, 24svh);
+          --w: min(40vw, 21svh);
         }
         .card--m {
           --w: min(52vw, 27svh);
         }
         .card--l {
-          --w: min(62vw, 31svh);
-        }
-        .card--xl {
           --w: min(80vw, 38svh);
         }
       }
