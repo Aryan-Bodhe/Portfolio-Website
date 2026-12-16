@@ -504,23 +504,59 @@ You clarified that only the **sizes** should follow impact; the arrangement shou
   - *Nit:* **an empty lower half at rest on phones.** The dock comes back on any scroll up and fills it.
 - *Labels:* when screenshots replace the drawn art, the labels will need a scrim.
 
+## Whole-site inspection (16 Dec 2026)
+Two independent reviews: a designer who saw only screenshots (`.screens/r48`: the whole site on six screens, all case studies, the 404), and an engineer who audited the code and the built site. I reproduced the serious claims before recording them.
+
+**Verdict:** well above a typical developer portfolio. The engineering base is sound: about 170 KB compressed for the home page, 5 KB of JS, smooth scrolling, no phone number, CGPA or marks anywhere, facts match the résumé. It is not ready to replace LinkedIn yet. Scores from the designer: visual 7, type 8, layout 6, mobile 6.5, recruiter clarity 7, distinctiveness 7.
+
+**Blocking (verified):**
+- Under reduced motion, pressing Play makes the hero and the projects carousel flip 24–26 times a second: the global reduced-motion rule shortens the timer animations they advance on. A flashing risk, for exactly the people who asked for less motion.
+- At 320px the page scrolls sideways: the Education heading can't break ("at IIT Hyderabad." is joined by no-break spaces) and the dock overflows by 26px.
+- Lucy's code block can't be scrolled by keyboard on phones (axe, serious).
+- Focus is lost when the hero changes slide under the keyboard, and hidden when the console's one-time autoplay starts while an answer button is focused.
+- No `og:image` anywhere, yet every page asks for a large image card: shares show no picture.
+- Known content gaps: the About placeholders, the résumé link (404), the default Astro 404 page (renders at desktop width on phones).
+
+**Should fix:**
+- At 1366×768 and 1024 the console's answer and buttons land under the dock; on phones they are a screen below the trace with no cue.
+- `scroll-padding-bottom: var(--dock-clear)`, so Tab never scrolls a control under the dock.
+- The footer belongs outside `<main>`.
+- The page's only h1 is hidden two-thirds of the time (the rotating slide).
+- "Copy email" sticks on "Email copied" after a double click.
+- Eight buttons do nothing without JS.
+- The dock's home link on case studies goes to the home page, not the top.
+- Desktop CLS 0.6–0.76 reported on first load, from the carousel's loop class (probably a Chrome mis-attribution, but it counts).
+- The glide engine should stand down when the page is pinch-zoomed.
+- Each art is inlined two or three times (406 KB of HTML, 89% SVG).
+- Trailing slashes differ between links and canonicals.
+- Inactive hero bars are 2.3:1 against the 3:1 that UI parts need.
+
+**Design and structure, for you to decide:**
+- The home page repeats itself: hero slide 3 and the Education heading are word for word the same; the JEE rank appears three times; the projects appear in the proofs scene and again in the carousel, with the same drawings.
+- The designer found the proofs scene the weakest part with today's art: the cards read as empty slabs, it overlaps Projects, and the phone end frame is small. It scores the scene, the pill dock, the story bar, the peeking carousel and the four-step contact strip as familiar patterns; the console, the trace and yellow idea, and the writing as the parts that are his.
+- Too much weight on entrance exams for a freelance client; no stated target role anywhere; no portrait yet.
+- "31 GB of Expedia data" in the console reads like internal data next to the internship; the case study says it is the public Kaggle dataset.
+
+**Claims I checked and set aside:** the dock covering the footer links on phones (a full-page capture artifact: at the real page end it sits 115px below them); a "stray dot" by the pause button (the autoplay ring at zero length: a nit, a round cap drawing a dot); "229 passing tests" and "6M flight records" as untraceable (both are in the public Lucy architecture doc and the flight README).
+
 ## Next steps
-1. **You:** look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
-2. **The art pass,** from your `To-Do.md`:
+1. **Fix the verified blockers above** on their own branch (reduced-motion strobe first).
+2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
+3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
    - Flight pricing as a world map with routes;
    - NovaPlay about watching together;
    - the solver showing more ML;
    - new cards for the proofs scene.
-3. **The copy pass together.** No cuts until then.
-4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, then `phase2/proofs-tiers` and `phase2/proofs-flow`).
-5. **The writing section** (your life-and-experiences archive): its own page, hidden until the first post, plus a phone menu for the dock once it has a sixth item.
-6. **Phase 3 (polish):**
+4. **The copy pass together.** No cuts until then.
+5. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, then `phase2/proofs-tiers` and `phase2/proofs-flow`).
+6. **The writing section** (your life-and-experiences archive): its own page, hidden until the first post, plus a phone menu for the dock once it has a sixth item.
+7. **Phase 3 (polish):**
    - OG images per page, a designed 404, RSS (once writing exists);
    - remove the unused GSAP;
    - responsive checks down to 360px; media weight;
    - `scripts/encode-hero.sh`.
-7. **Before launch:**
+8. **Before launch:**
    - the deferred gate-3 design decisions;
    - your photos and screenshots replacing the interim art;
    - a critique round over the whole site.
