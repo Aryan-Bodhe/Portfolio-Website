@@ -727,13 +727,43 @@ Same branch, after PR #2 was merged.
   - **Declined:**
     - Ending the sliding line with "production" on the right margin: with this line length that leaves "projects" sliced at the left edge, and the rule is that no word is cut.
     - An "empty" phone card: a capture artefact. Captures of the screen show the art even 30 ms after jumping to the section; only a capture taller than the screen, which resizes the page for a frame, missed it. The screenshot script now always draws the arts. A second pass found nothing material.
-  - **For you:** on the home page the header and the dock both say Projects, the dock's going to the carousel and the header's to the full list. The critique suggested "All projects" in the header. I kept "Projects", as you asked; say if you'd rather.
+  - **For you:** on the home page the header and the dock both said Projects. The critique suggested "All projects" in the header; you agreed, and it is done in part 3.
 - **Tests:** new ones for the header's return, the hero's click zones and the steps (and the steps under reduced motion). 87 pass, 11 skipped by design.
+
+## Phase 2, round 10, part 3: your changes (17 Dec 2026)
+Same branch.
+
+- **"All projects."** The header's link and the page are named "All projects", so on the home page it no longer reads as the dock's Projects.
+- **A slimmer header when it comes back:** the name alone on half the padding, about 56px instead of 116, with a 16px fade instead of 24. It changes size only while out of sight. The role stays for screen readers, since on the home page the byline is the h1.
+- **"Ask my portfolio" fits a laptop's screen.** The console was about 760px tall, so the answer and its buttons ran under the dock on any screen under about 900px. It is now 500–580px:
+  - each result is one line, two at most, like a log, with the details left to Experience and the case studies;
+  - the answer is a size smaller;
+  - the rows are tighter;
+  - "Waiting for your approval." sits at the end of its call's line.
+
+  It fits with the dock clear at 1440×790 and 1536×730, the windows that 900px and 864px laptop screens leave once the browser's bars are counted. On a 1366×768 laptop (about 650px of window) the longest two runs still end a little under the dock, and the section scrolls there.
+- **"Let’s talk" plays on every visit.** Once the list has left the screen it dims again.
+- **Arts draw themselves in.** The carousel's arts were actually still; only the hero's drew in. Now a slide's art draws in as it arrives in the centre, and each art on All projects draws in the first time it comes into view. NovaPlay's piece map fills like a download, and the solver reads the line one character at a time, then works it through; neither had a draw-in before. The case study's art stays still beside the reading. Reduced motion and no script leave every art drawn.
+- **Copy:**
+  - All projects opens on "Things I’ve built, and the story of how each one works. Have a look around."
+  - The equation solver's line now ends "It took third prize at IIT Hyderabad’s Innov-AI-thon." The separate prize line is gone from the carousel, All projects and the case study's facts, so every project has the same parts. The now unused `award` field is removed; the prize stays in the JSON-LD awards.
+  - Lucy is "A modular coding agent harness for the terminal.", and her case study says "harness" too (it said "copilot"). **"Model-agnostic" is left out for now:** Lucy's public README says "GPT-5.4-mini powered", lists "Additional model providers" under Roadmap, and `config.py` supports only OpenAI. A recruiter who opens the repo would see the claim contradicted. It goes in once multi-provider support is in the public repo.
+
+- **Blind critique (r58).** It confirmed the slim header, the console fitting the laptop windows, the approval on one line, the solver's draw-in, and the prize inside the solver's line.
+  - **Applied:**
+    - Console results wrapped at about 470px of the console's 540 (a 62ch cap), each wrap costing a row; side by side they now take the whole column.
+    - "k-NN" broke at its hyphen; "JEE Advanced" and "IIT Hyderabad" split across lines.
+    - A half-seen art card sat blank until 40% of it showed; arts now start drawing as soon as any of them is on screen.
+    - "third prize", written out, in running prose.
+    - The All projects intro is balanced, so "a look around." doesn't drop to a line of its own.
+    - One verb for the way to the list: "See all projects" under the carousel too.
+  - **Left for later:** Lucy's art as the sparsest image on All projects (the art pass), "AIR 2415" in the console against "All-India rank 2,415" in About (the console keeps a log's shorthand), the phone header's spacing with four items, and scrolling to the answer on phones after a run.
 
 ## Next steps
 1. **You:**
    - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
    - a candid photo and a phone-free résumé;
+   - for "model-agnostic" on Lucy: multi-provider support in the public repo first;
    - confirm your part in the Amex design;
    - write your first journal entry.
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.

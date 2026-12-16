@@ -1,6 +1,6 @@
 ---
 title: Lucy
-summary: "A coding agent for the terminal. It reads and edits code and runs commands, and it asks before anything that can change your machine."
+summary: "A modular coding agent harness for the terminal. It reads and edits code and runs commands, and it asks before anything that can change your machine."
 order: 1
 start: 2026-07-01
 stack: [Python, Strands Agents, LangSmith, OpenAI API]
@@ -9,7 +9,7 @@ art: spans
 ---
 
 ## What it is
-Lucy is an AI coding copilot that lives in your terminal. You describe a change; it reads the repository, edits files and runs commands, showing each step as it happens. Anything that can change your machine waits for your yes. Version&nbsp;1.0 runs on GPT-5.4-mini.
+Lucy is a coding agent harness that lives in your terminal. You describe a change; it reads the repository, edits files and runs commands, showing each step as it happens. Anything that can change your machine waits for your yes. Version&nbsp;1.0 runs on GPT-5.4-mini.
 
 ## How it’s built
 - One agent on Strands Agents with five tools: a file editor, a shell, a Python REPL, the clock, and a hand-off back to you. Further capabilities ship as Agent&nbsp;Skills, so a new workflow plugs in without touching the agent.

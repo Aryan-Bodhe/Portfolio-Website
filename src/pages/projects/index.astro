@@ -3,7 +3,8 @@
  * Every project on one page, in the same row each: a picture on columns 1–4 and the words on the
  * case studies' column. The first, Lucy, is the featured one: its row sits on a raised panel that
  * reaches into the page margin, so its columns still line up with the rest, and a starred
- * "Featured" sits by its title. A project shows its art, or a real screen where its `cover` says so.
+ * "Featured" sits by its title. A project shows its art, or a real screen where its `cover` says so;
+ * an art draws itself in the first time it comes into view.
  */
 import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
@@ -11,7 +12,7 @@ import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
-import { monthRange, toolList, WJ } from "@/lib/format";
+import { monthRange, toolList } from "@/lib/format";
 
 const rows = (await getCollection("projects"))
   .sort((a, b) => a.data.order - b.data.order)
@@ -19,7 +20,6 @@ const rows = (await getCollection("projects"))
     title: p.data.title,
     summary: p.data.summary,
     when: monthRange(p.data.start, p.data.end),
-    award: p.data.award,
     stack: p.data.stack,
     art: p.data.art,
     shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
@@ -30,14 +30,12 @@ const rows = (await getCollection("projects"))
 ---
 
 <Base
-  title="Projects"
-  description="Aryan Bodhe’s projects: Lucy, a terminal coding agent; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
+  title="All projects"
+  description="Aryan Bodhe’s projects: Lucy, a modular coding agent harness; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
 >
   <header class="page head">
-    <h1 class="t-h1">Projects</h1>
-    <p class="t-lead intro">
-      {`Five projects, each with a write-${WJ}up, Lucy first. The code for these and the rest of my work is on GitHub.`}
-    </p>
+    <h1 class="t-h1">All projects</h1>
+    <p class="t-lead intro">Things I’ve built, and the story of how each one works. Have a look&nbsp;around.</p>
   </header>
 
   <div class="page">
@@ -60,7 +58,6 @@ const rows = (await getCollection("projects"))
               </div>
               <p class="summary">{r.summary}</p>
               <p class="t-meta">{r.when}</p>
-              {r.award && <p class="t-meta">{r.award}</p>}
               <p class="t-meta">{toolList(r.stack)}</p>
               <p class="links">
                 {/* The name says which case study; it starts with the visible words, so speech
@@ -86,6 +83,12 @@ const rows = (await getCollection("projects"))
   <Footer slot="footer" />
 </Base>
 
+<script>
+  // Each project's art draws itself in the first time it comes into view, as on the home page.
+  import { playOnView } from "@/scripts/art-play";
+  playOnView(document.querySelectorAll(".rows .art"));
+</script>
+
 <style>
   /* Clear the site header, which sits over the top of every page. */
   .head {
@@ -93,6 +96,7 @@ const rows = (await getCollection("projects"))
   }
   .intro {
     max-width: 44ch;
+    text-wrap: balance;
     margin-top: var(--s-5);
   }
 

@@ -44,8 +44,6 @@ const projects = defineCollection({
       repo: z.url(),
       /** Code-drawn art shown until real screenshots or video exist. */
       art: z.enum(arts),
-      /** A prize or recognition, in a few words. */
-      award: z.string().optional(),
       /** Real screens from the project, shown in its case study, each with a caption that says what it shows. */
       shots: z
         .array(z.object({ src: image(), alt: z.string(), caption: z.string() }))

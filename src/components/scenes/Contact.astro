@@ -4,10 +4,11 @@
  * so they are numbered), then the ways to start: book a call (or email, until there is a Cal.com
  * link), copy the address, or read it. The page's last scene before the footer.
  *
- * The steps play through once as they come into view: all dimmed, then each lights in turn while
+ * The steps play through each time they come into view: all dimmed, then each lights in turn while
  * the line above it fills, ending with all four lit. A step waits until it has been on screen, so
- * on a phone, where they stack, they light as you scroll down to them. Without script or with
- * reduced motion they are simply all lit.
+ * on a phone, where they stack, they light as you scroll down to them. Once the list has left the
+ * screen it dims again, ready for the next visit. Without script or with reduced motion they are
+ * simply all lit.
  */
 import { booking, site } from "@/config/site";
 
@@ -71,8 +72,9 @@ const steps = [
     if (btn) void copyEmail(btn);
   });
 
-  // The steps play once, in order: each lights (data-lit) after the one before it has had its
-  // turn, and once it has been on screen itself. A step seen means every step above it was too.
+  // The steps play in order on every visit: each lights (data-lit) after the one before it has
+  // had its turn, and once it has been on screen itself. A step seen means every step above it was
+  // too. When the whole list is off screen, it dims again for the next visit.
   const list = document.querySelector<HTMLElement>("[data-steps]");
   if (list && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
     const steps = [...list.querySelectorAll<HTMLElement>(".step")];
@@ -83,29 +85,36 @@ const steps = [
     };
     let seen = -1;
     let lit = -1;
-    let busy = false;
+    let timer = 0;
     const next = () => {
-      if (busy || lit >= seen) return;
+      if (timer || lit >= seen) return;
       lit += 1;
       steps[lit]!.dataset.lit = "";
-      busy = true;
-      window.setTimeout(() => {
-        busy = false;
+      timer = window.setTimeout(() => {
+        timer = 0;
         next();
       }, turn());
     };
-    const observer = new IntersectionObserver(
+    const reset = () => {
+      window.clearTimeout(timer);
+      timer = 0;
+      seen = -1;
+      lit = -1;
+      for (const step of steps) delete step.dataset.lit;
+    };
+    const stepObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          seen = Math.max(seen, steps.indexOf(entry.target as HTMLElement));
-          observer.unobserve(entry.target);
+          if (entry.isIntersecting) seen = Math.max(seen, steps.indexOf(entry.target as HTMLElement));
         }
         next();
       },
       { threshold: 0.6, rootMargin: "0px 0px -10% 0px" },
     );
-    for (const step of steps) observer.observe(step);
+    for (const step of steps) stepObserver.observe(step);
+    new IntersectionObserver(([entry]) => {
+      if (entry && !entry.isIntersecting && lit >= 0) reset();
+    }).observe(list);
   }
 </script>
 

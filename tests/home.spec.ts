@@ -115,7 +115,7 @@ test.describe("home", () => {
     const thinking = page.locator("[data-run='thinking']");
     await expect(thinking.locator(".step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
     await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
-    await expect(thinking.getByText(/JEE Advanced AIR 2415/)).toBeVisible();
+    await expect(thinking.getByText(/JEE\sAdvanced AIR\s2415/)).toBeVisible();
     await expect(page.locator("[data-run='hire']")).toBeHidden();
   });
 
@@ -211,9 +211,9 @@ test.describe("home", () => {
     await expect(section.getByRole("heading", { level: 3 })).toHaveText("Education");
     await expect(section.locator(".degree")).toHaveText(/B\.Tech in Mathematics and\sComputing/);
     await expect(section.locator("dt")).toHaveText(["JEE\u00A0Advanced", "JEE\u00A0Main", "UGEE", "MHT-\u2060CET"]);
-    // The hackathon prize is the equation solver's, told on its slide, not here.
+    // The hackathon prize is the equation solver's, told in its line on its slide, not here.
     await expect(section).not.toContainText("Innov");
-    await expect(page.locator("#projects .award")).toHaveText(/Innov-\u2060AI-\u2060thon/);
+    await expect(page.locator("#projects")).toContainText(/third prize at IIT\sHyderabad’s Innov-\u2060AI-\u2060thon/);
   });
 
   test("about: its title stays at the side while the words scroll past", async ({ page, isMobile }) => {
@@ -346,7 +346,7 @@ test.describe("home", () => {
     await expect(contact.getByRole("button", { name: "Copy email" })).toBeVisible();
   });
 
-  test("contact: the steps wait dimmed, then light one after another and stay lit", async ({ page }) => {
+  test("contact: the steps wait dimmed, then light one after another, on every visit", async ({ page }) => {
     await page.goto("/");
     await page.addStyleTag({ content: ":root{--step-interval:600ms}" });
     const steps = page.locator("[data-steps]");
@@ -362,6 +362,12 @@ test.describe("home", () => {
     await expect.poll(lit).toEqual([true, true, true, true]);
     await expect.poll(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
     await expect.poll(fills).toEqual([true, true, true, true]);
+    // Away and back: it dims while away, and plays again on the next visit.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(lit).toEqual([false, false, false, false]);
+    await page.locator("#contact .step").last().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect.poll(lit).toEqual([true, false, false, false]);
+    await expect.poll(lit).toEqual([true, true, true, true]);
   });
 
   test("desktop: a wheel step that stops between sections glides on to the next, and back", async ({ page, isMobile }) => {
@@ -561,13 +567,13 @@ test.describe("missing pages", () => {
 test.describe("pages", () => {
   test("the header says who this is on every page, and links home from the others", async ({ page }) => {
     await page.goto("/projects");
-    await expect(page.locator("h1")).toHaveText("Projects");
+    await expect(page.locator("h1")).toHaveText("All projects");
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toHaveAttribute("href", "/");
     const nav = page.getByRole("navigation", { name: "Pages" });
-    await expect(nav.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/projects/lucy");
-    await expect(nav.getByRole("link", { name: "Projects" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveCount(0);
@@ -597,7 +603,7 @@ test.describe("pages", () => {
 
   test("the home page's projects lead on to /projects", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#projects a[href='/projects']")).toHaveText("View all projects");
+    await expect(page.locator("#projects a[href='/projects']")).toHaveText("See all projects");
   });
 
   test("journal: drafts stay off the live site, and the header links it only once it has a page", async ({ page }) => {
@@ -651,7 +657,7 @@ test.describe("case studies", () => {
     await page.evaluate(() => window.scrollTo({ top: 950, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "shown");
     await expect(header).toBeInViewport();
-    await expect(header.getByRole("link", { name: "Projects" })).toBeVisible();
+    await expect(header.getByRole("link", { name: "All projects" })).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "top");
   });

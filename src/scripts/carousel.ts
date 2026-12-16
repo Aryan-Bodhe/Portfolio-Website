@@ -15,6 +15,9 @@
  * Without this script the track stays a native scroller with snap points, which works by swipe,
  * trackpad and arrow keys too.
  */
+
+import { playArt, playOnView } from "./art-play";
+
 const SWIPE = 0.15; // share of a slide's width a drag must cover to move on
 const FLICK = 0.4; // px per ms: a drag this quick moves on whatever its length
 const PULL = 0.6; // share of a slide's width a drag can pull the row
@@ -50,6 +53,8 @@ export function initCarousel(root: HTMLElement): void {
       // A slide coming round from one side to the other moves off screen: no transition, or it
       // would sweep across the row.
       if (instant || Math.abs(d - places[i]!) > 1) slide.style.transition = "none";
+      // The slide arriving in the centre draws its art in as it comes.
+      if (!instant && d === 0 && places[i] !== 0) playArt(slide.querySelector(".art"));
       places[i] = d;
       slide.style.setProperty("--d", String(d));
       slide.classList.toggle("is-current", d === 0);
@@ -220,5 +225,7 @@ export function initCarousel(root: HTMLElement): void {
   root.classList.add("is-loop");
   controls.hidden = false;
   render(true);
+  // The first slide draws in once the carousel is first seen.
+  playOnView(slides.filter((slide) => slide.classList.contains("is-current")).map((slide) => slide.querySelector(".art")!));
   sync();
 }

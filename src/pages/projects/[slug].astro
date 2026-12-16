@@ -24,7 +24,7 @@ export async function getStaticPaths() {
 }
 
 const { project, next } = Astro.props;
-const { title, summary, start, end, team, stack, repo, art, award, shots = [] } = project.data;
+const { title, summary, start, end, team, stack, repo, art, shots = [] } = project.data;
 const { Content } = await render(project);
 ---
 
@@ -63,14 +63,6 @@ const { Content } = await render(project);
                 <div>
                   <dt>Team</dt>
                   <dd>{team}</dd>
-                </div>
-              )
-            }
-            {
-              award && (
-                <div>
-                  <dt>Recognition</dt>
-                  <dd>{award}</dd>
                 </div>
               )
             }

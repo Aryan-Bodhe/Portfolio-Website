@@ -1,6 +1,6 @@
 ---
 title: Handwritten equation solver
-summary: "Write a polynomial by hand and get its roots, step by step. A CNN reads each character; SymPy does the algebra."
+summary: "Write a polynomial by hand and get its roots, step by step: a CNN reads each character and SymPy does the algebra. It took third prize at IIT Hyderabad’s Innov-⁠AI-⁠thon."
 order: 4
 start: 2025-02-01
 end: 2025-03-01
@@ -8,7 +8,6 @@ team: Team of three, which I led
 stack: [Python, Convolutional neural network, SymPy]
 repo: https://github.com/Aryan-Bodhe/Handwritten-Math-Equation-Solver
 art: solver
-award: 3rd prize, Innov-⁠AI-⁠thon at IIT Hyderabad
 shots:
   - src: ../../assets/shots/equation-solver-result.png
     alt: "A drawing canvas with x squared plus 5x plus 6 equals 0 written by hand, beside the ComputeX result panel: the equation, its factorised form (x + 2)(x + 3) = 0, and the solutions x = −3 and x = −2."
