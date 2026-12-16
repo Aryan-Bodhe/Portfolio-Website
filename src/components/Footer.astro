@@ -70,6 +70,15 @@ const year = new Date().getFullYear();
       color: var(--ink);
     }
   }
+  /* Phones: with their marks the four links don't fit one row, and three and one reads as two
+     groups, so they go two by two, the rows no further apart than the columns. */
+  @media (max-width: 560px) {
+    .links {
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      gap: 0 var(--s-7);
+    }
+  }
   .base {
     display: flex;
     flex-wrap: wrap;
