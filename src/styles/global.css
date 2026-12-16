@@ -147,6 +147,12 @@ html {
   text-decoration-color: var(--underline);
   transition: text-decoration-color var(--dur-hover) var(--ease-out);
 }
+/* A link with a mark beside its text (Icon.astro). */
+.has-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
 @media (hover: hover) {
   .prose a:hover,
   .link:hover {

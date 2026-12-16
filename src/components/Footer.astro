@@ -1,8 +1,9 @@
 ---
 /**
  * The sign-off under every page: who, whether he's available, where else to find him, and a
- * colophon. The Hire scene above it carries the calls to action, so the footer stays quiet.
+ * colophon. The “Let’s talk” scene above it carries the calls to action, so the footer stays quiet.
  */
+import Icon from "@/components/Icon.astro";
 import { site } from "@/config/site";
 const year = new Date().getFullYear();
 ---
@@ -14,10 +15,10 @@ const year = new Date().getFullYear();
       <p class="availability">{site.availability}.</p>
     </div>
     <ul role="list" class="links">
-      <li><a href={`mailto:${site.email}`}>Email</a></li>
-      <li><a href={site.socials.github}>GitHub</a></li>
-      <li><a href={site.socials.linkedin}>LinkedIn</a></li>
-      <li><a href={site.resumePath}>Résumé</a></li>
+      <li><a href={`mailto:${site.email}`}><Icon name="mail" />Email</a></li>
+      <li><a href={site.socials.github}><Icon name="github" />GitHub</a></li>
+      <li><a href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a></li>
+      <li><a href={site.resumePath}><Icon name="file" />Résumé</a></li>
     </ul>
   </div>
   <div class="base t-meta">
@@ -57,7 +58,9 @@ const year = new Date().getFullYear();
     font-weight: var(--w-control);
   }
   .links a {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
     padding-block: var(--s-2);
     color: var(--ink-2);
     transition: color var(--dur-hover) var(--ease-out);

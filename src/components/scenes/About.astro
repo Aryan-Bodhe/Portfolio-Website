@@ -5,6 +5,7 @@
  * goes in the left column once he sends one.
  */
 import { Content as Bio } from "@/data/about.md";
+import Icon from "@/components/Icon.astro";
 import { site } from "@/config/site";
 
 /** From the résumé. */
@@ -25,10 +26,9 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
         </div>
         <div>
           <dt>Elsewhere</dt>
-          <dd>
-            <a class="link" href={site.socials.github}>GitHub</a>, <a class="link" href={site.socials.linkedin}
-              >LinkedIn</a
-            >
+          <dd class="elsewhere">
+            <a class="link has-icon" href={site.socials.github}><Icon name="github" />GitHub</a>
+            <a class="link has-icon" href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a>
           </dd>
         </div>
       </dl>
@@ -37,6 +37,12 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
 </section>
 
 <style>
+  /* Each link carries its mark, so they need space between them, not a comma. */
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
   .grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));

@@ -1,6 +1,6 @@
 ---
 /**
- * Hire me: how a freelance agent build usually goes, as four steps side by side (a real sequence,
+ * Let’s talk: how a freelance agent build usually goes, as four steps side by side (a real sequence,
  * so they are numbered), then the ways to start: book a call (or email, until there is a Cal.com
  * link), copy the address, or read it. The page's last scene before the footer.
  */
@@ -26,9 +26,9 @@ const steps = [
 ];
 ---
 
-<section class="hire scene" id="hire" aria-labelledby="hire-title">
+<section class="contact scene" id="contact" aria-labelledby="contact-title">
   <div class="page">
-    <h2 class="t-h2" id="hire-title">Hire me</h2>
+    <h2 class="t-h2" id="contact-title">Let’s talk</h2>
     <p class="t-lead lead">I take on freelance builds of AI agents and automation. Here’s how one usually&nbsp;goes.</p>
 
     <ol class="steps" role="list">
@@ -61,7 +61,7 @@ const steps = [
 
 <script>
   import { copyEmail } from "@/scripts/copy-email";
-  document.querySelector("#hire")?.addEventListener("click", (e) => {
+  document.querySelector("#contact")?.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
     if (btn) void copyEmail(btn);
   });

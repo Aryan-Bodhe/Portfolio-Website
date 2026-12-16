@@ -2,7 +2,7 @@
 
 The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a final-year Mathematics & Computing student at IIT Hyderabad. It's meant to be his main home on the web: for recruiters, for freelance clients who want agents built, and for everyone else.
 
-**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, the projects with their case studies, About, Hire and the sliding-text scene are built; the footer, polish and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
+**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, the projects with their case studies, About, “Let’s talk” and the sliding-text scene are built; the footer, polish and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
 
 ## What's here
 - **Hero story carousel:** three slides, each a claim backed by proof. Each slide's backdrop is drawn in code from Aryan's own project data: an agent trace, the pipelines COMET watches, and a ball tree from his C++ k-NN project. Video loops will replace them later.
@@ -10,7 +10,7 @@ The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a 
 - **Experience:** a timeline of roles from Markdown files, newest first: COMET at Expedia, then Rainbow Money with each tool linked to its repo.
 - **Education and ranks:** the JEE Advanced rank as one large centred sentence, then a ledger of the other ranks and a hackathon prize, each explained for readers outside India.
 - **Projects:** a carousel of five projects, each opening a case study at `/work/<slug>`, written from the résumé and the project's public README.
-- **About and Hire me:** a short bio (with brackets left for Aryan to fill), then how a freelance agent build goes in four steps, with ways to get in touch.
+- **About and “Let’s talk”:** a short bio (with brackets left for Aryan to fill), then how a freelance agent build goes in four steps, with ways to get in touch.
 - **Accessibility and robustness:** reduced motion respected, readable without JavaScript, keyboard and screen-reader support, tested with axe.
 
 ## Stack

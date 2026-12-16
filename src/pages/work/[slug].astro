@@ -7,6 +7,7 @@
 import { getCollection, render } from "astro:content";
 import Base from "@/layouts/Base.astro";
 import HeroArt from "@/components/hero/HeroArt.astro";
+import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { monthRange } from "@/lib/format";
 
@@ -63,7 +64,7 @@ const { Content } = await render(project);
         </div>
         <div>
           <dt>Code</dt>
-          <dd><a class="link" href={repo}>View it on GitHub</a></dd>
+          <dd><a class="link has-icon" href={repo}><Icon name="github" />View it on GitHub</a></dd>
         </div>
       </dl>
       <div class="prose story">

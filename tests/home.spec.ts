@@ -127,7 +127,7 @@ test.describe("home", () => {
   test("dock links point at page sections", async ({ page }) => {
     await page.goto("/");
     const hrefs = await page.locator(".dock a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(hrefs).toEqual(["/#experience", "/#projects", "/#about", "/#hire"]);
+    expect(hrefs).toEqual(["/#experience", "/#projects", "/#about", "/#contact"]);
   });
 
   test("experience: roles newest first, tools linked to their repos", async ({ page }) => {
@@ -256,16 +256,16 @@ test.describe("home", () => {
     await expect(page.locator("#projects")).toHaveClass(/is-held/);
   });
 
-  test("about and hire: the dock's sections exist and offer a way to get in touch", async ({ page }) => {
+  test("about and contact: the dock's sections exist and offer a way to get in touch", async ({ page }) => {
     await page.goto("/");
-    for (const id of ["experience", "projects", "about", "hire"]) await expect(page.locator(`#${id}`)).toBeAttached();
-    const hire = page.locator("#hire");
-    await expect(hire.locator("h3")).toHaveText(["Scope", "Prototype", "Harden", "Hand over"]);
-    await expect(hire.getByRole("link", { name: /^(Book a 20-minute call|Email me about a project)$/ })).toHaveAttribute(
+    for (const id of ["experience", "projects", "about", "contact"]) await expect(page.locator(`#${id}`)).toBeAttached();
+    const contact = page.locator("#contact");
+    await expect(contact.locator("h3")).toHaveText(["Scope", "Prototype", "Harden", "Hand over"]);
+    await expect(contact.getByRole("link", { name: /^(Book a 20-minute call|Email me about a project)$/ })).toHaveAttribute(
       "href",
       /^(mailto:|https:\/\/cal\.com\/)/,
     );
-    await expect(hire.getByRole("button", { name: "Copy email" })).toBeVisible();
+    await expect(contact.getByRole("button", { name: "Copy email" })).toBeVisible();
   });
 
   test("desktop: a wheel step that stops between sections glides on to the next, and back", async ({ page, isMobile }) => {
