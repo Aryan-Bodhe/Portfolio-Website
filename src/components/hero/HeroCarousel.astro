@@ -116,6 +116,18 @@ const total = heroSlides.length;
     position: absolute;
     inset: 0;
   }
+  /* A hidden slide's art isn't drawn at all (its pipeline field alone is 870 shapes), and it is
+     skipped only once its fade-out ends, as visibility is above. */
+  .slide:not(.is-active) .media {
+    content-visibility: hidden;
+  }
+  .media {
+    transition: content-visibility 0s linear var(--dur-slide);
+    transition-behavior: allow-discrete;
+  }
+  .is-active .media {
+    transition: none;
+  }
   .video {
     width: 100%;
     height: 100%;

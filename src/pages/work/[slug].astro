@@ -43,7 +43,10 @@ const { Content } = await render(project);
           {/* The title again, for sighted readers who have scrolled past it; the h1 already names
               the page for everyone else. */}
           <div class="pinned-wrap" aria-hidden="true">
-            <p class="pinned t-h3">{title}</p>
+            <div class="pinned">
+              <p class="pinned-title t-h2">{title}</p>
+              <span class="progress"><span class="progress-fill"></span></span>
+            </div>
           </div>
           <dl class="facts">
             <div>
@@ -107,6 +110,8 @@ const { Content } = await render(project);
 </Base>
 
 <script>
+  import "@/scripts/code-blocks";
+
   // Marks the case study once its title has scrolled up out of view, so the side column (or the
   // phone's top bar) can show it. Scrolling back up past it takes it away again.
   const article = document.querySelector<HTMLElement>("[data-case]");
@@ -137,6 +142,7 @@ const { Content } = await render(project);
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
     margin-top: var(--s-8);
+    timeline-scope: --story; /* lets the side column's progress line follow the story */
   }
   .side {
     grid-column: 1 / span 4;
@@ -161,19 +167,64 @@ const { Content } = await render(project);
     opacity: 0;
     transition: opacity var(--dur-reveal) var(--ease-out);
   }
+  /* The page's title, a step under the h1, in its display weight: it reads as the title, not as
+     one more of the story's section headings, which it matched at --step-2. */
+  .pinned-title {
+    text-wrap: balance;
+  }
+  /* Capped by the column too, so the longest word ("Handwritten", about 6.2em) always fits it: at
+     1024 --step-3 alone filled the column to the pixel. (Phones set the name at body size.) */
+  @media (min-width: 768px) {
+    .pinned-wrap {
+      container-type: inline-size;
+    }
+    .pinned-title {
+      font-size: min(var(--step-3), 15cqi);
+    }
+  }
   .is-past .pinned-wrap {
     grid-template-rows: 1fr;
   }
   .is-past .pinned {
     opacity: 1;
   }
-  /* A hairline under the title once it shows, so it reads as the column's heading. */
-  .pinned::after {
-    content: "";
+  /* Under the title, how far through the story you are: a 2px line like the hero's bars, which
+     fills as the story scrolls from its top at the screen's top to its end at the screen's foot.
+     Without scroll-driven animation it stays an empty track, a rule under the title. */
+  .progress {
+    position: relative;
     display: block;
-    height: var(--s-4);
-    margin-bottom: var(--s-4);
-    border-bottom: 1px solid var(--line-2);
+    height: 2px;
+    margin-block: var(--s-4);
+    border-radius: 2px;
+    background: var(--line-2);
+    overflow: hidden;
+  }
+  .progress-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  @supports (animation-timeline: view()) {
+    .story {
+      view-timeline: --story block;
+    }
+    .progress-fill {
+      animation: read linear both;
+    }
+    /* The timeline goes in a rule with a selector of its own: Lightning CSS folds it into the
+       shorthand otherwise, which browsers reject (as in Proofs). */
+    .pin .progress-fill {
+      animation-timeline: --story;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+  @keyframes read {
+    to {
+      transform: none;
+    }
   }
   .facts {
     display: grid;
@@ -189,6 +240,7 @@ const { Content } = await render(project);
   }
   .story {
     grid-column: 6 / -1;
+    min-width: 0; /* a code block wider than the column scrolls inside it instead of widening it */
     max-width: var(--measure);
     color: var(--ink-2);
   }
@@ -286,15 +338,24 @@ const { Content } = await render(project);
       transform: none;
     }
     .pinned {
+      opacity: 1;
+    }
+    .pinned-title {
       font-size: var(--step-0);
       line-height: var(--step-0-lh);
       letter-spacing: normal;
       font-weight: 600; /* the header name's weight */
       font-stretch: normal;
-      opacity: 1;
     }
-    .pinned::after {
-      display: none;
+    /* The bar's bottom edge is the progress line. */
+    .pinned-wrap {
+      border-bottom: 0;
+    }
+    .progress {
+      position: absolute;
+      inset: auto 0 0;
+      margin: 0;
+      border-radius: 0;
     }
   }
   @media (prefers-reduced-motion: reduce) {

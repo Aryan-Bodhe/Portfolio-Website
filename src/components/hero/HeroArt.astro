@@ -67,12 +67,17 @@ if (portrait) {
 <div class:list={["art", `art--${art}`, `art--${frame}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${bounds}${phone}`} set:html={svg} />
 
 <style>
+  /* content-visibility: the browser styles, lays out and paints an art only near the screen. The
+     home page draws about 5,000 shapes across its arts (the hero, the proofs cards, the carousel),
+     and doing all of them at once made it the slowest page to settle. An art's box is sized by its
+     frame, never by the drawing, so skipping the drawing can't move anything. */
   .art {
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
     container-type: size;
+    content-visibility: auto;
   }
   .art :global(svg) {
     width: 100%;

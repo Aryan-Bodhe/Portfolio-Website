@@ -198,12 +198,13 @@ html {
   font-family: var(--font-code);
   font-size: 0.875em;
 }
-/* Long lines wrap rather than scroll sideways: a box that scrolls would have to take keyboard focus
-   to be reachable (WCAG 2.1.1), and the blocks here are short commands, which read fine wrapped. */
+/* A command never wraps: wrapped, "pipx install git+https://…/aryan-" over "bodhe/lucy.git" read
+   as two commands and a hyphenated word. A block wider than its column scrolls sideways instead,
+   and takes keyboard focus so the keyboard can scroll it too (src/scripts/code-blocks.ts). */
 .prose pre {
   padding: var(--s-4) var(--s-5);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  white-space: pre;
+  overflow-x: auto;
   border-radius: var(--r-surface);
   background: var(--surface);
   color: var(--ink);

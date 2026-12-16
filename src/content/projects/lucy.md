@@ -27,7 +27,8 @@ Tracing to LangSmith is optional and off by default. Each session appears as one
 Needs Python 3.12 or newer and an OpenAI API key.
 
 ```sh
-pipx install git+https://github.com/aryan-bodhe/lucy.git
+pipx install \
+  git+https://github.com/aryan-bodhe/lucy.git
 lucy login
 lucy
 ```

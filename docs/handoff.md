@@ -684,9 +684,32 @@ Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points,
 
 **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 78 passed and 10 skipped. Screenshots in `.screens/r55` (Work, a case study top and scrolled, the carousel and each of its cards at 1440, 1280×720, 768 and 390, About, the 320px header and the phone dock).
 
+## Phase 2, round 10 (16 Dec 2026)
+Branch `phase2/round10`, on top of `phase2/build-out`. **PR #2** (`phase2/build-out` into `main`: everything since phase 1, through round 9) is open for you to merge.
+
+- **The pinned name reads as the title.** It is set a step under the h1, in its display weight (`t-h2`); at `--step-2` it matched the story's section headings. Under it, a 2px line like the hero's bars fills as you read through the story: pure CSS, scroll-driven. On phones it is the slim bar's bottom edge.
+- **The home page is lighter to render, with no loader.**
+  - It draws about 5,000 shapes across its arts, which made it the slowest page to settle.
+  - The arts now render only near the screen (`content-visibility`), and a hidden hero slide's art isn't drawn until it fades in.
+  - At 4× CPU slowdown, DOMContentLoaded went from about 530 ms to 280 ms, and style work from 317 ms to 115 ms. Work dropped from 138 ms to 67 ms to load.
+  - A loading bar was declined: a static page has no loading stage to measure. The page's 460 KB of HTML (77 KB gzipped) is still in the backlog.
+- **404:** "You’ve wandered off the map." / "This page doesn’t exist, or it has moved. Here’s the way back." (your pick, the safer one).
+- **Rainbow Money names its products:** the SWP Calculator (with what an SWP is, for readers outside India), the Financial Goals Calculator and the Personal Finance Health Analyzer, each linked to its repo.
+- **A test that relied on speed.** The projects drag test's "short drag" was 20px in four instant steps, which is a flick by the carousel's own rule. It passed only while the page was slow enough to space the steps out. The test now drags slowly, as it means to.
+- **Waiting on you:**
+  - **The "Let’s talk" animation:** a loop, or your sequence played once when the section comes into view, ending with all four lit.
+  - **A phone-free `resume.pdf`.** The résumé on disk has the phone number in its header, so it can't go on the site as it is.
+  - **A candid photo.** The headshots on disk are corporate (suit and tie), which is right for LinkedIn but wrong in tone for this site.
+- **Blind critique (r56).** It confirmed that the pinned name reads as the title and that the line reads as reading progress. Its one material point: Lucy's install command wrapped mid-URL at 390 and 1024 ("…/aryan-" over "bodhe/lucy.git"), reading as two commands.
+  - Code blocks now never wrap, scroll sideways when wider than their column, and take keyboard focus. That reverses round 6's "wrap instead of scrolling", which was chosen only because a scrolling box needs a focus stop; it now has one. The command uses a shell continuation, so it fits laptops.
+  - From its minor points: the pinned name is capped by its column, since "Handwritten" filled it to the pixel at 1024, and Rainbow Money has one bullet per product.
+  - Left minor: the progress fill's brightness, `text-wrap: pretty` holes in two paragraphs, the 404's three exit styles, and the "development … development" line (the copy pass).
+- Declined, as discussed: a loading bar; dates on the title line on Work; a subheading for About (the portrait fills that column); the manager's review as a quote, until there is a public recommendation in their own words.
+
 ## Next steps
 1. **You:**
-   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording, the original portrait);
+   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
+   - a candid photo, a phone-free résumé, and your choice for the "Let’s talk" animation;
    - confirm your part in the Amex design;
    - write your first journal entry.
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
@@ -697,7 +720,7 @@ Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points,
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **One PR for everything since phase 1:** `phase2/build-out` (pushed, not merged) fast-forwards to `phase2/pages-polish`, and Claude opens the PR with `gh`, once you say so.
+5. **Merge PR #2** (everything since phase 1). Then `phase2/round10` goes up as its own PR, once you say so.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

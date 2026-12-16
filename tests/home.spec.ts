@@ -259,7 +259,12 @@ test.describe("home", () => {
     const x = box.x + box.width / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 20, y, { steps: 4 });
+    // Short and slow (0.125 px/ms): a drag as short but quicker than FLICK in carousel.ts is a
+    // flick and moves on, so the pace is set here rather than left to how fast the page runs.
+    for (let i = 1; i <= 4; i++) {
+      await page.mouse.move(x - 5 * i, y);
+      await page.waitForTimeout(40);
+    }
     await page.mouse.up();
     await expect(count).toHaveText("1");
     await page.mouse.move(x, y);
@@ -503,7 +508,7 @@ test.describe("missing pages", () => {
   test("an unknown address gets the site's own page, sized for the screen", async ({ page }) => {
     const res = await page.goto("/no-such-page");
     expect(res?.status()).toBe(404);
-    await expect(page.locator("h1")).toHaveText("Nothing lives at this address.");
+    await expect(page.locator("h1")).toHaveText("You’ve wandered off the map.");
     await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
     await expect(page.getByRole("contentinfo")).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -591,6 +596,24 @@ test.describe("case studies", () => {
     await expect(pinned).toBeInViewport();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(page.locator("[data-case]")).not.toHaveClass(/is-past/);
+  });
+
+  test("the line under the pinned name fills as the story is read", async ({ page }) => {
+    await page.goto("/work/lucy");
+    const filled = () =>
+      page.locator(".progress-fill").evaluate((el) => el.getBoundingClientRect().width / (el.parentElement?.getBoundingClientRect().width || 1));
+    expect(await filled()).toBeLessThan(0.05);
+    await page.locator(".story").evaluate((s) => {
+      const r = s.getBoundingClientRect();
+      window.scrollTo({ top: r.top + window.scrollY + (r.height - window.innerHeight) / 2, behavior: "instant" });
+    });
+    await expect.poll(filled).toBeGreaterThan(0.4);
+    expect(await filled()).toBeLessThan(0.6);
+    await page.locator(".story").evaluate((s) => {
+      const r = s.getBoundingClientRect();
+      window.scrollTo({ top: r.bottom + window.scrollY - window.innerHeight, behavior: "instant" });
+    });
+    await expect.poll(filled).toBeGreaterThan(0.95);
   });
 
   test("real screens from a project end its write-up, each described", async ({ page }) => {
