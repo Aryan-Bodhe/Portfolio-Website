@@ -304,6 +304,46 @@ test.describe("home", () => {
     expect(await restingY(page)).toBe(await topOf(page, "#ask"));
   });
 
+  test("desktop: a gentle swipe still moves one section", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    await page.goto("/");
+    await page.mouse.move(720, 450);
+    // One trackpad swipe: it picks up speed, then fades. Its tail mustn't carry on to the next.
+    for (const dy of [30, 60, 90, 80, 60, 40, 30, 20, 10]) {
+      await page.mouse.wheel(0, dy);
+      await page.waitForTimeout(16);
+    }
+    expect(await restingY(page)).toBe(await topOf(page, "#ask"));
+  });
+
+  test("desktop: scrolling on while it glides carries on past several sections, then lands on one", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    await page.goto("/");
+    // Every resting place: each section's top, and a tall one's end.
+    const stops = await page.evaluate(() =>
+      [...document.querySelectorAll<HTMLElement>("main > section, main > footer")]
+        .flatMap((el) => {
+          const top = el.getBoundingClientRect().top + window.scrollY;
+          return [top, top + el.offsetHeight - window.innerHeight];
+        })
+        .map((y) => Math.round(Math.min(Math.max(0, y), document.documentElement.scrollHeight - window.innerHeight))),
+    );
+    const bottom = Math.max(...stops);
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), bottom);
+    await page.mouse.move(720, 450);
+    // A wheel spun up for a second, without a pause.
+    const began = Date.now();
+    for (let i = 0; i < 24; i++) {
+      await page.mouse.wheel(0, -100);
+      await page.waitForTimeout(40);
+    }
+    const rest = await restingY(page);
+    const passed = [...new Set(stops)].filter((y) => y > rest + 1 && y < bottom - 1).length;
+    expect(stops.some((y) => Math.abs(y - rest) <= 1)).toBe(true); // lands on a resting place
+    expect(passed).toBeGreaterThanOrEqual(3);
+    expect(Date.now() - began).toBeLessThan(5000);
+  });
+
   test("desktop: the proofs scene pins and scrolls freely, then releases into Experience", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones keep plain momentum scrolling");
     await page.goto("/");

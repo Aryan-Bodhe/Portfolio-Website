@@ -11,12 +11,19 @@
  * and the wheel and the scrolling keys move between them:
  * - From a frame's resting place, one wheel gesture or key press glides to the next frame's top,
  *   or back to the previous one's resting place (its end, when it is taller than the screen).
+ * - A glide takes a little more scrolling in its stride. Scroll on past that (a spinning wheel, a
+ *   longer swipe, a held key) and the glide carries on: from the speed it has, the page follows
+ *   where the scrolling takes it, fast while that is far ahead, and once the scrolling stops it
+ *   slows into the nearest resting place. A new gesture while the page moves heads one resting
+ *   place further. So a quick run of scrolling crosses the page in one movement, through frames
+ *   taller than the screen, and lands on one. A trackpad's fading momentum never carries it on:
+ *   only scrolling that holds up does (a wheel, a key, a finger still moving).
  * - Inside a frame taller than the screen (Experience, the pinned proofs scene) the wheel scrolls
- *   freely, smoothed so it eases to a stop. It stops at the frame's edge, and the next gesture
- *   glides on, so the rest of a trackpad flick can't carry the page past what it was showing.
+ *   freely, smoothed so it eases to a stop. It stops at the frame's edge: the next gesture glides
+ *   on, and so does scrolling on past the edge, but a flick's fading momentum doesn't.
  * - Turning the wheel the other way during a glide turns the glide round.
  * A trackpad sends one swipe as a run of wheel events that fade out. A new gesture is one that
- * starts after a quiet moment, turns direction, or surges past the event before.
+ * starts after a quiet moment, turns direction, or surges while the last one was fading.
  *
  * Why not CSS scroll snap: with snap points a screen apart, Chrome pulls each wheel step back to
  * where it started, so a mouse could not scroll out of the hero. Phones keep their own momentum
@@ -24,21 +31,45 @@
  * With reduced motion none of this runs: links jump, and the wheel scrolls as the browser does.
  */
 const EDGE = 2; // px: a position this close to a resting place counts as there
+const SPARE = 32; // px a frame can run past the screen and still be one screen: its foot is padding
 const QUIET = 200; // ms without wheel events that end a gesture
 const SURGE = 1.6; // a wheel event this much stronger than the last starts a new gesture
 const LINE = 16; // px per line, for wheels that count in lines
 const ARROW = 80; // px an arrow key moves inside a tall frame
 const PAGE = 0.85; // share of the screen a page key moves inside a tall frame
 const SMOOTH = 0.14; // share of the remaining distance a free scroll covers per 60th of a second
+const HOLD = 0.25; // screens of further scrolling a glide takes in its stride before it carries on
+const GAIN = 1.6; // px a carried-on glide's aim moves for each px scrolled past HOLD...
+const LEAD = 1.5; // ...up to this many screens ahead of the page, so letting go stops soon
+const SETTLE = 120; // ms without scrolling that holds up, after which a carried-on glide lands
+const CARRY = 9; // per second: how tightly a carried-on glide follows its aim (a critically damped spring)
+const CARRY_MAX = 6; // px per ms: the fastest a carried-on glide moves
 const GLIDE_BASE = 560; // ms: a glide takes this...
 const GLIDE_PER = 320; // ...plus this for each doubling of its distance in screens...
 const GLIDE_MAX = 1400; // ...and no longer than this
 
 /** A resting place: a frame's top, or for a frame taller than the screen, its end too. */
 type Stop = { el: HTMLElement; edge: "top" | "end" };
-type Run =
-  | { kind: "glide"; dir: number; from: number; to: () => number; start: number; dur: number }
-  | { kind: "free"; pos: number; goal: number; last: number };
+type Glide = { kind: "glide"; dir: number; from: number; to: () => number; start: number; dur: number };
+/**
+ * A carried-on glide: the page follows `to` as a spring, from the speed it had. Once scrolling has
+ * pushed it on (`pushed`), `to` is `aim`, which the scrolling moves; when the scrolling pauses or
+ * fades it is `landing`, and `to` measures the resting place it settled on.
+ */
+type Carry = {
+  kind: "carry";
+  dir: number;
+  to: () => number;
+  aim: number;
+  pushed: boolean;
+  landing: boolean;
+  input: number; // when scrolling last moved the aim
+  pos: number;
+  vel: number;
+  last: number;
+};
+type Free = { kind: "free"; pos: number; goal: number; last: number };
+type Run = Glide | Carry | Free;
 
 /** cubic-bezier(x1, y1, x2, y2) as a function of progress, as CSS draws it. */
 function bezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
@@ -87,6 +118,8 @@ export function initGlide(): void {
   const desktop = window.matchMedia("(hover: hover) and (pointer: fine)");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ease = glideEase();
+  const duration = (dist: number) =>
+    Math.min(GLIDE_MAX, GLIDE_BASE + GLIDE_PER * Math.log2(1 + Math.abs(dist) / window.innerHeight));
 
   const maxY = () => root.scrollHeight - window.innerHeight;
   const clampY = (y: number) => Math.min(Math.max(0, y), maxY());
@@ -94,10 +127,16 @@ export function initGlide(): void {
   const placeOf = (s: Stop) =>
     clampY(s.edge === "top" ? topOf(s.el) : topOf(s.el) + s.el.offsetHeight - window.innerHeight);
 
-  // ---- A glide or a free scroll, run a frame at a time ----
+  // ---- A glide, a carried-on glide or a free scroll, run a frame at a time ----
   let run: Run | null = null;
   let raf = 0;
   let lastSet = NaN; // where this script last put the page, to tell its scrolls from anyone else's
+  let speed = 0; // px per ms the page moved over the last frame, while a run lasts
+  let lastFrame = 0;
+  // The gesture under way: how far it has scrolled that hasn't moved the page on yet (`credit`),
+  // and where it heads before scrolling carries it further (`base`).
+  let credit = 0;
+  let base = 0;
 
   const set = (y: number) => {
     lastSet = y;
@@ -105,17 +144,49 @@ export function initGlide(): void {
   };
   const stop = () => {
     run = null;
+    speed = 0;
+    lastFrame = 0;
+    credit = 0;
     cancelAnimationFrame(raf);
     root.style.removeProperty("overflow-anchor");
     delete root.dataset.linkGlide;
   };
   const tick = (now: number) => {
     if (!run) return;
+    const before = lastSet;
     if (run.kind === "glide") {
       const p = Math.min(1, (now - run.start) / run.dur);
       const to = clampY(run.to());
       set(run.from + (to - run.from) * ease(p));
       if (p >= 1) return stop();
+    } else if (run.kind === "carry") {
+      if (run.pushed && !run.landing && performance.now() - run.input > SETTLE) land(run);
+      // One step of a critically damped spring towards `to`, solved exactly, so any frame length is
+      // stable: it never overshoots, and its speed follows the distance left.
+      const dt = Math.min(now - run.last, 64);
+      run.last = now;
+      const to = clampY(run.to());
+      const w = CARRY / 1000;
+      const off = run.pos - to;
+      const fade = Math.exp(-w * dt);
+      let next = (off + (run.vel + w * off) * dt) * fade;
+      let vel = (run.vel - w * (run.vel + w * off) * dt) * fade;
+      if (Math.abs(vel) > CARRY_MAX) {
+        vel = Math.sign(vel) * CARRY_MAX;
+        next = off + vel * dt;
+      }
+      if ((Math.abs(next) < 0.5 && Math.abs(vel) < 0.05) || Math.sign(next) * Math.sign(off) < 0) {
+        if (run.landing || !run.pushed) {
+          set(to);
+          return stop();
+        }
+        // At the aim while scrolling still moves it: wait there for the next push, or the landing.
+        next = 0;
+        vel = 0;
+      }
+      run.pos = to + next;
+      run.vel = vel;
+      set(run.pos);
     } else {
       const k = 1 - Math.pow(1 - SMOOTH, (now - run.last) / (1000 / 60));
       run.last = now;
@@ -126,6 +197,8 @@ export function initGlide(): void {
       }
       set(run.pos);
     }
+    if (lastFrame && now > lastFrame) speed = (lastSet - before) / (now - lastFrame);
+    lastFrame = now;
     raf = requestAnimationFrame(tick);
   };
   const begin = (next: Run) => {
@@ -137,13 +210,50 @@ export function initGlide(): void {
     if (!running) raf = requestAnimationFrame(tick);
   };
 
+  /**
+   * Glides to `to`: from rest, on the --ease-glide curve. If the page is already moving that way (a
+   * free scroll pushed on past its frame's edge, a link chosen mid-glide), it carries on there from
+   * the speed it has instead of starting again from rest.
+   */
   const glideTo = (to: () => number, dir = 0) => {
-    const from = window.scrollY;
-    const dist = clampY(to()) - from;
-    if (Math.abs(dist) <= EDGE) return stop();
-    const screens = Math.abs(dist) / window.innerHeight;
-    const dur = Math.min(GLIDE_MAX, GLIDE_BASE + GLIDE_PER * Math.log2(1 + screens));
-    begin({ kind: "glide", dir: dir || Math.sign(dist), from, to, start: performance.now(), dur });
+    const at = window.scrollY;
+    const left = clampY(to()) - at;
+    if (Math.abs(left) <= EDGE) return stop();
+    const sign = Math.sign(left);
+    base = clampY(to());
+    if (run && speed * sign > 0) {
+      const last = lastFrame || performance.now();
+      begin({ kind: "carry", dir: dir || sign, to, aim: base, pushed: false, landing: false, input: 0, pos: at, vel: speed, last });
+      return;
+    }
+    begin({ kind: "glide", dir: dir || sign, from: at, to, start: performance.now(), dur: duration(left) });
+  };
+  /** Carries the moving page on towards `aim`, where the scrolling has taken it. */
+  const carryOn = (dir: number, aim: number): Carry => {
+    if (run?.kind === "carry") {
+      const carry = run;
+      carry.aim = aim;
+      carry.to = () => carry.aim;
+      carry.pushed = true;
+      carry.landing = false;
+      carry.input = performance.now();
+      return carry;
+    }
+    const now = performance.now();
+    const carry: Carry = {
+      kind: "carry",
+      dir,
+      to: () => carry.aim,
+      aim,
+      pushed: true,
+      landing: false,
+      input: now,
+      pos: window.scrollY,
+      vel: speed,
+      last: lastFrame || now,
+    };
+    begin(carry);
+    return carry;
   };
   const scrollFreely = (goal: number) => {
     if (run?.kind === "free") run.goal = goal;
@@ -185,7 +295,11 @@ export function initGlide(): void {
   if (frames.length < 2) return;
   const framed = () => desktop.matches && !reduce.matches;
 
-  /** Every resting place, top to bottom, and the stretches between a tall frame's top and end. */
+  /**
+   * Every resting place, top to bottom, and the stretches between a tall frame's top and end. A
+   * frame only a little taller than the screen (SPARE) has just its top, so a gesture is never
+   * spent on the last few pixels of its foot padding.
+   */
   const layout = () => {
     const stops: { y: number; stop: Stop }[] = [];
     const free: { top: number; end: number }[] = [];
@@ -193,7 +307,7 @@ export function initGlide(): void {
       const top = placeOf({ el, edge: "top" });
       const end = placeOf({ el, edge: "end" });
       stops.push({ y: top, stop: { el, edge: "top" } });
-      if (end - top > EDGE) {
+      if (end - top > SPARE) {
         stops.push({ y: end, stop: { el, edge: "end" } });
         free.push({ top, end });
       }
@@ -201,31 +315,90 @@ export function initGlide(): void {
     return { stops, free };
   };
 
+  /** The next resting place past `y` that way, if there is one. */
+  const nextStop = (dir: number, y: number) => {
+    const { stops } = layout();
+    return dir > 0 ? stops.find((s) => s.y > y + EDGE) : stops.findLast((s) => s.y < y - EDGE);
+  };
+
   /** Glides to the next resting place past `y` that way. */
   const glideOn = (dir: number, y: number) => {
-    const { stops } = layout();
-    const ahead = dir > 0 ? stops.find((s) => s.y > y + EDGE) : stops.findLast((s) => s.y < y - EDGE);
+    const ahead = nextStop(dir, y);
     if (ahead) glideTo(() => placeOf(ahead.stop), dir);
-    else if (dir > 0) glideTo(maxY, dir);
+    else if (dir > 0 && maxY() > y + EDGE) glideTo(maxY, dir);
+  };
+
+  /**
+   * Once the scrolling that carried a glide on pauses or fades, it lands: inside a frame taller
+   * than the screen, where it was headed; otherwise on the resting place nearest that.
+   */
+  const land = (carry: Carry) => {
+    carry.landing = true;
+    const aim = clampY(carry.aim);
+    const { stops, free } = layout();
+    if (free.some((z) => aim > z.top + EDGE && aim < z.end - EDGE)) {
+      carry.to = () => aim;
+      return;
+    }
+    const near = stops.reduce<(typeof stops)[number] | undefined>(
+      (best, s) => (!best || Math.abs(s.y - aim) < Math.abs(best.y - aim) ? s : best),
+      undefined,
+    );
+    if (!near) return;
+    carry.aim = near.y;
+    carry.to = () => placeOf(near.stop);
   };
 
   /**
    * One wheel event or key press: `by` px that way inside a tall frame, or, for a new gesture at a
-   * resting place, a glide to the next one.
+   * resting place, a glide to the next one. More scrolling the same way carries a glide on, if it
+   * holds up (`steady`: not a trackpad's fading momentum).
    */
-  const step = (dir: number, by: number, fresh: boolean) => {
-    if (run?.kind === "glide") {
-      if (dir !== run.dir) glideOn(dir, window.scrollY); // turns round
+  const step = (dir: number, by: number, fresh: boolean, steady: boolean) => {
+    const size = Math.abs(by);
+    if (fresh) credit = 0;
+    const hold = HOLD * window.innerHeight;
+
+    if (run && run.kind !== "free") {
+      if (dir !== run.dir) return glideOn(dir, window.scrollY); // turns round
+      if (fresh) {
+        // A new gesture heads one resting place further than the page was headed.
+        const headed = run.kind === "carry" && run.pushed && !run.landing ? run.aim : clampY(run.to());
+        base = nextStop(dir, headed)?.y ?? headed;
+        carryOn(dir, base);
+        return;
+      }
+      if (!steady) return; // momentum fading: it lands SETTLE after the scrolling stopped holding up
+      credit += size;
+      const push = Math.max(0, credit - hold) * GAIN;
+      if (run.kind === "glide" && !push) return; // within the glide's stride
+      // Pushed on no further than LEAD ahead of the page (or of where the gesture was headed).
+      const lead = LEAD * window.innerHeight;
+      const reach = dir > 0 ? Math.max(base, window.scrollY + lead) : Math.min(base, window.scrollY - lead);
+      const aim = dir > 0 ? Math.min(base + push, reach) : Math.max(base - push, reach);
+      carryOn(dir, aim);
       return;
     }
+
     // Where the page is headed: a free scroll still easing out counts as already there.
     const y = run?.kind === "free" ? run.goal : window.scrollY;
     const zone = layout().free.find((z) => y >= z.top - EDGE && y <= z.end + EDGE);
     if (zone && (dir > 0 ? y < zone.end - EDGE : y > zone.top + EDGE)) {
-      scrollFreely(Math.min(Math.max(y + by, zone.top), zone.end));
+      const goal = Math.min(Math.max(y + by, zone.top), zone.end);
+      scrollFreely(goal);
+      // Scrolling that runs on past the frame's edge counts towards gliding on.
+      if (steady) credit += Math.abs(y + by - goal);
+      if (credit > hold) {
+        glideOn(dir, goal);
+        credit = 0;
+      }
       return;
     }
-    if (fresh) glideOn(dir, y);
+    if (steady) credit += size;
+    if (fresh || credit > hold) {
+      glideOn(dir, y);
+      credit = 0;
+    }
   };
 
   /** True when the wheel is over something that scrolls by itself that way (a code block). */
@@ -242,6 +415,7 @@ export function initGlide(): void {
   let lastWheel = -Infinity;
   let lastDir = 0;
   let lastSize = 0;
+  let fading = false; // the gesture has been fading since it peaked (held through level events)
   window.addEventListener(
     "wheel",
     (e) => {
@@ -251,11 +425,15 @@ export function initGlide(): void {
       const dy = e.deltaY * (e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? window.innerHeight : 1);
       const dir = Math.sign(dy);
       const size = Math.abs(dy);
-      const fresh = e.timeStamp - lastWheel > QUIET || dir !== lastDir || size > lastSize * SURGE;
+      // A surge counts only while the last gesture was fading, so a swipe that is still picking up
+      // speed is never read as several.
+      const fresh = e.timeStamp - lastWheel > QUIET || dir !== lastDir || (fading && size > lastSize * SURGE);
+      const weaker = !fresh && size < lastSize;
+      fading = weaker || (fading && !fresh && size <= lastSize);
       lastWheel = e.timeStamp;
       lastDir = dir;
       lastSize = size;
-      step(dir, dy, fresh);
+      step(dir, dy, fresh, !weaker);
     },
     { passive: false },
   );
@@ -281,6 +459,6 @@ export function initGlide(): void {
     e.preventDefault();
     const [dir, by] = key;
     if (by === "all") return glideTo(() => (dir > 0 ? maxY() : 0), dir);
-    step(dir, dir * (by === "arrow" ? ARROW : window.innerHeight * PAGE), !e.repeat);
+    step(dir, dir * (by === "arrow" ? ARROW : window.innerHeight * PAGE), !e.repeat, true);
   });
 }
