@@ -3,7 +3,8 @@
  * Projects: a looping carousel of large rounded slides, one per project, each opening its case
  * study. Lucy opens in the centre with the last project at the left and the next at the right,
  * smaller and dimmed (carousel.ts: buttons, arrow keys, drag, swipe, a click on a side slide; the
- * "1 of 5" count). No autoplay. Without JavaScript it is a native scroller with snap points.
+ * "1 of 5" count). It moves on by itself every --project-interval, timed by a ring on its pause
+ * button. Without JavaScript it is a native scroller with snap points.
  * Until real screenshots exist, each slide shows the project's code-drawn art.
  */
 import { getCollection } from "astro:content";
@@ -18,7 +19,12 @@ const total = projects.length;
   <div class="page head">
     <h2 class="t-h2" id="projects-title">Projects</h2>
     <div class="controls" data-controls hidden>
-      <p class="count t-meta" aria-live="polite"><span data-current>1</span> of {total}</p>
+      <p class="count t-meta" aria-live="polite" data-slide-count><span data-current>1</span> of {total}</p>
+      <button class="nav play" type="button" data-play aria-controls="project-track" aria-pressed="false" aria-label="Pause the projects slideshow">
+        <svg class="ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="21.25" pathLength="1" data-ring></circle></svg>
+        <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="2.75" height="10" rx="1"></rect><rect x="9.25" y="3" width="2.75" height="10" rx="1"></rect></svg>
+        <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.4v9.2a.75.75 0 0 0 1.14.64l7.5-4.6a.75.75 0 0 0 0-1.28l-7.5-4.6A.75.75 0 0 0 5 3.4Z"></path></svg>
+      </button>
       <button class="nav" type="button" data-prev aria-controls="project-track" aria-label="Previous project">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"></path></svg>
       </button>
@@ -103,6 +109,46 @@ const total = projects.length;
   }
   .nav:active {
     transform: translateY(1px);
+  }
+  /* The pause button times the next move: a ring fills round its edge over --project-interval,
+     and stops where it is while the carousel is held (keyboard focus inside, off screen, a hidden
+     tab, a drag). Paused, the ring is gone and the button offers play. */
+  .play {
+    position: relative;
+  }
+  .play .ring {
+    position: absolute;
+    inset: -1px;
+    width: calc(100% + 2px); /* over the button's 1px border */
+    height: calc(100% + 2px);
+    rotate: -90deg;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  .is-autoplay .play .ring circle {
+    animation: ring var(--project-interval) linear forwards;
+  }
+  .is-autoplay.is-held .play .ring circle {
+    animation-play-state: paused;
+  }
+  @keyframes ring {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .play .icon-pause,
+  .play .icon-play {
+    fill: currentColor;
+    stroke: none;
+  }
+  .play .icon-play,
+  .play[aria-pressed="true"] .icon-pause {
+    display: none;
+  }
+  .play[aria-pressed="true"] .icon-play {
+    display: block;
   }
   @media (hover: hover) {
     .nav:hover {
@@ -312,6 +358,27 @@ const total = projects.length;
     }
     .count {
       margin-right: var(--s-1);
+    }
+  }
+  /* A phone's title row has room for the title and three buttons, not the count too: there the
+     count is read out but not shown (the neighbours at the sides already say there are more). */
+  @media (max-width: 640px) {
+    .head {
+      gap: var(--s-3);
+    }
+    .count {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+  /* Narrower than a 375px phone, the buttons end on the page's edge rather than the slide's. */
+  @media (max-width: 374px) {
+    .is-loop .controls {
+      margin-right: 0;
     }
   }
 </style>

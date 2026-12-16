@@ -106,6 +106,7 @@
   --dur-slide: 900ms;
   --dur-move: 560ms; /* a carousel moving one slide */
   --hero-interval: 7s;
+  --project-interval: 7s; /* the projects loop moving on by itself */
 
   /* Focus */
   --focus-ring: 2px solid var(--signal);

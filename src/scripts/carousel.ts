@@ -3,7 +3,14 @@
  * the left and the next at the right, smaller and dimmed; going past either end carries on round.
  * The buttons, the arrow keys on the focused carousel, a drag with the mouse, a swipe, a sideways
  * trackpad swipe and a click on a side slide each move one slide. Only the centre slide can be
- * used (the others are inert), and the "1 of 5" count is announced as it changes.
+ * used (the others are inert).
+ *
+ * It moves on by itself when the ring on the pause button fills (a CSS animation over
+ * --project-interval); every move starts the ring again, so a slide someone picked gets the full
+ * time. Keyboard focus inside, an off-screen carousel, a hidden tab or a drag hold the ring where
+ * it is; hovering doesn't, since nothing would show why it stopped. The pause button stops it, and
+ * reduced motion starts it paused. The "1 of 5" count is announced only while it is paused, so a
+ * screen reader isn't interrupted every few seconds.
  *
  * Without this script the track stays a native scroller with snap points, which works by swipe,
  * trackpad and arrow keys too.
@@ -22,7 +29,10 @@ export function initCarousel(root: HTMLElement): void {
   const prev = root.querySelector<HTMLButtonElement>("[data-prev]");
   const next = root.querySelector<HTMLButtonElement>("[data-next]");
   const current = root.querySelector<HTMLElement>("[data-current]");
-  if (!track || slides.length < 3 || !controls || !prev || !next || !current) return;
+  const count = root.querySelector<HTMLElement>("[data-slide-count]");
+  const play = root.querySelector<HTMLButtonElement>("[data-play]");
+  const ring = root.querySelector<SVGElement>("[data-ring]");
+  if (!track || slides.length < 3 || !controls || !prev || !next || !current || !count || !play || !ring) return;
 
   const n = slides.length;
   let index = 0;
@@ -49,6 +59,27 @@ export function initCarousel(root: HTMLElement): void {
     void track.offsetWidth; // apply those places before transitions come back
     for (const slide of slides) slide.style.removeProperty("transition");
     current.textContent = String(index + 1);
+    // The ring starts again for the new slide.
+    ring.style.animation = "none";
+    void ring.getBoundingClientRect();
+    ring.style.removeProperty("animation");
+  };
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  type Hold = "focus" | "offscreen" | "hidden" | "drag";
+  const holds = new Set<Hold>();
+  let paused = reduce.matches;
+  const sync = () => {
+    root.classList.toggle("is-autoplay", !paused);
+    root.classList.toggle("is-held", holds.size > 0);
+    play.setAttribute("aria-pressed", String(paused));
+    play.setAttribute("aria-label", paused ? "Play the projects slideshow" : "Pause the projects slideshow");
+    count.setAttribute("aria-live", paused ? "polite" : "off");
+  };
+  const hold = (h: Hold, on: boolean) => {
+    if (on) holds.add(h);
+    else holds.delete(h);
+    sync();
   };
 
   const move = (step: number) => {
@@ -60,6 +91,24 @@ export function initCarousel(root: HTMLElement): void {
 
   prev.addEventListener("click", () => move(-1));
   next.addEventListener("click", () => move(1));
+  play.addEventListener("click", () => {
+    paused = !paused;
+    sync();
+  });
+  ring.addEventListener("animationend", () => {
+    if (!paused && holds.size === 0) move(1);
+  });
+  // Only keyboard focus holds: a click on a button also focuses it.
+  root.addEventListener("focusin", (e) => hold("focus", (e.target as Element).matches(":focus-visible")));
+  root.addEventListener("focusout", (e) => {
+    if (!root.contains(e.relatedTarget as Node | null)) hold("focus", false);
+  });
+  document.addEventListener("visibilitychange", () => hold("hidden", document.hidden));
+  new IntersectionObserver(([entry]) => hold("offscreen", !entry!.isIntersecting), { threshold: 0.5 }).observe(track);
+  reduce.addEventListener("change", () => {
+    if (reduce.matches) paused = true;
+    sync();
+  });
   track.addEventListener("keydown", (e) => {
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
     e.preventDefault();
@@ -106,6 +155,7 @@ export function initCarousel(root: HTMLElement): void {
       const far = Math.abs(dx) > width() * SWIPE || Math.abs(speed) > FLICK;
       track.classList.remove("is-dragging");
       track.style.setProperty("--drag", "0px");
+      hold("drag", false);
       if (!cancelled && far) move(dx < 0 ? 1 : -1);
       swallowClick = !cancelled;
     }
@@ -132,6 +182,7 @@ export function initCarousel(root: HTMLElement): void {
       dragging = true;
       track.setPointerCapture(e.pointerId);
       track.classList.add("is-dragging");
+      hold("drag", true);
     }
     if (e.timeStamp > lastT) speed = (e.clientX - lastX) / (e.timeStamp - lastT);
     lastX = e.clientX;
@@ -169,4 +220,5 @@ export function initCarousel(root: HTMLElement): void {
   root.classList.add("is-loop");
   controls.hidden = false;
   render(true);
+  sync();
 }

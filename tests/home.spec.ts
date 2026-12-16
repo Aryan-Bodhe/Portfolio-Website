@@ -158,6 +158,9 @@ test.describe("home", () => {
     await page.goto("/#projects");
     await restingY(page); // the jump to #projects glides
     const section = page.locator("#projects");
+    // The trace above it changes height as it plays, which can move the section after the jump.
+    await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    await section.locator("[data-play]").click(); // no move on its own mid-test
     const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect(links).toEqual(["/work/lucy", "/work/flight-pricing", "/work/novaplay", "/work/equation-solver", "/work/ball-tree"]);
     const count = section.locator("[data-current]");
@@ -180,9 +183,10 @@ test.describe("home", () => {
     await expect(centre).toHaveText("Ball tree k-NN");
     await section.locator("[data-next]").click();
     await expect(count).toHaveText("1");
-    // A click on the slide at the right brings it to the centre.
-    const peek = await slide("Flight pricing model").boundingBox();
-    await page.mouse.click(Math.min(peek!.x + 12, page.viewportSize()!.width - 4), peek!.y + peek!.height / 2);
+    // A click on the slide at the right brings it to the centre (once the row has settled).
+    await page.waitForFunction(() => [...document.querySelectorAll("#projects [data-slide]")].every((el) => !el.getAnimations().length));
+    // (It is inert, so the click lands on the track; force skips Playwright's check for that.)
+    await slide("Flight pricing model").click({ position: { x: 12, y: 40 }, force: true });
     await expect(count).toHaveText("2");
     // Arrow keys on the focused carousel.
     await section.locator("[data-track]").focus();
@@ -197,6 +201,7 @@ test.describe("home", () => {
     await page.goto("/#projects");
     await restingY(page);
     const section = page.locator("#projects");
+    await section.locator("[data-play]").click(); // no move on its own mid-test
     const count = section.locator("[data-current]");
     const box = (await section.locator("[data-slide].is-current").boundingBox())!;
     const y = box.y + box.height / 3;
@@ -219,6 +224,36 @@ test.describe("home", () => {
     await page.mouse.wheel(120, 0);
     await expect(count).toHaveText("3");
     expect(await restingY(page)).toBe(y0);
+  });
+
+  test("projects: moves on by itself, and the pause button stops it", async ({ page }) => {
+    await page.goto("/#projects");
+    await restingY(page);
+    await page.addStyleTag({ content: ":root{--project-interval:900ms}" });
+    const section = page.locator("#projects");
+    const count = section.locator("[data-current]");
+    const play = section.locator("[data-play]");
+    await section.locator("[data-next]").click(); // starts the ring again at the short interval
+    await expect(count).toHaveText("2");
+    await expect(count).toHaveText("3", { timeout: 5000 });
+    // While it moves on by itself, the count isn't announced.
+    await expect(section.locator("[data-slide-count]")).toHaveAttribute("aria-live", "off");
+    await play.click();
+    await expect(play).toHaveAttribute("aria-pressed", "true");
+    await expect(play).toHaveAccessibleName("Play the projects slideshow");
+    await expect(section.locator("[data-slide-count]")).toHaveAttribute("aria-live", "polite");
+    const stopped = await count.textContent();
+    await page.waitForTimeout(1500);
+    await expect(count).toHaveText(stopped!);
+  });
+
+  test("projects: holds while keyboard focus is inside it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard focus is a desktop behaviour");
+    await page.goto("/#projects");
+    await restingY(page);
+    await page.locator("#projects [data-track]").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(page.locator("#projects")).toHaveClass(/is-held/);
   });
 
   test("about and hire: the dock's sections exist and offer a way to get in touch", async ({ page }) => {
@@ -330,6 +365,7 @@ test.describe("reduced motion", () => {
     await page.goto("/");
     await expect(page.locator("[data-hero]")).not.toHaveClass(/is-autoplay/);
     await expect(page.locator("[data-pause]")).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("#projects [data-play]")).toHaveAttribute("aria-pressed", "true");
     await page.locator("#trace-console").scrollIntoViewIfNeeded();
     await page.locator("[data-prompt='thinking']").click();
     await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
