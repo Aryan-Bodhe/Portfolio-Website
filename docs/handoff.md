@@ -1,6 +1,6 @@
 # Handoff (16 Dec 2026)
 
-Where phase 1 stands, what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2's sections all built), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
 **Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
 - PR #1 (`chore/session-setup`) is merged as `50144e4`.
@@ -211,65 +211,89 @@ Aryan: "no issues, let's commit what we have and move ahead; we'll return to the
 
 Come back to them before launch (phase 4's screenshot gates are the natural point).
 
-## Phase 2, unit 1: Experience (branch `phase2/experience`)
-The branch is stacked on `phase1/round5-fixes`, since `main` doesn't have that work yet. Once PR #2 is squash-merged, rebase it with `git rebase --onto origin/main phase1/round5-fixes phase2/experience`.
+## Phase 2: the whole page is built (16 Dec 2026)
+Aryan asked for the rest of the site to be built out in one go ("chart out the rest of the website… I have a number of changes in mind that we can implement once you build all out"), plus a Makefile. Each unit is its own branch with one commit, stacked in this order. Nothing after `phase1/round5-fixes` is pushed yet.
 
-**Built**
-- **Content collections** (`src/content.config.ts`): an `experience` collection with one Markdown file per role in `src/content/experience/`. The frontmatter holds `org`, `role`, `start`, `end` and `summary`; the body holds the points.
-- **The Experience section** (`#experience`, `src/components/scenes/Experience.astro`), right after "Ask my portfolio":
-  - a timeline of roles, newest first;
-  - who and when on the left, then one large sentence and the points on the right;
-  - hairlines between rows, with no cards and no logos.
-- **The two roles**, at résumé level:
-  - Expedia/COMET;
-  - Rainbow Money, with the three tools linked inline to their public repos:
-    - withdrawal plan calculator: `Rainbow-Money-SWPC`;
-    - goal calculator: `Rainbow-Money-Goal-Calculator`;
-    - finance health analyzer: `Rainbow-Money-PFHC`.
-- **A shared `.prose` style** for rendered Markdown (lists, inline links), which the case studies will reuse.
-- **New `--underline` and `--underline-offset` tokens**, which the header's Résumé link now uses too.
-- **`src/lib/format.ts`:**
-  - `monthRange()` gives "May–Jul 2026", with a word joiner after the dash and a no-break space before the year;
-  - it also exports the shared `NBSP` and `WJ`. The older copies in `site.ts` and `traces.ts` can move to it in a later cleanup.
-- **`scripts/shoot.mjs`** now also saves each built scene whole, as `<viewport>-<id>.png`.
-- **Two tests:**
-  - roles render newest first with their dates, and the repo links are correct;
-  - Experience reads without JavaScript.
+| Branch | Commit | What it adds |
+|---|---|---|
+| `phase1/round5-fixes` | `88e7b44` | Phase 1 critique rounds 5–9 (pushed; PR #2) |
+| `phase2/experience` | `1013e6c` | Content collections; the Experience timeline |
+| `chore/makefile` | `5b4593d` | `make` shortcuts (`make` lists them) |
+| `phase2/education` | `a7a952f` | Education and ranks; awards in the Person JSON-LD |
+| `phase2/projects` | `02f0797` | Projects carousel; five `/work/<slug>` case studies; two new code-drawn arts |
+| `phase2/about-hire` | `e813516` | About (bio draft) and Hire me (four steps, ways to get in touch) |
+| `phase2/proofs-scene` | `f1365af` | "From proofs to production", CSS scroll-driven |
+| `phase2/footer` | (this commit) | The footer sign-off; this handoff |
 
-**Copy for your voice pass** (facts are from the résumé and the repos' READMEs):
-- **Summaries:**
-  - "I built and shipped COMET, an AI agent that on-call engineers use to triage pipeline incidents from Slack."
-  - "I built three financial planning tools that thousands of people use, across more than $10M in managed assets."
-- **What I changed from the résumé:**
-  - I left out EGDQ and XCom: internal names that mean nothing outside Expedia. EGDQ reads "data-quality results", as in the Ask console.
-  - The performance-review point names two of its three qualities. Without "clear communication" it doesn't read as a list of three.
-  - "Safe mutations" reads "its write actions are guarded", as in the Ask console.
-- **The goal calculator is your résumé's "Statistical Financial Planning Tool"**, going by its README (Monte Carlo, probability of reaching the goal). Correct me if that's wrong.
+**Merging the stack.** Open the PRs in the table's order, each based on the branch above it. After a squash-merge, rebase the next branch onto `main`, for example `git rebase --onto origin/main phase1/round5-fixes phase2/experience`, then the same for each branch after it, using the branch above as the old base.
 
-**Checks**
-- `npx astro check`: 0 errors, 0 warnings, 0 hints.
-- `npm run build`: completed.
-- Playwright: 19 passed, 1 skipped (the mobile hover test).
-- Screenshots: `.screens/r22` at 390, 768, 1024 and 1440, including `*-experience.png`.
+**Page order (home):** hero, then Ask my portfolio, then:
+1. From proofs to production
+2. Experience
+3. Education
+4. Projects
+5. About
+6. Hire me
+7. Footer
 
-**Self-review against `docs/design.md`**
-- No eyebrows, no all-caps, no middle dots, no arrows on links.
-- No cards, and no big-number stat tiles: the figures sit in sentences.
-- Tokens only.
-- Measure capped, headlines balanced, and no-break spaces before units.
+About comes before Hire so the page order matches the dock (Experience, Projects, About, Hire me) and ends on the call to action.
+
+**What each unit does** (the design rules are in `docs/design.md` under "Space and layout"):
+- **Experience:** one Markdown file per role in `src/content/experience/`. Each row is a timeline row: who and when on the left; one sentence at `--step-2`, then the points, on the right. Rainbow Money's three tools link inline to their public repos (`Rainbow-Money-SWPC`, `-Goal-Calculator`, `-PFHC`).
+- **Education:** the one centred section. "All-India rank 2,415 in JEE Advanced." at `--step-4`, then a ledger of JEE Main, UGEE, MHT-CET and the Innov-AI-thon prize, each explained for readers outside India. The data is in `src/data/education.ts`, which also feeds the Person JSON-LD `award` list.
+- **Projects:** a native scroll-snap carousel (buttons and "1 of 5" added by `src/scripts/carousel.ts`, no autoplay). There are five case studies in `src/content/projects/`, written only from the résumé and each repo's public README, with teammates unnamed. Each slide and case study shows code-drawn art until your screenshots arrive: Lucy has the agent trace, flight pricing the routes, NovaPlay a new torrent piece map, the equation solver a new crops-to-roots drawing, and the ball tree the ball tree. `HeroArt` gained `frame="slide"`.
+- **About:** the bio is in `src/data/about.md`, laid out on the Experience grid. The portrait slot is the left column, under "About".
+- **Hire me:** four numbered steps (Scope, Prototype, Harden, Hand over), then "Email me about a project" (it becomes "Book a 20-minute call" once `calUrl` is set), "Copy email" and the address.
+- **From proofs to production:** a `--step-5` line slides sideways on scroll, between tilted cards of project art. It uses CSS `view-timeline`, not GSAP. Under reduced motion or without support, it wraps and stands still.
+- **Footer:** name and availability, links, then the copyright and a colophon.
+- **Makefile:**
+  - `make preview` and `make stop` start and stop the background server;
+  - `make verify` runs check, build and tests;
+  - `make shots` saves to the next free `.screens/rNN`.
+
+**Decisions I made that you can reverse**
+- **Hire's steps are a static row, not the slider in the plan.** Four short steps fit side by side, and a slider would hide three of them.
+- **The sliding-text scene uses CSS scroll-driven animation instead of GSAP.** That means no script; Firefox gets the static version. GSAP is still a dependency but unused, and can be removed in phase 3.
+- **The carousel count reads "1 of 5", not "01 / 05".** Plain words.
+- **Code blocks have no syntax colours.** That matches a monochrome site (`markdown.syntaxHighlight: false`).
+- **The ball tree's reading list leaves out the third paper in the repo's README.** I couldn't confirm its title.
+
+**Copy for your voice pass** (facts from the résumé and public READMEs only)
+- **Experience summaries and points.** EGDQ and XCom are left out as internal names. The performance-review point names two of its three qualities.
+- **The goal calculator stands for your résumé's "Statistical Financial Planning Tool"**, going by its README. Correct me if that's wrong.
+- **Education:** "That rank took me to Mathematics & Computing at IIT Hyderabad".
+- **All five case studies**, especially:
+  - Lucy's "Version 1.0 runs on GPT-5.4-mini", from its README;
+  - the flight model's findings, rounded from the README: $31, about $34, R² to two places.
+- **The About bio has two `[brackets]` only you can fill:** what you're looking for after 2027, and life away from a keyboard. Both must be filled before launch.
+- **Hire's four steps and the lead line.** They describe how you'd work, so check you'd stand by "a working version in about a week".
+- **The footer colophon.**
+
+**Checks (branch `phase2/footer`)**
+- `make verify`: 0 errors, 0 warnings, 0 hints. The build has 6 pages.
+- Playwright: 41 passed, 1 skipped (the mobile hover test).
+- Screenshots:
+  - `.screens/r27` has every scene at 390, 768, 1024 and 1440 (`*-experience`, `*-education`, `*-projects`, `*-about`, `*-hire`), plus full pages;
+  - `.screens/r26` has the sliding-text scene at 30, 50 and 70% scroll, plus its static version;
+  - `.screens/r24` has two case studies.
+- The full-page captures show the sliding line out of place. Full-page capture resizes the viewport, which throws off the scroll timeline; the r26 shots at real scroll positions are the true picture.
+
+**Not done, and why**
+- **No blind-critique round on the new sections.** Per your direction, design rounds wait until you've given your changes.
+- **The Résumé links still 404** until your phone-free PDF lands in `public/resume.pdf`.
 
 ## Next steps
-1. Aryan opens the PR for `phase1/round5-fixes` on GitHub and merges it.
-2. Phase 2, one branch per unit, in this order:
-   1. ~~content collections and the Experience section (`#experience`)~~ (built on `phase2/experience`, see above);
-   2. Education and ranks (`#education`), next;
-   3. the projects carousel plus the `/work/<slug>` case studies;
-   4. Hire (`#hire`) and About (`#about`), with the bio draft;
-   5. "From proofs to production";
-   6. the footer.
-
-   Each unit gets the usual checks (`astro check`, build, Playwright) and a self-review against `docs/design.md`. Per Aryan, the blind-critique loop waits until the rest works.
-3. Before launch: the deferred design decisions below, then a critique round over the whole site.
+1. **You:** go through the built site (`make preview`, then http://localhost:4321) and list your changes. Then we apply them, on the branch of the unit each one touches or on a new branch on top.
+2. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack").
+3. **Phase 3 (polish):**
+   - OG images per page, a designed 404, the favicon monogram, RSS (once writing exists);
+   - remove the unused GSAP;
+   - responsive checks down to 360px; media weight;
+   - `scripts/encode-hero.sh`.
+4. **Before launch:**
+   - the deferred gate-3 design decisions;
+   - your photos and screenshots replacing the interim art;
+   - a critique round over the whole site.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**
@@ -291,24 +315,13 @@ The branch is stacked on `phase1/round5-fixes`, since `main` doesn't have that w
 - **Node update:** you're on Node 22.23.3, and Astro 7.4.2 and later need 22.23.4 or newer.
   - Run `nvm install 22`, then upgrade to Astro 7.5.x.
   - That also clears the 4 moderate `npm audit` warnings.
-- **Links that 404 until phase 2:** the header's and footer's Résumé (needs your phone-free PDF), `/work/lucy` and `/work/ball-tree`, and the dock's Projects, About and Hire me anchors (those sections don't exist yet; Experience now does).
-- **Footer:** it's a placeholder. The redesign is phase 2.
+- **Links that 404:** only the header's and footer's Résumé, until your phone-free PDF is in `public/resume.pdf`. Every dock anchor and `/work/` link now resolves.
 - **README licence:** it says "Code © Aryan Bodhe, all rights reserved". Say if you'd rather put the code under MIT. The copy, art and résumé would then need their own all-rights-reserved line, since MIT would otherwise cover them too.
 - **Show your friend:** a designer's read on the hero and the console is still worth having.
 
 ## Phases 2–5
-- **Phase 2 (content):**
-  - Build these sections:
-    - "From proofs to production" (sliding text and media cards);
-    - Experience `#experience` (Expedia/COMET, plus Rainbow Money with its three tools linking to their repos);
-    - Education and ranks `#education`;
-    - a projects carousel;
-    - Hire `#hire` (a stepped "how I'd build your agent");
-    - About `#about` (with a bio draft for your edit).
-  - Write `/work/<slug>` MDX case studies for the 5 projects. The flight-routes art can go in the flight project.
-  - Set up content collections.
-  - Redesign the footer.
-- **Phase 3 (polish):** OG images, RSS, JSON-LD, a designed 404, the favicon monogram, `scripts/encode-hero.sh`, responsive down to 360px, reduced motion, and media weight.
+- **Phase 2 (content):** built; see "Phase 2: the whole page is built". What's left is your changes, then your media replacing the interim art.
+- **Phase 3 (polish):** OG images, RSS, a designed 404, the favicon monogram, `scripts/encode-hero.sh`, responsive down to 360px, reduced motion, and media weight.
 - **Phase 4 (verify):** Lighthouse on mobile (Performance ≥ 90; Accessibility, Best Practices and SEO ≥ 95), external link checks, and screenshot review gates on the finished site.
 - **Phase 5 (deploy, confirming each step with you):** a GitHub repo, Cloudflare, buying and attaching the domain, analytics, Search Console, then pointing GitHub, its README and LinkedIn at the domain.
 - **Deferred:** I write the hero video prompts and you generate the videos (`docs/hero-video-brief.md`).
@@ -321,4 +334,5 @@ The branch is stacked on `phase1/round5-fixes`, since `main` doesn't have that w
 - A Cal.com link (a free account with a 20-minute event).
 - Your domain choice (`aryanbodhe.com` is recommended, via Cloudflare Registrar).
 - The availability line.
-- A voice pass on all copy.
+- A voice pass on all copy, including the two `[brackets]` in the About bio.
+- Your list of changes to the built site.

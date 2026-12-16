@@ -94,6 +94,13 @@ test.describe("home", () => {
     expect(await page.evaluate(() => (window as unknown as { starts: number }).starts)).toBe(1);
   });
 
+  test("footer: availability and the four links", async ({ page }) => {
+    await page.goto("/");
+    const footer = page.locator("footer");
+    await expect(footer.getByText("Open to freelance agent builds.")).toBeVisible();
+    await expect(footer.locator(".links a")).toHaveText(["Email", "GitHub", "LinkedIn", "Résumé"]);
+  });
+
   test("dock links point at page sections", async ({ page }) => {
     await page.goto("/");
     const hrefs = await page.locator(".dock a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
