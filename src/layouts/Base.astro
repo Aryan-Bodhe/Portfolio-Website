@@ -2,6 +2,7 @@
 import { Font } from "astro:assets";
 import "@/styles/global.css";
 import { site } from "@/config/site";
+import { awards, degree } from "@/data/education";
 import Header from "@/components/Header.astro";
 import Dock from "@/components/Dock.astro";
 
@@ -25,9 +26,10 @@ const person = {
   email: `mailto:${site.email}`,
   alumniOf: {
     "@type": "CollegeOrUniversity",
-    name: "Indian Institute of Technology Hyderabad",
+    name: degree.schoolFull,
     sameAs: "https://www.iith.ac.in",
   },
+  award: awards,
   sameAs: [site.socials.github, site.socials.linkedin],
   knowsAbout: ["AI agents", "Large language models", "Data engineering", "Machine learning"],
 };

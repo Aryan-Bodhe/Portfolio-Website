@@ -115,6 +115,15 @@ test.describe("home", () => {
     ]);
   });
 
+  test("education: leads with the JEE Advanced rank, then the ledger", async ({ page }) => {
+    await page.goto("/#education");
+    const section = page.locator("#education");
+    await expect(section.locator("h2")).toHaveText(/All-\u2060?India rank\s2,415 in JEE\sAdvanced\./);
+    await expect(section.locator("dt")).toHaveText(["JEE\u00A0Main", "UGEE", "MHT-\u2060CET", "Innov-\u2060AI-\u2060thon"]);
+    // The hero's third slide sends people here.
+    await expect(page.locator("a[href='#education']").first()).toBeAttached();
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
     const results = await new AxeBuilder({ page }).analyze();

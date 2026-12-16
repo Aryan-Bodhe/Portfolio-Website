@@ -74,6 +74,7 @@
 
   --page-x: clamp(20px, 5vw, 72px);
   --page-max: 1440px;
+  --narrow: 56rem; /* a centred block narrower than the grid: the education ledger */
   --gutter: clamp(16px, 2vw, 24px);
   --scene-y: clamp(88px, 11vw, 160px);
   --dock-clear: 104px; /* room kept free above the floating dock */

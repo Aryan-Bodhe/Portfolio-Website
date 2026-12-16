@@ -1,0 +1,94 @@
+---
+/**
+ * Education and ranks: the one section set centred. It leads with the rank that took Aryan to an
+ * IIT as a single large sentence, then a quiet ledger of the other ranks and the hackathon prize.
+ * Figures sit in sentences and rows, not stat tiles.
+ */
+import { achievements, degree, lead } from "@/data/education";
+import { NBSP, WJ } from "@/lib/format";
+---
+
+<section class="education scene" id="education" aria-labelledby="education-title">
+  <div class="page inner">
+    <h2 class="statement t-h1" id="education-title">
+      <span class="visually-hidden">Education: </span>All-{WJ}India rank{NBSP}{lead.rank} in {lead.exam}.
+    </h2>
+    <p class="t-lead context">
+      {lead.exam} is {lead.explainer}. That rank took me to {degree.programme} at {degree.school}, class of{NBSP}{degree.classOf}.
+    </p>
+    <dl class="ledger">
+      {
+        achievements.map((a) => (
+          <div class="row">
+            <dt>{a.name}</dt>
+            <dd class="what">{a.what}</dd>
+            <dd class="result">{a.result}</dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>
+
+<style>
+  .inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+  .statement {
+    max-width: 14ch;
+  }
+  .context {
+    max-width: 40ch;
+    margin-top: var(--s-5);
+  }
+  /* The ledger is a centred block whose rows read left to right, like a table. */
+  .ledger {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr) max-content;
+    column-gap: var(--s-6);
+    width: 100%;
+    max-width: var(--narrow);
+    margin-top: var(--s-8);
+    text-align: left;
+    border-bottom: 1px solid var(--line-2);
+  }
+  /* Rows share the ledger's columns (subgrid), so names, descriptions and results line up. */
+  .row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  dt {
+    font-weight: var(--w-control);
+  }
+  .what {
+    color: var(--ink-2);
+  }
+  .result {
+    text-align: right;
+    font-weight: var(--w-control);
+    white-space: nowrap;
+  }
+  /* Phones: name and result on one line, what it is beneath. */
+  @media (max-width: 640px) {
+    .ledger {
+      grid-template-columns: minmax(0, 1fr) max-content;
+      column-gap: var(--s-4);
+    }
+    .row {
+      row-gap: var(--s-1);
+    }
+    .what {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      font-size: var(--step--1);
+      line-height: var(--step--1-lh);
+    }
+  }
+</style>
