@@ -3,6 +3,7 @@
  * Steps are server-rendered in their finished state (readable without JS);
  * a run resets them to pending and walks through plan → tool calls → answer.
  */
+import { copyEmail } from "./copy-email";
 import { GAP, LEAD, stepDuration } from "./trace-timing";
 
 export function initTrace(): void {
@@ -139,18 +140,9 @@ export function initTrace(): void {
   window.addEventListener("resize", () => lists.forEach((l) => (l.style.minHeight = "")), { passive: true });
   replay?.addEventListener("click", () => choose(current));
 
-  root.addEventListener("click", async (e) => {
+  root.addEventListener("click", (e) => {
     const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
-    if (!btn) return;
-    const label = btn.textContent;
-    try {
-      await navigator.clipboard.writeText(btn.dataset.copyEmail ?? "");
-      btn.textContent = btn.dataset.doneLabel ?? "Copied";
-    } catch {
-      window.location.href = `mailto:${btn.dataset.copyEmail}`;
-      return;
-    }
-    window.setTimeout(() => (btn.textContent = label), 2400);
+    if (btn) void copyEmail(btn);
   });
 
   // Finished state is visible until the scene comes into view; then the first run plays once.

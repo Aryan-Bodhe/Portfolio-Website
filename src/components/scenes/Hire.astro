@@ -1,0 +1,128 @@
+---
+/**
+ * Hire me: how a freelance agent build usually goes, as four steps side by side (a real sequence,
+ * so they are numbered), then the ways to start: book a call (or email, until there is a Cal.com
+ * link), copy the address, or read it. The page's last scene before the footer.
+ */
+import { booking, site } from "@/config/site";
+
+const steps = [
+  {
+    title: "Scope",
+    text: "A 20-minute call about the work you want off your plate. I’ll tell you what an agent can safely take on, and what it shouldn’t.",
+  },
+  {
+    title: "Prototype",
+    text: "A working version in about a week, on your own tools and data, so you can judge it on real work.",
+  },
+  {
+    title: "Harden",
+    text: "Evals to measure it, tracing to show what it did, and an approval step before it changes anything.",
+  },
+  {
+    title: "Hand over",
+    text: "The code, the docs and a walkthrough, so your team can run it without me.",
+  },
+];
+---
+
+<section class="hire scene" id="hire" aria-labelledby="hire-title">
+  <div class="page">
+    <h2 class="t-h2" id="hire-title">Hire me</h2>
+    <p class="t-lead lead">I take on freelance builds of AI agents and automation. Here’s how one usually&nbsp;goes.</p>
+
+    <ol class="steps" role="list">
+      {
+        steps.map((step, i) => (
+          <li class="step">
+            <p class="n t-meta" aria-hidden="true">
+              {i + 1}
+            </p>
+            <h3 class="t-h3">{step.title}</h3>
+            <p class="text">{step.text}</p>
+          </li>
+        ))
+      }
+    </ol>
+
+    <div class="start">
+      <div class="actions">
+        <a class="btn btn--solid btn--lg" href={booking.href}>
+          {booking.isCal ? "Book a 20-minute call" : "Email me about a project"}
+        </a>
+        <button class="btn btn--lg" type="button" data-copy-email={site.email} data-done-label="Email copied">
+          Copy email
+        </button>
+      </div>
+      <p class="address">Or write to <a class="link" href={`mailto:${site.email}`}>{site.email}</a></p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { copyEmail } from "@/scripts/copy-email";
+  document.querySelector("#hire")?.addEventListener("click", (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
+    if (btn) void copyEmail(btn);
+  });
+</script>
+
+<style>
+  .lead {
+    max-width: 40ch;
+    margin-top: var(--s-5);
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    row-gap: var(--s-7);
+    margin-top: var(--s-8);
+  }
+  .step {
+    padding-top: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  .n {
+    margin-bottom: var(--s-5);
+  }
+  .text {
+    margin-top: var(--s-3);
+    color: var(--ink-2);
+    max-width: 32ch;
+  }
+  .start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
+    margin-top: var(--s-8);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
+  }
+  .address {
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 1023px) {
+    .steps {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 560px) {
+    .steps {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--s-6);
+    }
+    .n {
+      margin-bottom: var(--s-3);
+    }
+    .actions,
+    .actions .btn {
+      width: 100%;
+    }
+  }
+</style>

@@ -1,0 +1,89 @@
+---
+/**
+ * About: a short bio in Aryan's voice (src/data/about.md; the [brackets] are his to fill), with
+ * languages and links. Laid out on the Experience grid: title left, words right. The portrait
+ * goes in the left column once he sends one.
+ */
+import { Content as Bio } from "@/data/about.md";
+import { site } from "@/config/site";
+
+/** From the résumé. */
+const languages = "English (professional), Marathi (native), Hindi (fluent), Japanese (beginner)";
+---
+
+<section class="about scene" id="about" aria-labelledby="about-title">
+  <div class="page grid">
+    <h2 class="t-h2 title" id="about-title">About</h2>
+    <div class="main">
+      <div class="prose bio">
+        <Bio />
+      </div>
+      <dl class="facts">
+        <div>
+          <dt>Languages</dt>
+          <dd>{languages}</dd>
+        </div>
+        <div>
+          <dt>Elsewhere</dt>
+          <dd>
+            <a class="link" href={site.socials.github}>GitHub</a>, <a class="link" href={site.socials.linkedin}
+              >LinkedIn</a
+            >
+          </dd>
+        </div>
+      </dl>
+    </div>
+  </div>
+</section>
+
+<style>
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+  }
+  .title {
+    grid-column: 1 / span 4;
+    align-self: start;
+  }
+  .main {
+    grid-column: 6 / -1;
+    max-width: var(--measure);
+  }
+  /* The opening paragraph is the introduction, set a step larger and in full white. */
+  .bio {
+    color: var(--ink-2);
+  }
+  .bio :global(p:first-child) {
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .facts {
+    display: grid;
+    gap: var(--s-4);
+    margin-top: var(--s-7);
+    padding-top: var(--s-5);
+    border-top: 1px solid var(--line-2);
+  }
+  dt {
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 1023px) {
+    .main {
+      grid-column: 5 / -1;
+    }
+  }
+  @media (max-width: 767px) {
+    .grid {
+      display: block;
+    }
+    .main {
+      margin-top: var(--s-6);
+    }
+  }
+</style>

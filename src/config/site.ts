@@ -25,6 +25,12 @@ export const site = {
   },
 } as const;
 
+/** Where "book a call" goes: the Cal.com event once it exists, until then an email with a subject. */
+export const booking = {
+  href: site.calUrl ?? `mailto:${site.email}?subject=${encodeURIComponent("Agent project")}`,
+  isCal: site.calUrl !== null,
+};
+
 /** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
 export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver"] as const;
 export type HeroArt = (typeof arts)[number];

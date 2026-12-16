@@ -2,7 +2,7 @@
 
 The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a final-year Mathematics & Computing student at IIT Hyderabad. It's meant to be his main home on the web: for recruiters, for freelance clients who want agents built, and for everyone else.
 
-**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, and the projects with their case studies are built; Hire, About, the sliding-text scene, the footer and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
+**Status:** phase 1 (the hero and "Ask my portfolio") is accepted, and phase 2 is under way: Experience, education, the projects with their case studies, About and Hire are built; the sliding-text scene, the footer and deployment come next. See [`docs/handoff.md`](docs/handoff.md).
 
 ## What's here
 - **Hero story carousel:** three slides, each a claim backed by proof. Each slide's backdrop is drawn in code from Aryan's own project data: an agent trace, the pipelines COMET watches, and a ball tree from his C++ k-NN project. Video loops will replace them later.
@@ -10,6 +10,7 @@ The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a 
 - **Experience:** a timeline of roles from Markdown files, newest first: COMET at Expedia, then Rainbow Money with each tool linked to its repo.
 - **Education and ranks:** the JEE Advanced rank as one large centred sentence, then a ledger of the other ranks and a hackathon prize, each explained for readers outside India.
 - **Projects:** a carousel of five projects, each opening a case study at `/work/<slug>`, written from the résumé and the project's public README.
+- **About and Hire me:** a short bio (with brackets left for Aryan to fill), then how a freelance agent build goes in four steps, with ways to get in touch.
 - **Accessibility and robustness:** reduced motion respected, readable without JavaScript, keyboard and screen-reader support, tested with axe.
 
 ## Stack
@@ -61,6 +62,8 @@ docs/hero-video-brief.md  plan for the hero video loops
 - **A role:** add a Markdown file to `src/content/experience/`. Frontmatter: `org`, `role`, `start` and `end` (first of the month, as `2026-05-01`; leave `end` out for a current role) and `summary`, the one sentence set large. The body is the list of what you did; link a repo where you name it. Roles sort themselves newest first.
 - **A project:** add a Markdown file to `src/content/projects/`; its name becomes `/work/<name>`. Frontmatter: `title`, `summary` (one line), `order` (its place in the carousel), `start`, `end`, `team` (leave out for solo work), `stack`, `repo`, `art` (one of the code-drawn arts in `src/config/site.ts`) and an optional `award`. The body is the case study, in Markdown: `##` headings, lists, tables and code blocks are styled.
 - **Ranks and education:** edit `src/data/education.ts`.
+- **Bio:** edit `src/data/about.md` (Markdown). Replace the `[brackets]` before launch.
+- **Booking:** set `calUrl` in `src/config/site.ts`; every "book a call" button switches from email to Cal.com.
 - **Design:** read `docs/design.md` first. Use tokens only, and check its banned list before adding anything new.
 
 Writing (posts) arrives later as another content collection, hidden until the first post.
