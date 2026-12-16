@@ -1,6 +1,6 @@
 # Handoff (16 Dec 2026)
 
-Where the site stands (phase 1 accepted; phase 2's sections all built), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2 built, with a second round of your changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
 **Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
 - PR #1 (`chore/session-setup`) is merged as `50144e4`.
@@ -282,15 +282,93 @@ About comes before Hire so the page order matches the dock (Experience, Projects
 - **No blind-critique round on the new sections.** Per your direction, design rounds wait until you've given your changes.
 - **The Résumé links still 404** until your phone-free PDF lands in `public/resume.pdf`.
 
+## Phase 2, round 2: your changes (16 Dec 2026)
+You asked for these changes after going through the built site. Each change has its own branch, stacked on `phase2/footer` in the order below. None of these branches is pushed.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/scroll-motion` | `17bef08` | Desktop frames and a section glide; pins "From proofs to production"; drops the hero's hover pause. |
+| `phase2/projects-loop` | `5d99427`, `6edac06` | Projects becomes a loop that opens on Lucy, with the last project at its left and the neighbours dimmed. It moves on every 7s, timed by a ring on its pause button. |
+| `phase2/contact` | `cc90a34`, `6d1b1a2` | "Hire me" becomes "Let’s talk" (`#contact`). Monochrome marks sit beside the GitHub, LinkedIn, email and résumé links. Footer links go two by two on phones. |
+| `phase2/scroll-feel` | `d5e24ff` | Glides run on one eased curve (`--ease-glide`): quick to pick up, fast through the middle, a soft landing. Links land exactly, even while the trace resizes. The dock gets a "Back to the top" mark and stays put on desktop. |
+| `phase2/proofs-impact` | `fe52b31`, and the commit after it | Proofs cards are sized by impact, 16:10 and bigger on laptops. The line stays in front of every card and centres above the dock. Card places are re-simulated so no two meet and none rests on the dock. |
+
+**What changed, by your points**
+1. **Sections glide, with no stops halfway.**
+   - On desktop (mouse or trackpad), every section is a full-screen frame.
+   - One wheel gesture or key press glides straight to the next frame. There's no native step and pause first any more.
+   - Tall sections scroll freely, smoothed, and stop at their edge. A trackpad flick's momentum can't carry past.
+   - Phones keep their own momentum scrolling.
+   - CSS scroll snap was tried and rejected: in Chrome it traps the mouse wheel in the hero.
+2. **Keep "From proofs to production".** It's a pinned scene: the stage holds still while the line crosses, then it releases into Experience.
+3. **Projects loop.** It opens on Lucy with Ball tree at its left and moves on by itself (your latest ask).
+   - Hover doesn't pause it, same as the hero.
+   - Keyboard focus, being off screen or a drag holds it.
+   - The pause button stops it.
+4. **The hero's hover pause** is gone.
+5. **Dock links glide** on the same curve as the sections, on every device. The dock's new mark goes back to the top.
+6. **Text and logos.**
+   - No text was cut; we revise copy together later.
+   - GitHub and LinkedIn marks, plus drawn mail and résumé marks, sit beside their links only, never on their own.
+   - No company logos.
+7. **Proofs cards** are sized by impact, in steps of about 1 : 1.2 : 1.45 : 1.8:
+   - Lucy and COMET largest;
+   - then Flight pricing and NovaPlay;
+   - then the solver;
+   - the ball tree smallest.
+
+   The cards are 16:10 now, so they read bigger without crowding the line.
+8. **Cards coming over the text** (the glitch you saw). It wasn't a bug: the old version deliberately brought two cards in front of the line near the end. Now the line stays in front of every card all the way through.
+
+**Bugs found on the way (fixed)**
+- **On phones, a link into the page landed about 600px off.**
+  - Cause: the trace console starts as the page passes it, shrinks, then grows as it plays.
+  - Now the trace waits 400ms in view before it plays by itself, and glides measure their target every frame.
+  - CSS smooth scrolling is gone, so links from other pages jump straight to the right place.
+- **The projects button label sat off centre.** Whitespace after its hidden text became a flex item.
+- **COMET's resting card sat on the dock** on 720–768px-tall laptops (blind critique). The pinned stage now keeps the dock's clearance free at its foot, so the line centres in the space above the dock. The card places were re-simulated on twelve screens, from 360×640 to 1920×1080.
+
+**Blind critique of the proofs scene and the dock**
+- The dock: nothing material. Its nits were left as they are: the pill is snug at 360px, and the lit mark is bright over the hero.
+- Proofs: the dock collision above is fixed. Its other nits were declined or already handled:
+  - the top size didn't read as bigger (now addressed with the wider steps);
+  - the right lane was crowded (now addressed: Flight pricing and NovaPlay moved left);
+  - mid-scene captions pass under letters, and tilted captions look soft. Both are left: the line is meant to pass over the scene.
+
+**Open questions for you** (blind critics disagreed, so these are your call)
+- **Proofs resting frames.** The line ends on whole words, sitting tight to the screen edge. One critic wanted no cut words; another wanted the line anchored on the margins with a word bleeding off. Both can't be true: the 72px margin is wider than a word space.
+- **Projects header.** The title sits on the page gutter, like every section's. The count and arrows align to the card's edges. One round asked for the second; the next flagged the split.
+- **Proofs card size.** The cards are capped by the screen's height so that, at rest, two cards, the line and the dock all fit. They could go bigger only by tucking partly behind the line at rest. Say if you'd like that.
+
+**Checks (branch `phase2/proofs-impact`)**
+- `make verify`: 0 errors, 0 warnings, 0 hints. Playwright: 56 passed, 6 skipped (desktop-only or phone-only by design).
+- Screenshots:
+  - `.screens/r35`–`r36`: projects;
+  - `r37`: contact, footer and About;
+  - `r38`: the dock;
+  - `r39`: proofs at 0, 25, 50, 75 and 100% on eight screens (first version);
+  - `r40`: proofs as it stands, on nine screens from 360×640 to 1920 wide, including 1280×720.
+
+**Your To-Do.md** (art ideas per project) is untouched and uncommitted. It feeds the art pass.
+
 ## Next steps
-1. **You:** go through the built site (`make preview`, then http://localhost:4321) and list your changes. Then we apply them, on the branch of the unit each one touches or on a new branch on top.
-2. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack").
-3. **Phase 3 (polish):**
-   - OG images per page, a designed 404, the favicon monogram, RSS (once writing exists);
+1. **You:** try the scroll feel on your laptop (`make preview`, http://localhost:4321). The curve and timings are tokens and constants, so they're easy to tune:
+   - the curve is `--ease-glide` in `tokens.css`;
+   - the durations are at the top of `glide.ts`.
+2. **The art pass,** from your `To-Do.md`:
+   - Lucy more agentic;
+   - Flight pricing as a world map with routes;
+   - NovaPlay about watching together;
+   - the solver showing more ML;
+   - new cards for the proofs scene.
+3. **The copy pass together.** No cuts until then.
+4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the new branches go after `phase2/footer`).
+5. **Phase 3 (polish):**
+   - OG images per page, a designed 404, RSS (once writing exists);
    - remove the unused GSAP;
    - responsive checks down to 360px; media weight;
    - `scripts/encode-hero.sh`.
-4. **Before launch:**
+6. **Before launch:**
    - the deferred gate-3 design decisions;
    - your photos and screenshots replacing the interim art;
    - a critique round over the whole site.
