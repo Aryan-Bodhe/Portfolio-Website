@@ -1,8 +1,9 @@
 ---
 /**
- * Projects: a horizontal carousel of large rounded slides, one per project, each opening its case
- * study. Native scrolling with snap points does the work (swipe, trackpad, arrow keys on the
- * focused track); the buttons and the "1 of 5" count are added by carousel.ts. No autoplay.
+ * Projects: a looping carousel of large rounded slides, one per project, each opening its case
+ * study. Lucy opens in the centre with the last project at the left and the next at the right,
+ * smaller and dimmed (carousel.ts: buttons, arrow keys, drag, swipe, a click on a side slide; the
+ * "1 of 5" count). No autoplay. Without JavaScript it is a native scroller with snap points.
  * Until real screenshots exist, each slide shows the project's code-drawn art.
  */
 import { getCollection } from "astro:content";
@@ -35,11 +36,13 @@ const total = projects.length;
             <HeroArt art={project.data.art} frame="slide" />
           </div>
           <div class="copy">
-            <h3 class="t-h2">{project.data.title}</h3>
+            <h3 class="t-h3">{project.data.title}</h3>
             <p class="sub">{project.data.summary}</p>
-            <a class="btn btn--solid btn--lg" href={`/work/${project.id}`}>
-              Read the case study<span class="visually-hidden">: {project.data.title}</span>
-            </a>
+            {/* No space before </a>: after the hidden span it would be a flex item, and the gap
+                would push the label off centre. */}
+            <a class="btn btn--solid" href={`/work/${project.id}`}>
+              Read the case study<span class="visually-hidden">: {project.data.title}</span></a
+            >
           </div>
         </li>
       ))
@@ -101,12 +104,8 @@ const total = projects.length;
   .nav:active {
     transform: translateY(1px);
   }
-  .nav[aria-disabled="true"] {
-    opacity: 0.35;
-    cursor: default;
-  }
   @media (hover: hover) {
-    .nav:not([aria-disabled="true"]):hover {
+    .nav:hover {
       background: var(--wash);
     }
   }
@@ -144,8 +143,9 @@ const total = projects.length;
     background: var(--surface);
     scroll-snap-align: start;
   }
-  /* The art fills the slide behind the copy; the copy's corner is kept dark, as on the hero, so
-     the art never runs behind the type. */
+  /* Two columns in one card: the art fills the slide but shows on the right (cropped around its
+     focal point), and the left, where the copy sits, is solid surface fading into it, so however
+     short the slide gets, the art never runs behind the type. */
   .slide-art {
     position: absolute;
     inset: 0;
@@ -154,9 +154,7 @@ const total = projects.length;
     content: "";
     position: absolute;
     inset: 0;
-    background:
-      linear-gradient(to top, color-mix(in srgb, var(--surface) 96%, transparent), transparent 62%),
-      linear-gradient(to right, color-mix(in srgb, var(--surface) 90%, transparent), transparent 58%);
+    background: linear-gradient(to right, var(--surface) 40%, transparent 64%);
     pointer-events: none;
   }
   .copy {
@@ -166,14 +164,11 @@ const total = projects.length;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--s-4);
-    max-width: var(--measure);
+    max-width: min(var(--measure), 46%);
     padding: var(--s-7);
   }
   .sub {
     color: var(--ink-2);
-    font-size: var(--step-1);
-    line-height: var(--step-1-lh);
-    letter-spacing: var(--step-1-track);
   }
   .copy .btn {
     margin-top: var(--s-2);
@@ -182,9 +177,116 @@ const total = projects.length;
     margin-top: var(--s-6);
   }
 
-  /* Phones: too narrow to set type over the art, so the art becomes a panel above the copy,
-     fading into the slide at its foot. */
-  @media (max-width: 640px) {
+  /* The loop (carousel.ts adds .is-loop): every slide sits in one cell and moves to its place, one
+     slide-width and a gutter per step from the centre. Side slides are smaller and dimmed; slides
+     further round wait off screen. The row is dragged, not scrolled. */
+  .is-loop .track {
+    --peek: clamp(var(--s-6), 8vw, var(--s-10)); /* room each side for the neighbours */
+    --art-shift: -45%; /* how far a right-hand neighbour's art moves to meet its visible edge */
+    container: track / inline-size;
+    grid-template-areas: "slide";
+    grid-auto-columns: auto;
+    justify-content: center;
+    padding-inline: 0;
+    overflow: clip;
+    scroll-snap-type: none;
+    touch-action: pan-y;
+    user-select: none;
+    cursor: grab;
+  }
+  .is-loop .track.is-dragging {
+    cursor: grabbing;
+  }
+  .is-loop .slide {
+    --scale: 1;
+    grid-area: slide;
+    width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max));
+    transform: translateX(calc(var(--d, 0) * (100% + var(--gutter)) + var(--drag, 0px))) scale(var(--scale));
+    transition:
+      transform var(--dur-move) var(--ease-in-out),
+      opacity var(--dur-move) var(--ease-in-out);
+  }
+  /* Side slides recede: smaller and dimmed, card and art only (their copy fades out, so no
+     half-cut words or greyed buttons at the edges, and so does the surface that keeps the art
+     clear of the copy, so each neighbour shows its art). */
+  .is-loop .slide:not(.is-current) {
+    --scale: 0.92;
+    opacity: 0.4;
+  }
+  .is-loop .copy,
+  .is-loop .slide-art::after {
+    transition: opacity var(--dur-move) var(--ease-in-out);
+  }
+  .is-loop .slide:not(.is-current) .copy,
+  .is-loop .slide:not(.is-current) .slide-art::after {
+    opacity: 0;
+  }
+  /* A slide waiting at the right shows only its left edge, and each art's focal point is on its
+     right: there the art moves left to meet the edge, and moves back as the slide comes in. */
+  .is-loop .slide-art {
+    transition: transform var(--dur-move) var(--ease-in-out);
+  }
+  .is-loop .slide.is-after .slide-art {
+    transform: translateX(var(--art-shift));
+  }
+  /* The controls end on the centre slide's right edge and the GitHub line starts on its left
+     (carousel.ts keeps --slide-w), so they read as the carousel's, not the page's. */
+  .is-loop .controls {
+    margin-right: max(0px, (100% - var(--slide-w, 100%)) / 2);
+  }
+  .is-loop .more a {
+    margin-left: max(0px, (100% - var(--slide-w, 100%)) / 2);
+  }
+  .is-loop .slide.is-current {
+    z-index: 1;
+  }
+  .is-loop .is-dragging .slide {
+    transition: none;
+  }
+  /* Stacked, one slide shows at a time, so each keeps its own height: the copy sits right under
+     the art instead of at the foot of the tallest slide. */
+  @media (max-width: 640px), (max-width: 1023px) and (orientation: portrait) {
+    .is-loop .slide {
+      align-self: start;
+    }
+    .is-loop .copy {
+      margin-top: 0;
+    }
+  }
+  /* A desktop frame: the carousel fits the screen. The track takes the height the title and the
+     GitHub line leave, and a slide is no taller than that. */
+  @media (hover: hover) and (pointer: fine) and (min-width: 641px) and (orientation: landscape) {
+    .projects.is-loop {
+      display: flex;
+      flex-direction: column;
+      height: 100svh;
+    }
+    .is-loop .track {
+      flex: 1;
+      min-height: 0;
+      container-type: size;
+      align-content: center;
+    }
+    .is-loop .slide {
+      width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 16 / 10);
+    }
+  }
+  /* A short frame (a 720–800px laptop screen) makes a short slide: it widens to 2:1, so the copy
+     keeps its column, and the copy's spacing steps down to fit. */
+  @container track (max-height: 30rem) {
+    .is-loop .slide {
+      aspect-ratio: 2 / 1;
+      width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 2);
+    }
+    .copy {
+      gap: var(--s-3);
+      padding: var(--s-6);
+    }
+  }
+
+  /* Phones and portrait tablets: the art becomes a panel above the copy, fading into the slide at
+     its foot. */
+  @media (max-width: 640px), (max-width: 1023px) and (orientation: portrait) {
     .slide {
       flex-direction: column;
       align-items: stretch;
@@ -195,6 +297,9 @@ const total = projects.length;
       inset: auto;
       aspect-ratio: 4 / 3;
     }
+    .copy {
+      max-width: none;
+    }
     .slide-art::after {
       background: linear-gradient(to top, var(--surface), transparent 45%);
     }
@@ -204,10 +309,6 @@ const total = projects.length;
       margin-top: auto;
       gap: var(--s-3);
       padding: var(--s-5);
-    }
-    .sub {
-      font-size: var(--step-0);
-      line-height: var(--step-0-lh);
     }
     .count {
       margin-right: var(--s-1);

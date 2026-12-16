@@ -154,20 +154,71 @@ test.describe("home", () => {
     await expect(page.locator("a[href='#education']").first()).toBeAttached();
   });
 
-  test("projects: the carousel steps through five case studies", async ({ page }) => {
+  test("projects: a loop that opens on Lucy, with the last project at the left", async ({ page }) => {
     await page.goto("/#projects");
+    await restingY(page); // the jump to #projects glides
     const section = page.locator("#projects");
     const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect(links).toEqual(["/work/lucy", "/work/flight-pricing", "/work/novaplay", "/work/equation-solver", "/work/ball-tree"]);
     const count = section.locator("[data-current]");
+    const centre = section.locator("[data-slide].is-current h3");
+    const slide = (title: string) => section.locator("[data-slide]").filter({ has: page.locator("h3", { hasText: title }) });
     await expect(count).toHaveText("1");
-    await expect(section.locator("[data-prev]")).toHaveAttribute("aria-disabled", "true");
-    await section.locator("[data-next]").click();
-    await expect(count).toHaveText("2");
-    await section.locator("[data-next]").click();
-    await expect(count).toHaveText("3");
+    await expect(centre).toHaveText("Lucy");
+    // Only the centre slide can be used.
+    await expect(section.locator("[data-slide]:not([inert])")).toHaveCount(1);
+    // The last project shows at the left of the opener, the next at its right.
+    const [left, middle, right] = await Promise.all(
+      ["Ball tree k-NN", "Lucy", "Flight pricing model"].map((t) => slide(t).evaluate((el) => el.getBoundingClientRect().toJSON())),
+    );
+    expect(left.right).toBeLessThan(middle.left);
+    expect(right.left).toBeGreaterThan(middle.right);
+    expect(right.left).toBeLessThan(page.viewportSize()!.width);
+    // Going back from the first comes round to the last, and forward again.
     await section.locator("[data-prev]").click();
+    await expect(count).toHaveText("5");
+    await expect(centre).toHaveText("Ball tree k-NN");
+    await section.locator("[data-next]").click();
+    await expect(count).toHaveText("1");
+    // A click on the slide at the right brings it to the centre.
+    const peek = await slide("Flight pricing model").boundingBox();
+    await page.mouse.click(Math.min(peek!.x + 12, page.viewportSize()!.width - 4), peek!.y + peek!.height / 2);
     await expect(count).toHaveText("2");
+    // Arrow keys on the focused carousel.
+    await section.locator("[data-track]").focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(count).toHaveText("3");
+    await page.keyboard.press("ArrowLeft");
+    await expect(count).toHaveText("2");
+  });
+
+  test("projects: a drag or a sideways swipe moves one slide, a short drag settles back", async ({ page, isMobile }) => {
+    test.skip(isMobile, "mouse drag; touch swipes use the same pointer events");
+    await page.goto("/#projects");
+    await restingY(page);
+    const section = page.locator("#projects");
+    const count = section.locator("[data-current]");
+    const box = (await section.locator("[data-slide].is-current").boundingBox())!;
+    const y = box.y + box.height / 3;
+    const x = box.x + box.width / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 20, y, { steps: 4 });
+    await page.mouse.up();
+    await expect(count).toHaveText("1");
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x - 300, y, { steps: 12 });
+    await page.mouse.up();
+    await expect(count).toHaveText("2");
+    // The drag didn't open the case study under the pointer.
+    await expect(page).toHaveURL(/\/#projects$/);
+    // A sideways trackpad swipe moves one slide, and leaves the page where it was.
+    const y0 = await restingY(page);
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(120, 0);
+    await expect(count).toHaveText("3");
+    expect(await restingY(page)).toBe(y0);
   });
 
   test("about and hire: the dock's sections exist and offer a way to get in touch", async ({ page }) => {

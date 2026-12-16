@@ -104,6 +104,7 @@
   --dur-hover: 220ms;
   --dur-reveal: 480ms;
   --dur-slide: 900ms;
+  --dur-move: 560ms; /* a carousel moving one slide */
   --hero-interval: 7s;
 
   /* Focus */
