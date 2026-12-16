@@ -201,12 +201,30 @@ It ran on `.screens/r20`. Its verdict was **"reads as designer-made, not templat
 ## Where the critique loop stands
 Rounds 6–9 all returned "designer-made" with no template tells. Each round still finds layout edge cases, and on the phone art the rounds now contradict each other. I've stopped the loop here and am bringing it to you, rather than running it until it finds nothing, which it hasn't done in nine rounds. If you want another round after your decisions, the brief and viewports are under "Review gates" in `docs/design.md`.
 
-## Next steps
-1. Aryan pushes `phase1/round5-fixes` (once he says so), opens the PR on GitHub, and merges it.
-2. Gate 3: Aryan signs phase 1 off, using the notes below. Apply his decisions on a new branch (for example `phase1/gate3-decisions`): the graph, monospace, the short-phone art, any copy changes.
-3. Only after sign-off: phase 2 on its own branches (for example `phase2/experience-section`).
+## Gate 3 outcome (16 Dec 2026)
+Aryan: "no issues, let's commit what we have and move ahead; we'll return to the design stuff once other things work." So phase 1 is accepted as it stands, and phase 2 can start. The design decisions below are **deferred, not declined**. Until he decides, the current defaults stand:
+- the short-phone art is cropped;
+- the tool graph stays as restyled;
+- tool names are set in sans;
+- yellow keeps both of its meanings;
+- the copy stays as written.
 
-## Gate 3: notes for your sign-off
+Come back to them before launch (phase 4's screenshot gates are the natural point).
+
+## Next steps
+1. Aryan opens the PR for `phase1/round5-fixes` on GitHub and merges it.
+2. Phase 2, one branch per unit, in this order:
+   1. content collections and the Experience section (`#experience`);
+   2. Education and ranks (`#education`);
+   3. the projects carousel plus the `/work/<slug>` case studies;
+   4. Hire (`#hire`) and About (`#about`), with the bio draft;
+   5. "From proofs to production";
+   6. the footer.
+
+   Each unit gets the usual checks (`astro check`, build, Playwright) and a self-review against `docs/design.md`. Per Aryan, the blind-critique loop waits until the rest works.
+3. Before launch: the deferred design decisions below, then a critique round over the whole site.
+
+## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**
   - all three headlines and subs;
   - the slide order (claim → proof → pedigree);
