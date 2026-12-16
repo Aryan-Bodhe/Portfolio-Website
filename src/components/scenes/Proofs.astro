@@ -28,19 +28,20 @@ interface Card {
   yPortrait: [number, number];
 }
 /* In date order of arrival. At rest (the start and the end) only two cards show, one above the
-   line and one below, clear of its descenders and of the dock: the 2024 and 2025 work at the
-   start, Lucy and COMET at the end (a card resting low sits right of the dock, or, on a phone,
-   above it). No two cards meet while they are on screen together (checked from 360px phones to
-   1920px screens).
-   Landscape, each card rises at its own speed in its own lane. Portrait, the cards are too wide
-   for lanes, so they rise as one evenly spaced column, alternating sides. */
+   line and one below, clear of its descenders and ending above the dock's clearance: the 2024
+   and 2025 work at the start, Lucy and COMET at the end. No two cards meet while they are on
+   screen together. Both were checked by simulation on twelve screens, from a 360px phone and a
+   375×620 Safari phone to 1920px.
+   Landscape, each card rises at its own speed in its own lane, the lanes spread across the
+   screen. Portrait, the cards are too wide for lanes, so they rise as one evenly spaced column
+   at one speed, alternating sides. */
 const cards: Card[] = [
-  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -5, x: 8, y: [12, -88], xPortrait: 6, yPortrait: [12, -169] },
-  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, x: 72, y: [62, -80], xPortrait: 54, yPortrait: [58, -123] },
-  { art: "routes", label: "Flight pricing, 2026", size: "l", tilt: 4, x: 70, y: [140, -45], xPortrait: 6, yPortrait: [103, -78] },
-  { art: "pieces", label: "NovaPlay, 2026", size: "l", tilt: -3, x: 40, y: [118, -45], xPortrait: 48, yPortrait: [148, -33] },
-  { art: "spans", label: "Lucy, 2026", size: "xl", tilt: -4, x: 10, y: [150, 4], xPortrait: 6, yPortrait: [193, 12] },
-  { art: "pipelines", label: "COMET at Expedia, 2026", size: "xl", tilt: 3, x: 68, y: [210, 61], xPortrait: 40, yPortrait: [238, 57] },
+  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -5, x: 8, y: [8, -88], xPortrait: 6, yPortrait: [8, -181] },
+  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, x: 74, y: [57, -80], xPortrait: 48, yPortrait: [53, -136] },
+  { art: "routes", label: "Flight pricing, 2026", size: "l", tilt: 4, x: 26, y: [130, -45], xPortrait: 6, yPortrait: [102, -87] },
+  { art: "pieces", label: "NovaPlay, 2026", size: "l", tilt: -3, x: 52, y: [112, -45], xPortrait: 40, yPortrait: [148, -41] },
+  { art: "spans", label: "Lucy, 2026", size: "xl", tilt: -4, x: 8, y: [160, 2], xPortrait: 6, yPortrait: [194, 5] },
+  { art: "pipelines", label: "COMET at Expedia, 2026", size: "xl", tilt: 3, x: 66, y: [210, 57], xPortrait: 30, yPortrait: [242, 53] },
 ];
 const words = ["From", "proofs", "to", "production"];
 ---
@@ -151,9 +152,10 @@ const words = ["From", "proofs", "to", "production"];
   .card:nth-child(even) {
     margin-top: var(--s-7);
   }
+  /* 16:10, the shape of the screenshots that will replace the drawn art. */
   .frame {
     position: relative;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 10;
     overflow: hidden;
     border-radius: var(--r-media);
     background: var(--surface);
@@ -176,12 +178,14 @@ const words = ["From", "proofs", "to", "production"];
       .proofs {
         height: 260svh;
       }
+      /* The line is centred in the screen above the dock's clearance, so a card resting below it
+         stays clear of the dock. */
       .stage {
         position: sticky;
         top: 0;
         height: 100svh;
         align-content: center;
-        padding-block: 0;
+        padding-block: 0 var(--dock-clear);
         container-type: inline-size; /* the line's travel is measured on the stage, not 100vw */
       }
       .sweep {
@@ -215,19 +219,20 @@ const words = ["From", "proofs", "to", "production"];
         margin: 0;
         animation: rise linear both;
       }
-      /* Sized by the screen's height as well as its width, so two of the largest and the line fit
-         one screen at rest. */
+      /* Sized by the screen's height as well as its width, so at rest two of the largest, the
+         line and the dock fit one screen. The sizes step 1 : 1.2 : 1.45 : 1.8, so the largest
+         clearly lead. */
       .card--s {
-        --w: min(18vw, 24svh);
+        --w: min(16vw, 19.5svh);
       }
       .card--m {
-        --w: min(22vw, 30svh);
+        --w: min(19vw, 23.5svh);
       }
       .card--l {
-        --w: min(27vw, 36svh);
+        --w: min(24vw, 28svh);
       }
       .card--xl {
-        --w: min(32vw, 40svh);
+        --w: min(30vw, 35svh);
       }
       @media (orientation: portrait) {
         .card,
@@ -237,16 +242,16 @@ const words = ["From", "proofs", "to", "production"];
           --y1: var(--yp1);
         }
         .card--s {
-          --w: min(34vw, 20svh);
-        }
-        .card--m {
           --w: min(40vw, 24svh);
         }
-        .card--l {
+        .card--m {
           --w: min(46vw, 28svh);
         }
-        .card--xl {
+        .card--l {
           --w: min(54vw, 32svh);
+        }
+        .card--xl {
+          --w: min(64vw, 38svh);
         }
       }
       /* The timeline goes in a rule of its own: Lightning CSS folds it into the animation
