@@ -759,13 +759,40 @@ Same branch.
     - One verb for the way to the list: "See all projects" under the carousel too.
   - **Left for later:** Lucy's art as the sparsest image on All projects (the art pass), "AIR 2415" in the console against "All-India rank 2,415" in About (the console keeps a log's shorthand), the phone header's spacing with four items, and scrolling to the answer on phones after a run.
 
+## Phase 2, round 10, part 4: the journal in the header, and arts on every visit (17 Dec 2026)
+Same branch.
+
+- **Journal is in the header now,** after All projects. Until the first entry is published, `/journal` is a coming-soon page in the 404's layout: "The first stories are on their way.", a line on what the journal is for, and the ways on (home, All projects, get in touch). It carries `noindex`, so search results never show an empty page, and the list replaces it by itself once an entry is published. The name stays "Journal": it fits life stories, and a blog-style post works as a dated entry.
+- **A reusable coming-soon page.** The 404's layout is now `src/components/Notice.astro`. Any future page can go up before its content: make the page, render `Notice` with its own heading and line, and pass `noindex` to `Base` while it's empty (README, "A page before its content").
+- **Arts draw in on every visit, not in a loop.** An art blanks once it leaves the screen and draws in again when it comes back, like "Let’s talk". On All projects, moving the mouse onto a picture whose draw has finished draws it again. The carousel's centre card redraws each time the carousel comes back into view, and while it plays a new card draws in every 7s anyway. A continuous loop was declined: five pictures blanking and redrawing read as images failing to load and pull the eye off the words, and the hero doesn't loop its art either.
+- **The phone header.** Four links (Home, All projects, Journal, Résumé) don't fit in a row beside the name under about 470px; even "All projects" alone was wrapping onto two lines since part 3. A row of their own under the name made the header 30px taller and cost the hero its art on Safari-height phones (65px of art at 390×664; none at 360×640). So on phones the links stack two by two, a block the height of the name and role, and the header keeps its 95px. When it slides back in on a scroll up, it is the links alone in one row (52px).
+- **`--page-top`:** the five pages that start under the header share one token for their top padding (`--s-10`).
+- **Blind critique (r59).** It found the coming-soon page consistent with the 404 at every width.
+  - **Applied:**
+    - On the home page, the missing Home link left the phone block an L shape. Home is now on every page, fully underlined on the home page like any current page, so the set never changes shape.
+    - The phone links were cramped to tap. The rows are 8px apart now, and each link's target reaches into the gaps.
+    - The coming-soon line invites a look at the work, but its filled button went home. It is now a solid "See all projects" and "Get in touch"; the header has Home.
+    - On phones the 404's three buttons wrapped into ragged rows. They stack now, each at its own width.
+  - **Declined:**
+    - Text ghosting under the phone's slim bar: that is the header's fade, as on desktop, where a hard edge was turned down.
+    - "life outside work": kept as "outside the work", which matches the journal list's own line.
+  - **Second pass:**
+    - **Applied:** the slim bar's row ran 10px past the margin at 320px, so its gaps tighten below 360px. At 768 the 404 and the coming-soon page sat at the foot of an empty screen; portrait screens now start them under the header, as phones do.
+    - **Declined:** lining both link rows up with the name's and the role's baselines. Those lines are 19px apart, under a comfortable tap pitch, and lining up the first row alone makes the header taller, into the hero's progress row. The block is centred on the lockup instead.
+- **Tests:**
+  - the journal page and its `noindex` while empty;
+  - the header fitting at 320, 390 and 1440 on four pages;
+  - arts redrawing on each visit and under the pointer;
+  - the carousel's centre art;
+  - arts staying drawn under reduced motion.
+
 ## Next steps
 1. **You:**
    - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
    - a candid photo and a phone-free résumé;
    - for "model-agnostic" on Lucy: multi-provider support in the public repo first;
    - confirm your part in the Amex design;
-   - write your first journal entry.
+   - write your first journal entry (the coming-soon page gives way to the list by itself).
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
@@ -774,7 +801,7 @@ Same branch.
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **`phase2/round10` goes up as its own PR,** once you say so.
+5. **`phase2/round10` is up as a PR** for you to review and merge.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

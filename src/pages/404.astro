@@ -5,51 +5,14 @@
  */
 import Base from "@/layouts/Base.astro";
 import Footer from "@/components/Footer.astro";
+import Notice from "@/components/Notice.astro";
 ---
 
 <Base title="Page not found" description="This address doesn't lead to a page on Aryan Bodhe's site.">
-  <section class="missing page" aria-labelledby="missing-title">
-    <h1 class="t-h1" id="missing-title">You’ve wandered off the map.</h1>
-    <p class="t-lead lead">This page doesn’t exist, or it has moved. Here’s the way back.</p>
-    <div class="actions">
-      <a class="btn btn--solid btn--lg" href="/">Go to the home page</a>
-      <a class="btn btn--lg" href="/#projects">See the projects</a>
-      <a class="link" href="/#contact">Get in touch</a>
-    </div>
-  </section>
+  <Notice heading="You’ve wandered off the map." lead="This page doesn’t exist, or it has moved. Here’s the way back.">
+    <a class="btn btn--solid btn--lg" href="/">Go to the home page</a>
+    <a class="btn btn--lg" href="/#projects">See the projects</a>
+    <a class="link" href="/#contact">Get in touch</a>
+  </Notice>
   <Footer slot="footer" />
 </Base>
-
-<style>
-  /* One screen: the line large and low, like a hero without its art. */
-  .missing {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    min-height: 100svh;
-    padding-block: var(--scene-y);
-  }
-  /* A phone shows no art above the line, so a full screen would leave its top half empty: the
-     page runs on under the header instead. */
-  @media (max-width: 560px) {
-    .missing {
-      min-height: auto;
-      padding-top: var(--s-10); /* clear of the header, as on Projects */
-    }
-  }
-  h1 {
-    max-width: 12ch;
-    text-wrap: balance;
-  }
-  .lead {
-    max-width: 36ch;
-    margin-top: var(--s-5);
-  }
-  .actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-3) var(--s-5);
-    margin-top: var(--s-7);
-  }
-</style>

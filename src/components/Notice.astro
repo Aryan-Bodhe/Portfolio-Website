@@ -1,0 +1,68 @@
+---
+/**
+ * A page with nothing to show yet, or nothing at this address: one screen, its line large and low
+ * like a hero without its art, and the ways on. The 404 uses it, and so does any page that goes up
+ * before its content (the journal until its first entry): put the link out first, fill the page
+ * later. The actions default to the rest of the work and a way to get in touch (the header has
+ * Home); a page can pass its own.
+ */
+interface Props {
+  heading: string;
+  lead: string;
+}
+
+const { heading, lead } = Astro.props;
+---
+
+<section class="notice page" aria-labelledby="notice-title">
+  <h1 class="t-h1" id="notice-title">{heading}</h1>
+  <p class="t-lead lead">{lead}</p>
+  <div class="actions">
+    <slot>
+      <a class="btn btn--solid btn--lg" href="/projects">See all projects</a>
+      <a class="link" href="/#contact">Get in touch</a>
+    </slot>
+  </div>
+</section>
+
+<style>
+  .notice {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 100svh;
+    padding-block: var(--scene-y);
+  }
+  /* A phone or a portrait tablet shows no art above the line, so a full screen would leave most of
+     it empty, like a picture that failed to load: the page runs on under the header instead. */
+  @media (max-width: 560px), (max-aspect-ratio: 4/5) {
+    .notice {
+      min-height: auto;
+      padding-top: var(--page-top); /* clear of the header, as on All projects */
+    }
+  }
+  h1 {
+    max-width: 12ch;
+    text-wrap: balance;
+  }
+  .lead {
+    max-width: 36ch;
+    margin-top: var(--s-5);
+    text-wrap: balance;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-3) var(--s-5);
+    margin-top: var(--s-7);
+  }
+  /* Phones stack the ways on, each at its own width, rather than wrapping them into ragged rows. */
+  @media (max-width: 560px) {
+    .actions {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--s-4);
+    }
+  }
+</style>

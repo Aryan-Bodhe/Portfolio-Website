@@ -4,7 +4,7 @@
  * case studies' column. The first, Lucy, is the featured one: its row sits on a raised panel that
  * reaches into the page margin, so its columns still line up with the rest, and a starred
  * "Featured" sits by its title. A project shows its art, or a real screen where its `cover` says so;
- * an art draws itself in the first time it comes into view.
+ * an art draws itself in each time it comes into view, and again under the pointer.
  */
 import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
@@ -84,15 +84,24 @@ const rows = (await getCollection("projects"))
 </Base>
 
 <script>
-  // Each project's art draws itself in the first time it comes into view, as on the home page.
-  import { playOnView } from "@/scripts/art-play";
-  playOnView(document.querySelectorAll(".rows .art"));
+  // Each project's art draws itself in whenever it comes into view, as on the home page, and again
+  // when a pointer comes onto it once its draw has finished.
+  import { isDrawing, playArt, playOnView } from "@/scripts/art-play";
+  const arts = [...document.querySelectorAll(".rows .art")];
+  playOnView(arts);
+  if (window.matchMedia("(hover: hover)").matches) {
+    for (const art of arts) {
+      art.closest(".thumb")?.addEventListener("mouseenter", () => {
+        if (!isDrawing(art)) playArt(art);
+      });
+    }
+  }
 </script>
 
 <style>
   /* Clear the site header, which sits over the top of every page. */
   .head {
-    padding-top: var(--s-10);
+    padding-top: var(--page-top);
   }
   .intro {
     max-width: 44ch;

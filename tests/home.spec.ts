@@ -565,7 +565,7 @@ test.describe("missing pages", () => {
 });
 
 test.describe("pages", () => {
-  test("the header says who this is on every page, and links home from the others", async ({ page }) => {
+  test("the header says who this is on every page, and links home from each", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.locator("h1")).toHaveText("All projects");
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toHaveAttribute("href", "/");
@@ -576,7 +576,8 @@ test.describe("pages", () => {
     await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/");
-    await expect(nav.getByRole("link", { name: "Home" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
   });
 
   test("/projects: the five case studies in the carousel's order, each with its code", async ({ page }) => {
@@ -606,13 +607,65 @@ test.describe("pages", () => {
     await expect(page.locator("#projects a[href='/projects']")).toHaveText("See all projects");
   });
 
-  test("journal: drafts stay off the live site, and the header links it only once it has a page", async ({ page }) => {
+  test("journal: drafts stay off the live site, and until an entry is up the page says they're on their way", async ({ page }) => {
     const draft = await page.goto("/journal/how-to-write-an-entry");
     expect(draft?.status()).toBe(404);
-    const list = await page.request.get("/journal");
+    const list = await page.goto("/journal");
+    expect(list?.status()).toBe(200);
+    const robots = page.locator('meta[name="robots"]');
+    if ((await page.locator(".entry").count()) === 0) {
+      await expect(page.locator("h1")).toHaveText("The first stories are on their way.");
+      await expect(page.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects");
+      await expect(robots).toHaveAttribute("content", "noindex");
+    } else {
+      await expect(robots).toHaveCount(0);
+    }
     await page.goto("/");
-    const link = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Journal" });
-    await expect(link).toHaveCount(list.status() === 200 ? 1 : 0);
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    await expect(nav.getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
+  });
+
+  test("the header's links fit beside the name on every page, down to a 320px phone", async ({ page }) => {
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of ["/", "/projects", "/journal", "/projects/lucy"]) {
+        await page.goto(path);
+        const nav = page.getByRole("navigation", { name: "Pages" });
+        const links = nav.getByRole("link");
+        for (let i = 0; i < (await links.count()); i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+        const box = await page.locator("header[data-header] .byline").boundingBox();
+        const first = await links.first().boundingBox();
+        expect(first!.x, `${path} at ${width}px`).toBeGreaterThan(box!.x + box!.width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      }
+    }
+  });
+
+  test("All projects: each art draws in whenever it comes into view, and again under the pointer", async ({ page, isMobile }) => {
+    await page.goto("/projects");
+    const art = page.locator(".rows .art").first();
+    const drawing = () => art.evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a.playState === "running"));
+    await expect(art).toHaveClass(/is-playing/);
+    await expect(art).not.toHaveClass(/is-waiting/);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(art).toHaveClass(/is-waiting/);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(art).not.toHaveClass(/is-waiting/);
+    if (isMobile) return;
+    await expect.poll(drawing, { timeout: 10_000 }).toBe(false);
+    await page.mouse.move(0, 0);
+    await page.locator(".rows .thumb").first().hover();
+    await expect.poll(drawing).toBe(true);
+  });
+
+  test("the projects carousel draws its centre art each time it comes into view", async ({ page }) => {
+    await page.goto("/");
+    const art = page.locator("#projects [data-slide].is-current .art");
+    await expect(art).toHaveClass(/is-waiting/);
+    await page.locator("#projects [data-track]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(art).not.toHaveClass(/is-waiting/);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(art).toHaveClass(/is-waiting/);
   });
 });
 
@@ -713,6 +766,13 @@ test.describe("reduced motion", () => {
     await page.locator("#trace-console").scrollIntoViewIfNeeded();
     await page.locator("[data-prompt='thinking']").click();
     await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
+  });
+
+  test("the project arts stay fully drawn, never blank or redrawing", async ({ page }) => {
+    await page.goto("/projects");
+    await expect(page.locator(".rows .art.is-playing, .rows .art.is-waiting")).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.locator("#projects .art.is-playing, #projects .art.is-waiting")).toHaveCount(0);
   });
 
   test("pressing Play runs each slideshow at its own pace, never flashing", async ({ page }) => {
