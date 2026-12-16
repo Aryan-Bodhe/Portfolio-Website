@@ -463,8 +463,49 @@ It isn't random on each visit. A fixed composition can be checked for collisions
   - **Lucy and COMET passing under the dock mid-scroll:** every card rising from below does, for a moment.
   - **Even gaps around the line on phones:** card sizes follow the width on tall phones and the height on short ones, so one placement can't even out both. They're even on 360×640 and uneven on 390×844 (about 77px above, 42px below).
 
+## Phase 2, round 5: the proofs scene as a flow (16 Dec 2026)
+You clarified that only the **sizes** should follow impact; the arrangement should simply look good and modern. Every version so far (pinwheel, tiers in corners, "tossed") forced six cards and the line into one resting frame, which ends up crammed or as a ring of cards around the edges. You chose **flow by depth** and **flat cards**.
+
+| Branch | Commits | What it does |
+|---|---|---|
+| `phase2/proofs-flow` | (this commit) | Flat cards float up at different depths, a few at a time, in the order of the words; the scene rests on the line with Lucy and COMET. |
+
+**How it works**
+- **Depth = impact.** Sizes stay in your three tiers, and speed follows them: Lucy and COMET nearest and fastest, the ball tree furthest and slowest.
+- **Flat:** no tilt anywhere, the still layout included.
+- **Story order:**
+  - with "From proofs", the ball tree (top right) and the solver (bottom left) are there from the start and drift out;
+  - with "to", NovaPlay and then Flight pricing rise through;
+  - with "production", Lucy and COMET rise in and come to rest around the word: Lucy above the line on the left, COMET below it on the right (on a phone, one above the other on the screen's middle). Each keeps exactly one gutter clear of the letters, worked out in CSS from the line's own size, so the gap is the same on every screen.
+- **Never more than three cards on screen.** The resting frame is the line and those two alone. The opening and closing diagonals run opposite ways.
+- **One speed per tier:** over the whole pinned stretch, the ball tree would travel 1.4 screen heights, the middle tier 2, Lucy and COMET 2.8 (1 : 1.4 : 2).
+- **Labels inside the frames,** in the lower-left corner, the name over the year: a card is its frame and nothing else, so its label passes behind the line with it.
+- **On the page grid.** Every card stands on a column of the same 12-column grid every section uses: the solver on the left margin, the ball tree and COMET ending on the right margin, NovaPlay from column 4, Flight pricing from column 9, Lucy from column 2.
+- **Per-card timing:** each card moves over its own stretch of the scroll (`animation-range` per card), the same stretch either way up, so the staging is exact.
+- **Phones:** the column stream stays, flat now, in the same order, ending on Lucy above the line and COMET below, centred.
+- **Checked by simulation on twelve screens:** no two cards meet, never more than three on screen, nothing on the dock at rest, speeds within 8% of their tier. In Chrome, the resting gaps measure one gutter (within a pixel) on all twelve.
+
+**Still open:** where the line comes to rest. It matters more now the resting frame is so spare. At 1920 the cards sit in the centred 1440px grid while the line hugs the left edge.
+
+**Checks (branch `phase2/proofs-flow`)**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints. `npm run build` completes. Playwright: 60 passed, 8 skipped.
+- Screenshots: `.screens/r46` is the first flow; `.screens/r47` is the version after the critique below. Each has 0, 25, 50, 75 and 100% on nine screens, plus every 10% at 1440, 1024 and 390 (`*-step-NN`); r47 adds the still layout (`still-*`).
+
+**Blind critique of r46, and what I did**
+- *Applied:*
+  - **Resting cards nearly touched the words, differently at each width** (their places were in screen heights, the line's size follows other rules). Both now rest one gutter from the ink, from the line's metrics.
+  - **Captions sliced by letters mid-scroll.** Labels moved inside the frames, so they go behind the line with their card.
+  - **Speed didn't visibly follow size.** One speed per tier, 1 : 1.4 : 2.
+  - **At 390 the Lucy/COMET stagger looked like a misalignment.** Both centre on one axis on phones.
+  - *Nit:* **the start and end used the same diagonal with mirrored margins.** The opening flips (ball tree top right, solver bottom left), and COMET now ends on the page's right margin while Lucy starts a column in.
+- *Declined:*
+  - **The line shrinks to a heading on phones.** Its width cap is what keeps "production" whole at rest; bigger would crop it.
+  - *Nit:* **cards cross the "wrong" words.** With six cards and one line, the story order only holds loosely.
+  - *Nit:* **an empty lower half at rest on phones.** The dock comes back on any scroll up and fills it.
+- *Labels:* when screenshots replace the drawn art, the labels will need a scrim.
+
 ## Next steps
-1. **You:** look at the proofs tiers, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
+1. **You:** look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 2. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
    - Flight pricing as a world map with routes;
@@ -472,7 +513,7 @@ It isn't random on each visit. A fixed composition can be checked for collisions
    - the solver showing more ML;
    - new cards for the proofs scene.
 3. **The copy pass together.** No cuts until then.
-4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, and `phase2/proofs-tiers` last).
+4. **Push the stack and open its PRs in order,** once you say so (see "Merging the stack"; the round-2 branches go after `phase2/footer`, the round-3 ones after `phase2/proofs-impact`, then `phase2/proofs-tiers` and `phase2/proofs-flow`).
 5. **The writing section** (your life-and-experiences archive): its own page, hidden until the first post, plus a phone menu for the dock once it has a sixth item.
 6. **Phase 3 (polish):**
    - OG images per page, a designed 404, RSS (once writing exists);
