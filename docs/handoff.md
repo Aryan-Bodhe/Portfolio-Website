@@ -438,6 +438,14 @@ You looked at the pinwheel and said it put all four of the bigger cards in the c
 - **Phones keep their column.** Flight and NovaPlay are a size smaller there now, and the column still ends on Lucy above the line and COMET below it.
 - **Checked by simulation on twelve screens,** from 360×640 to 1920×1080: no two cards meet at any point of the scroll, no card rests on the dock or the line, and no caption touches the line. The simulation now uses the six-item dock's width; the old one assumed the narrower dock.
 
+**Then: less symmetrical.** You said the order looked right but the layout felt less artistic, "all at corner and center", and asked for some randomness in places, tilt and so on. I agreed: four near-mirrored corners, a centred pair and tilts all between 3° and 5° read as a grid. A second commit composes the irregularity on purpose:
+- the big cards sit nearly level (Lucy −2°, COMET 3°), while the smaller ones are tossed at steeper angles (solver −6°, Flight 8°, NovaPlay 4°, the ball tree −11°);
+- no two corners share an inset or a height: the solver sits further in and lower, NovaPlay nearer its edge, Flight high on the right, the ball tree tipped;
+- COMET drops lower than Lucy, so the pair isn't a row;
+- each card moves at its own pace. The ball tree now rises with COMET, which keeps it clear at 1024, so the scene opens on just the two top cards.
+
+It isn't random on each visit. A fixed composition can be checked for collisions, and every visitor sees the good one. Simulated clean on all twelve screens; screenshots in `.screens/r45`.
+
 **Checks (branch `phase2/proofs-tiers`)**
 - `npx astro check`: 0 errors, 0 warnings, 0 hints. Playwright: 60 passed, 8 skipped.
 - Screenshots: `.screens/r44` has the scene at 0, 25, 50, 75 and 100% on nine screens.

@@ -35,13 +35,15 @@ interface Card {
 }
 const ANCHOR = { start: 0, center: 0.5, end: 1 } as const;
 /* Landscape, the scene ends on one composition, arranged around the centre by impact: Lucy and
-   COMET alone side by side across the middle, COMET a little lower, the line running in front of
-   both, their captions under them, clear of its letters. The next tier stands apart, pushed out
-   towards the corners: the solver top left, Flight pricing top right, NovaPlay bottom left; the
-   ball tree takes the bottom-right corner. The corners keep a margin from the screen's edges and
-   from the pair. The scene opens on the top two corners and the ball tree, which drift up a
-   little (far away); Lucy, COMET and NovaPlay rise into place, NovaPlay at Lucy's pace under it,
-   and all are there when "production" arrives. Every corner card ends clear of the dock's width.
+   COMET alone side by side across the middle, COMET lower, the line running in front of both,
+   their captions under them, clear of its letters. The next tier stands apart, pushed out towards
+   the corners: the solver top left, Flight pricing top right, NovaPlay bottom left; the ball tree
+   takes the bottom-right corner. Composed, not symmetrical: the big cards sit nearly level while
+   the smaller ones are tossed at steeper angles (the ball tree most), no two corners share an
+   inset or a height, and each card moves at its own pace. The scene opens on the two top cards
+   drifting (far away); Lucy and COMET rise into place, NovaPlay at Lucy's pace under it and the
+   ball tree at COMET's, and all are there when "production" arrives. Every corner card ends clear
+   of the dock's width.
    Portrait, there is no room for all six around a line that small, so the cards rise as one evenly
    spaced column at one speed, alternating sides, and the scene ends on Lucy above the line and
    COMET below it, centred.
@@ -49,12 +51,12 @@ const ANCHOR = { start: 0, center: 0.5, end: 1 } as const;
    screens, from a 360px phone and a 375×620 Safari phone to 1920px, against where the letters
    measure. */
 const cards: Card[] = [
-  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: 5, anchor: "end", anchorPortrait: "start", x: 97, y: [80, 76], xPortrait: 6, yPortrait: [6, -186] },
-  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, anchor: "start", anchorPortrait: "end", x: 4, y: [11, 5], xPortrait: 94, yPortrait: [54, -138] },
-  { art: "routes", label: "Flight pricing, 2026", size: "m", tilt: -4, anchor: "end", anchorPortrait: "center", x: 95, y: [11, 5], xPortrait: 37, yPortrait: [102, -90] },
-  { art: "pieces", label: "NovaPlay, 2026", size: "m", tilt: -3, anchor: "start", anchorPortrait: "center", x: 4, y: [149, 74], xPortrait: 63, yPortrait: [150, -42] },
-  { art: "spans", label: "Lucy, 2026", size: "l", tilt: -4, anchor: "end", x: 48, y: [105, 30], xPortrait: 88, yPortrait: [198, 6] },
-  { art: "pipelines", label: "COMET at Expedia, 2026", size: "l", tilt: 3, anchor: "start", x: 52, y: [140, 32], xPortrait: 12, yPortrait: [245, 53] },
+  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -11, anchor: "end", anchorPortrait: "start", x: 97, y: [180, 70], xPortrait: 6, yPortrait: [6, -186] },
+  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: -6, anchor: "start", anchorPortrait: "end", x: 7, y: [13, 8], xPortrait: 94, yPortrait: [54, -138] },
+  { art: "routes", label: "Flight pricing, 2026", size: "m", tilt: 8, anchor: "end", anchorPortrait: "center", x: 93.5, y: [10, 5.5], xPortrait: 37, yPortrait: [102, -90] },
+  { art: "pieces", label: "NovaPlay, 2026", size: "m", tilt: 4, anchor: "start", anchorPortrait: "center", x: 2.5, y: [150, 73], xPortrait: 63, yPortrait: [150, -42] },
+  { art: "spans", label: "Lucy, 2026", size: "l", tilt: -2, anchor: "end", x: 47.5, y: [105, 30], xPortrait: 88, yPortrait: [198, 6] },
+  { art: "pipelines", label: "COMET at Expedia, 2026", size: "l", tilt: 3, anchor: "start", x: 53, y: [142, 35], xPortrait: 12, yPortrait: [245, 53] },
 ];
 const words = ["From", "proofs", "to", "production"];
 ---
