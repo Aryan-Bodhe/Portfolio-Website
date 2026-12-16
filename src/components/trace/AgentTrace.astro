@@ -240,9 +240,13 @@ const GATE_MS = 400;
   }
   .count {
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     color: var(--ink-3);
   }
   .replay {
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
@@ -257,6 +261,7 @@ const GATE_MS = 400;
       color var(--dur-hover) var(--ease-out);
   }
   .replay svg {
+    flex-shrink: 0;
     width: 14px;
     height: 14px;
     fill: none;
@@ -264,6 +269,12 @@ const GATE_MS = 400;
     stroke-width: 1.6;
     stroke-linecap: round;
     stroke-linejoin: round;
+  }
+  /* Under 370px the header has no room for the icon; the word alone says it. */
+  @media (max-width: 369px) {
+    .replay svg {
+      display: none;
+    }
   }
   @media (hover: hover) {
     .replay:hover {
@@ -372,6 +383,7 @@ const GATE_MS = 400;
     line-height: var(--step-2-lh);
     letter-spacing: var(--step-2-track);
     max-width: 30ch;
+    text-wrap: balance; /* an answer is a short statement: no one- or two-word last line */
   }
   .actions {
     display: flex;
@@ -437,6 +449,10 @@ const GATE_MS = 400;
     .graph-side {
       display: none;
     }
+    /* Stacked, the rows keep the side-by-side column's width, so each status stays near its question. */
+    .prompts {
+      max-width: 36rem;
+    }
     .graph-wrap {
       display: grid;
     }
@@ -463,12 +479,19 @@ const GATE_MS = 400;
       column-gap: var(--s-3);
       padding-inline: var(--s-4);
     }
+    /* Phones: the approval is a band across the console's foot rather than a card inset by a
+       few pixels, so its status and call stay on the log's columns and both edges match. */
     .step--gate {
-      margin-inline: var(--s-2);
-      padding-inline: var(--s-2);
+      margin: var(--s-2) 0 calc(var(--s-3) * -1);
+      padding: var(--s-4);
+      border-radius: 0;
     }
     .prompt {
       font-size: var(--step-0);
+    }
+    /* Full-width buttons span the whole row, so their insets are equal on both sides. */
+    .actions {
+      grid-column: 1 / -1;
     }
     .actions > :global(*) {
       flex: 1 1 100%;

@@ -128,6 +128,6 @@ test.describe("without JavaScript", () => {
     await page.goto("/");
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator("[data-run='shipped']")).toBeVisible();
-    await expect(page.getByText(/COMET at Expedia, May–Jul 2026/)).toBeVisible();
+    await expect(page.getByText(/COMET at Expedia, May–\u2060?Jul\s2026/)).toBeVisible();
   });
 });

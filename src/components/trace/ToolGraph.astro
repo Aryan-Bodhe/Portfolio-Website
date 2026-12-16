@@ -85,12 +85,14 @@ const edges = graph.edges.map(([from, to]) => {
   .node.is-done text {
     fill: var(--ink);
   }
-  /* Running is white, inverted like the dock's active item; yellow is kept for "waiting on a person". */
+  /* Running: a white outline over a faint wash. Not a solid white pill, which would read as a
+     button like the primary CTA. Yellow stays reserved for "waiting on a person". */
   .node.is-running rect {
-    fill: var(--ink);
+    fill: var(--wash);
     stroke: var(--ink);
+    stroke-width: 1.5;
   }
   .node.is-running text {
-    fill: var(--canvas);
+    fill: var(--ink);
   }
 </style>

@@ -13,11 +13,19 @@ const outDir = process.argv[3] ?? ".screens";
 mkdirSync(outDir, { recursive: true });
 
 const all = [
+  { name: "375", width: 375, height: 667, isMobile: true, deviceScaleFactor: 2 }, // short phone
+  { name: "360", width: 360, height: 740, isMobile: true, deviceScaleFactor: 2 },
   { name: "390", width: 390, height: 844, isMobile: true, deviceScaleFactor: 2 },
+  { name: "430", width: 430, height: 932, isMobile: true, deviceScaleFactor: 2 }, // tall phone
+  // Phones as Safari leaves them, with its toolbars showing (the hero is 100svh): the common case.
+  { name: "390s", width: 390, height: 664, isMobile: true, deviceScaleFactor: 2 },
+  { name: "375s", width: 375, height: 620, isMobile: true, deviceScaleFactor: 2 }, // SE: the hero's 620px floor
   { name: "768", width: 768, height: 1024, isMobile: true, deviceScaleFactor: 1 },
+  { name: "1024", width: 1024, height: 768, isMobile: false, deviceScaleFactor: 1 }, // narrow desktop
+  { name: "1366", width: 1366, height: 768, isMobile: false, deviceScaleFactor: 1 }, // short laptop
   { name: "1440", width: 1440, height: 900, isMobile: false, deviceScaleFactor: 1 },
 ];
-// VIEWPORTS=390,1440 (default) or any subset of 390,768,1440
+// VIEWPORTS=390,1440 (default) or any subset of the names above
 const wanted = (process.env.VIEWPORTS ?? "390,1440").split(",");
 const viewports = all.filter((v) => wanted.includes(v.name));
 

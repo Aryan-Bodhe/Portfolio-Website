@@ -9,6 +9,7 @@
   --surface-2: #1b1b1b;
   --line: rgb(255 255 255 / 0.09);
   --line-2: rgb(255 255 255 / 0.16);
+  --wash: rgb(255 255 255 / 0.08); /* faint white fill: hover on dark, a running graph node */
   --signal: #ffe14d;
   --on-signal: #000000;
 

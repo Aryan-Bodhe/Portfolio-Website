@@ -55,7 +55,7 @@ export const heroSlides: HeroSlide[] = [
     sub: `The agent I built at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
     cta: { label: "Read about COMET", href: "#experience" },
     art: "pipelines",
-    caption: "An illustration of the 106 pipelines COMET watches, with one failure being triaged.",
+    caption: "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage.",
   },
   {
     id: "iith",

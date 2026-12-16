@@ -112,7 +112,7 @@ const items = [
   @media (hover: hover) {
     a:hover {
       color: var(--ink);
-      background: rgb(255 255 255 / 0.08);
+      background: var(--wash);
     }
   }
   /* The one conversion link reads a step brighter than the rest. */
@@ -122,6 +122,21 @@ const items = [
   a.is-active {
     color: var(--canvas);
     background: var(--ink);
+  }
+  /* Phones: the dock spans the page margins exactly, so its edges line up with the text column,
+     and the space left over goes between the items. */
+  @media (max-width: 560px) {
+    .dock {
+      left: var(--page-x);
+      right: var(--page-x);
+      transform: none;
+    }
+    .dock.is-hidden {
+      transform: translateY(calc(100% + var(--dock-bottom) + var(--s-3)));
+    }
+    ul {
+      justify-content: space-between;
+    }
   }
   @media (max-width: 420px) {
     a {

@@ -18,7 +18,9 @@ export function initTrace(): void {
   const consoleEl = root.querySelector<HTMLElement>(".console");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   // Side by side, the console keeps its finished height during a run (the answer waits at the
-  // bottom); stacked, it simply grows, since only the footer sits below it.
+  // bottom); stacked, it simply grows, since only the footer sits below it. (Locking every run to
+  // the tallest one was tried: it pushed the answer below the fold on 768px-tall laptops, and a
+  // console that changes height between questions grows downward, so nothing in view moves.)
   const sideBySide = window.matchMedia("(min-width: 1280px)");
   const label = (id: string, text: string) => {
     for (const p of prompts) {
@@ -64,8 +66,8 @@ export function initTrace(): void {
     resetGraph();
     setNode("question", "done");
     steps.forEach((li) => setNode(li.dataset.node ?? "", "done"));
-    // The console header's Replay is the one replay control; the chosen row just stays selected.
-    label(list.dataset.run ?? "", "");
+    // The console header's Replay is the one replay control; the chosen row reports its status.
+    label(list.dataset.run ?? "", "Done");
     const answer = list.querySelector(".answer-text")?.textContent ?? "";
     if (live) live.textContent = `Run finished. ${answer}`;
   };
@@ -122,11 +124,15 @@ export function initTrace(): void {
   const choose = (id: string) => {
     hasAutoplayed = true;
     play(id);
-    // Stacked layouts put the console below the questions: bring it up so the run is seen.
-    const top = consoleEl?.getBoundingClientRect().top ?? 0;
-    if (consoleEl && top > window.innerHeight * 0.6) {
-      consoleEl.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "start" });
-    }
+    // Stacked layouts put the console below the questions: bring it up so the run is seen. Side
+    // by side on a short screen, its foot (where the answer lands) can sit just below the fold:
+    // bring that up instead.
+    if (!consoleEl) return;
+    const box = consoleEl.getBoundingClientRect();
+    const behavior = reduce.matches ? "auto" : "smooth";
+    if (box.top > window.innerHeight * 0.6) consoleEl.scrollIntoView({ behavior, block: "start" });
+    else if (box.bottom > window.innerHeight && box.height <= window.innerHeight)
+      consoleEl.scrollIntoView({ behavior, block: "nearest" });
   };
   prompts.forEach((p) => p.addEventListener("click", () => choose(p.dataset.prompt ?? "")));
   // The locked height equals the finished height, so it can stay after a run; a resize reflows the text.

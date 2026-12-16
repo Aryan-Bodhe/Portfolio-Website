@@ -1,8 +1,10 @@
-# Handoff (15 Dec 2026)
+# Handoff (16 Dec 2026)
 
 Where phase 1 stands, what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
 
-**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. `main` holds phase 1 as of the first commit (`98d093f`), including the half-applied round-5 fixes. From here on every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
+**Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` isn't installed, so Aryan opens PRs on GitHub after a branch is pushed.
+- PR #1 (`chore/session-setup`) is merged as `50144e4`.
+- Branch `phase1/round5-fixes` finishes the round-5 critique items (below).
 
 ## Phase 1: current state
 Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" scripted agent run.
@@ -16,25 +18,25 @@ Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" script
   2. COMET
   3. IIT Hyderabad
 - Each slide has a code-drawn backdrop made from your own project data, with a caption.
-- On desktop, the progress bars and pause button sit on the dock's line. Below 1024px they move to the top (the stories pattern).
+- On desktop, the progress bars and pause button sit on the dock's line, with the caption above them sharing their left edge. Below 1024px they move to the top (the stories pattern).
+- On phones each slide shows its own phone-format art at the text column's full width, above the copy. On short screens (an iPhone in Safari leaves about 660px) the art is cropped around its focal point instead of shrinking.
 - The floating dock is opaque and hides while you scroll down.
 
 **Ask my portfolio**
 - 3 questions, and a "Scripted run" console showing the plan, tool calls and results, then the answer.
 - The hire question ends in a `book_call` approval card: Approve and email (or book, once there's a Cal.com link), plus Copy email.
-- On wide screens a tool graph sits under the questions. From 768 to 1279px it moves inside the console, and phones don't show it.
+- On wide screens a tool graph sits under the questions. From 768 to 1279px it moves inside the console, and phones don't show it. The running node is a white outline on a faint fill, so it no longer reads as a button.
 
-**Last verified state (round 15)**
+**Last verified state (round 21, branch `phase1/round5-fixes`)**
 - `npx astro check` gave 0 errors, 0 warnings and 0 hints.
 - `npm run build` completed.
 - Playwright gave 17 passed and 1 skipped (the hover test, which doesn't apply on mobile).
-- Screenshots are in `.screens/r15`.
+- Screenshots are in `.screens/r21` (gitignored, so local only):
+  - 375×667, 360×740, 390×844, 430×932, 768, 1024×768, 1366×768 and 1440;
+  - Safari heights `390s` (390×664) and `375s` (375×620);
+  - `WxH-hero-N` files at 390×664, 393×659, 430×746, 360×640 and 375×620.
 
-**Since round 15 (unfinished, see "Round-5 critique" below)**
-- Phone art frames for all three slides, and dropping the art on cramped slides, are written.
-- The tree type-checks and builds, but these changes have **not been tested or screenshotted**.
-
-**Run it:** `npm run build && npx astro preview`, then `node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` with `VIEWPORTS=390,768,1440`. Regenerate the art with `npm run art`.
+**Run it:** `npm run build && npx astro preview`, then `node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` with `VIEWPORTS=390,768,1440` (any of 375, 360, 390, 430, 768, 1024, 1366, 1440). Regenerate the art with `npm run art`.
 
 ## Round-4 blind critique
 The verdict was "mostly designer-made", with the Ask console pulling it toward an AI-UI template.
@@ -62,44 +64,147 @@ The verdict was "mostly designer-made", with the Ask console pulling it toward a
 - **Making the answer use the full card width.** The narrow look comes from `text-wrap: balance`, which is what keeps the last line from being a single word.
 - **Bigger graph labels.** Their contrast already passes AA (5.1:1).
 
-## Round-5 blind critique
-It ran on `.screens/r15`, so it isn't pending: it came back while I was working. Its verdict was "mostly reads as designer-made", with three material items. I was partway through fixing them when we stopped.
+## Round-5 blind critique (all applied on `phase1/round5-fixes`)
+It ran on `.screens/r15`. Its verdict was "mostly reads as designer-made", with three material items.
 
-**A. Short phones (375×667): slivers of art on every slide; "at IIT Hyderabad." runs past the right margin**
-- *In progress (built, untested):*
-  - phone frames for the ball tree and the pipelines (`*-portrait.svg`, from `npm run art`);
-  - all three slides now fit their art to the band above the copy;
-  - `hero.ts` marks a slide `is-cramped` when that band is under 110px, and the art and caption are then dropped.
-- *To do:* cap the hero headline at `11.2vw` on portrait screens, so "at IIT Hyderabad." fits.
+**A. Short phones (375×667): slivers of art on every slide; "at IIT Hyderabad." ran past the right margin**
+- Phone frames for the ball tree and the pipelines (`*-portrait.svg`, from `npm run art`), so all three slides now have one.
+- Each slide fits its art to the band above the copy. `hero.ts` marks a slide `is-cramped` when that band is under 110px, and the art and caption are then dropped.
+- On short phones (≤760px tall) the art starts at 132px, where the hidden caption was.
+- The hero headline is capped at `11.2vw` on portrait screens, so "Hyderabad." fits a 360px phone.
 
-**B. 1024px: the caption's left edge doesn't line up with the bars, and the art starts about 30px from "106"**
-- *To do:*
-  - give the caption box the controls' exact width;
-  - on landscape screens, cap the headline at `min(var(--step-4), 11svh, 7vw)`.
+**B. 1024px: the caption's left edge didn't line up with the bars, and the art started about 30px from "106"**
+- The caption box now has the controls' exact width (`--controls-w`), so they share one left edge at every desktop width.
+- On landscape screens the headline is capped at `min(var(--step-4), 11svh, 7vw)`. The gap at 1024×768 is now 88px; it's 70–166px from 1280 to 1920.
 
-**C. The tool graph is the most template-looking element, and its active node (solid white) looks like a button**
-- *To do:* restyle the running node as a white outline with a faint fill, not a solid white pill.
+**C. The tool graph was the most template-looking element, and its active node (solid white) looked like a button**
+- The running node is now a white outline with a white label on a faint fill (`--wash`), not a solid white pill.
 - *Your decision:* keep, restyle or remove the graph. It's in the approved plan. Round 5 suggested replacing it with a span waterfall, which contradicts round 4 calling the lanes decoration.
 
 **Nits**
-- *To do:*
-  - fade the art out under the header (ball-tree arcs run behind "Résumé");
-  - set `text-wrap: balance` on the answer text, which ends on "the start." at 768.
-- *Done in code:* slide 1's tablet crop now starts at the trace's first node (`--fx` 0.6).
+- *Applied:*
+  - a 120px fade under the header, so ball-tree arcs no longer run behind "Résumé";
+  - `text-wrap: balance` on the answer text;
+  - slide 1's tablet crop starts at the trace's first node (`--fx` 0.6).
 - *Declined:*
   - "Done" or "Replay" on the finished row (round 4 wanted one Replay);
   - monospace;
   - the field's right-edge bleed at 1366, which is intentional.
 - *Your decision:* yellow currently marks both "waiting on a person" and the failing pipeline. My reasoning is that a failure is waiting on the on-call person.
 
-**Next session** (branch `phase1/round5-fixes` from `main`):
-1. Finish A–C.
-2. Run the tests and `npx astro check`.
-3. Shoot `.screens/r16` (including 375×667, 360×740, 430×932, 1024×768 and 1366×768).
-4. Run a fresh blind critique on r16. Rerunning on r15 would review the old state.
-5. Iterate until it finds nothing material.
-6. Update this file, commit, and ask Aryan to push. He opens the PR and merges it.
-7. Then gate 3: present phase 1 for sign-off.
+## Round-6 blind critique
+It ran on `.screens/r16`. Its verdict was **"reads as designer-made"** (rounds 4 and 5 said "mostly"), with four material items. Fixes were checked on `.screens/r17` and `r18`. Round 7 then reworked the phone art again (see below).
+
+**Applied**
+- **The Replay icon collapsed to a speck at 360.** The header needed 329px and had 320. Below 400px the control now drops its icon and keeps the word. Elsewhere the icon can no longer shrink, and the tool count truncates first if anything must give.
+- **Phone art had a different width on every slide;** the pipeline grid stopped about 90px short of the gutter.
+  - All three phone frames are now about 1.9:1, so every slide spans the text column edge to edge wherever the band allows. The pipelines frame went to 6×4 here, then to 5×4 in round 7.
+  - The ball tree no longer bleeds past the gutter.
+- **On desktop and tablet, the pipeline field's last column was cut mid-glyph at the viewport edge.** It now fades out, as the bottom rows do.
+- **Nits:**
+  - "p50 15 s", "p99 24 s" and "31 GB" no longer split across lines (no-break spaces).
+  - A finished question row now says "Done", a status rather than a second replay control.
+  - The phone art sits 24px below the caption or progress row, up from 12–14px, and at least 24px above the copy.
+  - Clicking a question on a short laptop scrolls the console's foot (where the answer lands) into view.
+
+**Declined, and why**
+- **"Show a cropped art strip on 375×667 instead of an empty band."** I declined it here (slivers were round 5's complaint). Round 7 raised it again with a better argument, and it's fixed there.
+- **"Reserve the console's final height across questions, and scroll the answer into view."**
+  - I tried locking every run to the tallest one. It pushed the answer's buttons below the fold on 1366×768, so I reverted it.
+  - A console that changes height between questions grows downward, so nothing in view moves.
+  - Following the answer as it lands would scroll the page while someone reads. Instead, a click brings the console into view.
+- **The slide-2 headline wraps to four lines on phones** with "pipelines" alone on a line. That's copy, so it's for your voice pass.
+- **The caption sits right under the bars at 768 and hides at 360×740.** That's one rule: the caption belongs to the bars (the stories pattern) and hides on screens 760px tall or less.
+- **Faint ball-tree arcs behind "Résumé" at 1024–1440.** The header already fades the art. The two arcs left are the tree's outer balls, at about 5% white, and the link stays fully legible.
+- **The dock is about 8px inset from the gutters at 390.** I declined it here; round 7 raised it again, and it's fixed there.
+- **The answer is narrower than its column on phones.** That comes from `text-wrap: balance`, as in round 4.
+- **The left-column flowchart is the most stock-looking element** (rounds 5 and 6 agree). That's your graph decision at gate 3.
+
+## Round-7 blind critique
+It ran on `.screens/r18`. Its verdict was **"reads as designer-made"**, with two material items, both fixed and checked on `.screens/r19`.
+
+**Applied**
+- **Phones in Safari mostly showed a type-only hero with an empty band where the art should be.**
+  - The critic's key point: Safari's toolbars cut a 390×844 iPhone to about 660px of height, so the 375×667 problem was really the common case.
+  - Measured at Safari heights, most slides fell under the art threshold.
+  - The phone headline cap went from 11.2vw to 10vw, so every slide's headline sets in three lines (slide 2 had four).
+  - Short phones use 16px gaps around the art.
+  - All three slides now share one art box, sized to the tightest slide's band, so the art keeps its size and place as slides change. The pipelines frame is 5×4 (1.87:1) to match the others.
+  - Result: iPhone 12–15 in Safari (390×664, 393×659) and 375×667 now show art. Only an SE in Safari (375×620) and 360×640 went type-only, with the copy moved up under the progress row. (Round 8 replaced this: those now show cropped art too.)
+  - `scripts/shoot.mjs` gained `390s` (390×664) and `375s` (375×620), so future rounds shoot the real Safari heights.
+- **The dock missed the page margins by 1–8px on phones.** On phones it now spans the margins exactly, with the spare width between items.
+- **Nits:**
+  - The Replay icon is back at 375 and 390; it drops only below 370px.
+  - "my team?" keeps together.
+  - Stacked, the question list keeps the side-by-side column's width (36rem), so "Run" stays near its question.
+
+**Declined, and why**
+- **The yellow wait node is about 45px from "that" at 1024.** It's beside the headline, not behind it, and it shows the "ask" in "ask before they act".
+- **Ball-tree arcs behind "Résumé".** Same as round 6: faint, and legibility is unaffected. (Rounds 5–7 all mentioned it, so you may want to look.)
+- **A verb ("Run") and states ("Running", "Done") share one slot.** An arrow on "Run" is on the banned list, and the slot already reads as each row's status.
+- **The console is about 45% empty mid-run at 1440, with only the "Answer" label at its foot.** The fixed height keeps the page still and shows where the answer lands. Skeleton placeholder lines would be a template tell.
+- **The caption wraps to four lines at 1024.** It's tied to the controls' width so their left edges align (round 5).
+- **"I build AI" is a light first line on phones.** That's `text-wrap: balance` on a 3-line headline; it's copy, for your voice pass.
+- **The pipeline grid stops about 38px short at 360×740.** It was measured before the round-7 art-box change; at 360×740 the band is now 194px, so the grid is width-limited.
+
+## Round-8 blind critique
+It ran on `.screens/r19`. Its verdict was **"reads as designer-made… no template tells"**, with four material items. Two are fixed (checked on `.screens/r20`) and two declined.
+
+**Applied**
+- **On Safari-height phones the art read as a thumbnail, and the type-only fallback read as a fallback.** Rounds 6–8 all wanted art kept on short phones.
+  - Every phone frame is now drawn at the column's full width.
+  - When the band is short, the shared window crops it top and bottom around its focal point, with soft edges: the yellow wait, the failing pipeline, the moons' middle. The focal heights come from `gen-art.mjs` (`data-fy`).
+  - The window ends 24px above the headline.
+  - Type-only now needs a band under 56px, which no phone reaches at the hero's 620px floor, so every phone in Safari shows art.
+- **The phone CTAs in the console were lopsided** (42px in on the left, 16px on the right), and the approval card was inset only 8px.
+  - On phones the approval is a band across the console's foot, so both edges match and its status stays on the log's column.
+  - Action buttons span the whole row, so the insets are equal on both sides.
+- **Nit:** "May–Jul 2026" keeps together. The no-JS test now matches its no-break space.
+
+**Declined, and why**
+- **"Cap the console at the viewport height and scroll its steps inside; keep two columns down to 960px; reserve the done height when stacked."**
+  - Scrolling inside the console traps scroll, and it would hide the steps inside a scroller.
+  - Two columns at 1024 would narrow the console, which makes it taller.
+  - Reserving the done height when stacked is what round 4 removed, because the empty space looked broken.
+  - A real 1366×768 laptop has about 650px of browser viewport, so no 700px console fits it whichever way it's laid out. Clicking a question brings the console's foot into view.
+- **"Hire me" in white reads as the current page.** The current section is a filled white pill; "Hire me" is only a step brighter, as the one conversion link.
+- **Completed bars are white while autoplaying and grey when paused.** That's deliberate (round 4): paused, the current slide must stand out.
+- **The caption is small grey text.** It's 13px at 5.7:1 (AA) and deliberately a step below meta, so the headline is read first.
+- **The approval card's bottom inset at 1440, empty bands around the art at 430×932, the graph ending above the console, faint trace gridlines behind the 1366 headline.** These are minor; the gridlines are at about 5% white.
+
+## Round-9 blind critique
+It ran on `.screens/r20`. Its verdict was **"reads as designer-made, not template output"**, with three material items. Fixes are checked on `.screens/r21`.
+
+**Applied**
+- **On desktop, slide 1's trace crowded the headline,** and its root bar read as a misplaced header rule. The desktop trace is now drawn bare (no root span, no time grid), with tighter rows. At 1024 and 1366 every span level with the headline, from the yellow wait on, starts right of it.
+- **The hero captions read like leaked alt text** ("An illustration of…"). Slide 2's caption is now "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage." That's copy you can revert. On tall phones the art now sits right under its caption, not centred far below it.
+- **Ball-tree arcs behind "Résumé"** (the fourth round to mention them). The scrim now has a soft dark corner under the link.
+- **Nit:** "May–Jul" no longer breaks after the dash (a word joiner).
+
+**Not applied: your decision**
+- **The art on short phones.** Round 9 says the crop "reads as a cropping accident" and wants the art fitted whole. Round 8 said the fitted art "reads as a postage stamp" and asked for exactly this crop. Round 7 said type-only "looks like an image failed to load". Every option has been called material by one round and fixed by the next.
+  - **Crop** (now): full column width, cropped around the focal point. See `.screens/r21/390x664-hero-*.png` and `375x620-*`.
+  - **Fit:** whole art, smaller, left-aligned. See `.screens/r19/390x664-hero-*.png`.
+  - Either way it's interim: the 9:16 video loops replace it.
+  - My pick is the crop, because the art keeps its scale and the focal point stays visible. Tell me if you'd rather have fit.
+
+**Declined, and why**
+- **The headline sits a line lower on some slides.** Copy is bottom-anchored on purpose, as in the stories pattern. Top-anchoring would move the button instead.
+- **Slide 1's body wraps shorter than slide 2's.** That's `text-wrap: pretty` avoiding a one-word last line.
+- **At 768 the three arts use different compositions.** Each art keeps its own focal point.
+- **The done step is a small grey dot.** Pending is a hollow ring, running a white spinner and done a filled dot; the three are distinct.
+- **Monospace for tool calls; the graph's home.** These are yours at gate 3.
+- **The question list's right edge differs from the console's when stacked.** Round 7 asked for the cap, so this is a trade-off between two rounds.
+- **Replay's icon drops only at 360; the approval is a card on desktop and a band on phones.** Both are deliberate responsive adaptations.
+- **A skeleton line while the answer streams.** Skeleton placeholders are a template tell; round 8 got the same answer.
+
+## Where the critique loop stands
+Rounds 6–9 all returned "designer-made" with no template tells. Each round still finds layout edge cases, and on the phone art the rounds now contradict each other. I've stopped the loop here and am bringing it to you, rather than running it until it finds nothing, which it hasn't done in nine rounds. If you want another round after your decisions, the brief and viewports are under "Review gates" in `docs/design.md`.
+
+## Next steps
+1. Aryan pushes `phase1/round5-fixes` (once he says so), opens the PR on GitHub, and merges it.
+2. Gate 3: Aryan signs phase 1 off, using the notes below. Apply his decisions on a new branch (for example `phase1/gate3-decisions`): the graph, monospace, the short-phone art, any copy changes.
+3. Only after sign-off: phase 2 on its own branches (for example `phase2/experience-section`).
 
 ## Gate 3: notes for your sign-off
 - **Copy I wrote that you can revert:**
@@ -108,16 +213,22 @@ It ran on `.screens/r15`, so it isn't pending: it came back while I was working.
   - the button labels ("See my work", "Read about COMET", "See education and ranks");
   - "as an intern" in slide 1's sub;
   - "Ask my portfolio" and its lead line;
-  - the three questions and every answer in `src/data/traces.ts` (facts only, from your résumé).
+  - the three questions and every answer in `src/data/traces.ts` (facts only, from your résumé);
+  - the three hero captions in `src/config/site.ts` (slide 2's was rewritten in round 9);
+  - "Done" on a finished question row.
 - **Honesty labels:**
   - the console is labelled "Scripted run" at every width and shows no timings;
   - each hero backdrop is interim code-drawn art, with a caption saying what it is, until your videos replace it.
 - **Monospace for tool names:** contested between critics (see above). It's currently sans.
+- **The tool graph:** keep it as restyled, restyle it further, or remove it (round-5 item C; rounds 6, 8 and 9 also call it the most stock-looking element).
+- **Short-phone art:** crop (now) or fit; see round 9.
+- **Yellow's two uses:** "waiting on a person" and the failing pipeline in slide 2 (round-5 nits).
 - **Node update:** you're on Node 22.23.3, and Astro 7.4.2 and later need 22.23.4 or newer.
   - Run `nvm install 22`, then upgrade to Astro 7.5.x.
   - That also clears the 4 moderate `npm audit` warnings.
 - **Links that 404 until phase 2:** the header's and footer's Résumé (needs your phone-free PDF), `/work/lucy` and `/work/ball-tree`, and the dock's Experience, Projects, About and Hire me anchors (those sections don't exist yet).
 - **Footer:** it's a placeholder. The redesign is phase 2.
+- **README licence:** it says "Code © Aryan Bodhe, all rights reserved". Say if you'd rather put the code under MIT. The copy, art and résumé would then need their own all-rights-reserved line, since MIT would otherwise cover them too.
 - **Show your friend:** a designer's read on the hero and the console is still worth having.
 
 ## Phases 2–5

@@ -5,6 +5,11 @@
  */
 import { site } from "@/config/site";
 
+/** Keeps a figure on the same line as its unit or label ("p99 24 s", "31 GB"). */
+const NBSP = "\u00A0";
+/** Word joiner: no break after a dash ("May–Jul"); Mona Sans has no non-breaking hyphen. */
+const WJ = "\u2060";
+
 export type GraphNodeId = "question" | "plan" | "experience" | "projects" | "education" | "services" | "answer";
 
 export interface TraceStep {
@@ -74,7 +79,7 @@ export const runs: TraceRun[] = [
         ms: 212,
         node: "experience",
         result:
-          "COMET at Expedia, May–Jul 2026: a Slack-native agent over 106 Airflow DAGs, wired to 20+ tools and 3 MCP servers. About $0.10 a request, p50 15 s, p99 24 s. Incident triage time down 20%.",
+          `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack-native agent over 106 Airflow DAGs, wired to 20+ tools and 3${NBSP}MCP servers. About $0.10 a request, p50${NBSP}15${NBSP}s, p99${NBSP}24${NBSP}s. Incident triage time down${NBSP}20%.`,
       },
       {
         tool: "list_projects",
@@ -82,7 +87,7 @@ export const runs: TraceRun[] = [
         ms: 148,
         node: "projects",
         result:
-          "Lucy, a terminal coding agent with approval gates, LangSmith tracing and 229 passing tests. A flight-fare model on 31 GB of Expedia data with PySpark. NovaPlay, a PyQt6 media player with its own torrent client.",
+          `Lucy, a terminal coding agent with approval gates, LangSmith tracing and 229 passing tests. A flight-fare model on 31${NBSP}GB of Expedia data with PySpark. NovaPlay, a PyQt6 media player with its own torrent client.`,
       },
     ],
     answer: "He ships agents that people use at work, with approvals and tracing built in from the start.",
@@ -93,7 +98,7 @@ export const runs: TraceRun[] = [
   },
   {
     id: "hire",
-    prompt: "Can he build an agent for my team?",
+    prompt: `Can he build an agent for my${NBSP}team?`,
     plan: "Match the request to past work, then check availability.",
     steps: [
       {

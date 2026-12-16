@@ -158,13 +158,14 @@ const svgOpen = (label) =>
 
   const wide = draw({ box: { x: 1110, y: 96, w: 760, h: 450 }, ptR: 3.4 });
   out("balltree.svg", `${svgOpen("Ball Tree partition of a two-moons dataset")}${wide.markup}</svg>\n`);
-  // Portrait: the text column's width (see spans-portrait), the moons inset so nested balls fit.
+  // Portrait: the text column's width at 1.9:1, the proportion all three phone frames share, so
+  // each spans the column edge to edge; the moons are inset so nested balls fit inside the frame.
   const PW = 352;
-  const PH = 196;
-  const phone = draw({ box: { x: 22, y: 22, w: PW - 44, h: PH - 44 }, ptR: 2.4, fits: { x: -6, y: -6, w: PW + 12, h: PH + 12 } });
+  const PH = 185;
+  const phone = draw({ box: { x: 20, y: 20, w: PW - 40, h: PH - 40 }, ptR: 2.4, fits: { x: 0, y: 0, w: PW, h: PH } });
   out(
     "balltree-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="Ball Tree partition of a two-moons dataset">${phone.markup}</svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="0.5" role="img" aria-label="Ball Tree partition of a two-moons dataset">${phone.markup}</svg>\n`,
   );
   console.log(`balltree.svg: ${data.length} points, ${wide.n} balls, depth ${maxDepth}; portrait keeps ${phone.n} balls`);
 }
@@ -195,15 +196,20 @@ const svgOpen = (label) =>
   };
   // g: the drawing's geometry. The wide frame is the backdrop; the portrait one is a phone's own
   // composition, the whole trace inside the page margins (stroke widths are set per frame in CSS).
+  // g.bare: no root span and no time grid. Behind desktop type, a full-width root bar read as a
+  // misplaced header rule and the grid lines as rules through the headline.
   const draw = (g) => {
     const X = (t) => g.x0 + (t / T) * (g.x1 - g.x0);
-    const grid = [0, 5, 10, 15].map((t) => `<line x1="${f(X(t))}" y1="0" x2="${f(X(t))}" y2="${g.h}"/>`);
+    const grid = g.bare ? [] : [0, 5, 10, 15].map((t) => `<line x1="${f(X(t))}" y1="0" x2="${f(X(t))}" y2="${g.h}"/>`);
+    const skip = g.bare ? 1 : 0; // rows dropped from the top
+    const rowY = (r) => g.top + (r - skip) * g.rowH;
     let i = 0;
-    const rows = spans.map(([label, , a, b, kind, crit], r) => {
-      const y = g.top + r * g.rowH;
+    const rows = spans.slice(skip).map(([label, , a, b, kind, crit], k) => {
+      const r = k + skip;
+      const y = rowY(r);
       const [xa, xb] = [f(X(a)), f(X(b))];
       const p = parentOf(r);
-      const link = p < 0 ? "" : `<path class="link" d="M${xa} ${f(g.top + p * g.rowH + g.cap * 0.4)}V${f(y - g.cap)}"/>`;
+      const link = p < skip ? "" : `<path class="link" d="M${xa} ${f(rowY(p) + g.cap * 0.4)}V${f(y - g.cap)}"/>`;
       const dash = kind === "wait" ? "" : ' pathLength="1"';
       const cap = kind === "wait" ? "" : `<path class="cap" d="M${xb} ${f(y - g.cap)}V${f(y + g.cap)}"/>`;
       return (
@@ -214,16 +220,21 @@ const svgOpen = (label) =>
     return `<g class="grid">${grid.join("")}</g><g class="rows">${rows.join("")}</g>`;
   };
 
-  // Wide: the 15 s end bleeds off the right edge on purpose.
-  out("spans.svg", `${svgOpen("Trace of one agent request")}${draw({ x0: 520, x1: 2010, top: 112, rowH: 50, cap: 10, r: 7, h: H })}</svg>\n`);
+  // Wide: the 15 s end bleeds off the right edge on purpose. Rows are tight enough that the
+  // spans level with the headline (from the approval wait on) start right of it.
+  out("spans.svg", `${svgOpen("Trace of one agent request")}${draw({ x0: 520, x1: 2010, top: 112, rowH: 44, cap: 10, r: 7, h: H, bare: true })}</svg>\n`);
   // Portrait: the trace's own width (352 units, about a phone's text column) with no margins, so
-  // the page places it on the text column; overflow shows the strokes on the edges.
+  // the page places it on the text column; overflow shows the strokes on the edges. 1.9:1, like
+  // the other phone frames.
   const PW = 352;
-  const PH = 220;
+  const PH = 185;
+  const g = { x0: 0, x1: PW, top: 4, rowH: 19.5, cap: 4.5, r: 3.5, h: PH };
+  // data-fy: the focal point's height (0–1), the wait for a person; a short band crops around it.
+  const fy = (g.top + spans.findIndex(([, , , , kind]) => kind === "wait") * g.rowH) / PH;
   out(
     "spans-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="Trace of one agent request">` +
-      `${draw({ x0: 0, x1: PW, top: 4, rowH: 23.4, cap: 5, r: 3.5, h: PH })}</svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="${fy.toFixed(3)}" role="img" aria-label="Trace of one agent request">` +
+      `${draw(g)}</svg>\n`,
   );
   console.log(`spans.svg, spans-portrait.svg: ${spans.length} spans`);
 }
@@ -301,13 +312,17 @@ const svgOpen = (label) =>
   });
 
   out("pipelines.svg", `${svgOpen("106 pipelines, one failing")}${dags.join("")}</svg>\n`);
-  // Portrait: the four-by-four block of the field that holds the failure, cropped by viewBox.
+  // Portrait: the five-by-four block of the field that holds the failure, cropped by viewBox.
+  // Five columns give it about the other phone frames' 1.9:1, so all three share one art box;
+  // its far columns fade with distance from the failure, as the wide field does.
+  const PC = 5;
+  const PR = 4;
   const block = [];
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) if (dagOf.has(`${r},${c}`)) block.push(dagOf.get(`${r},${c}`));
-  const vb = { x: origin.x + (cw - gw) / 2 - 8, y: origin.y + (ch - gh) / 2 - 10, w: 3 * cw + gw + 16, h: 3 * ch + gh + 20 };
+  for (let r = 0; r < PR; r++) for (let c = 0; c < PC; c++) if (dagOf.has(`${r},${c}`)) block.push(dagOf.get(`${r},${c}`));
+  const vb = { x: origin.x + (cw - gw) / 2 - 8, y: origin.y + (ch - gh) / 2 - 10, w: (PC - 1) * cw + gw + 16, h: (PR - 1) * ch + gh + 20 };
   out(
     "pipelines-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}" preserveAspectRatio="xMinYMid meet" class="portrait" role="img" aria-label="16 of the pipelines, one failing">${block.join("")}</svg>\n`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="${((focal.y - vb.y) / vb.h).toFixed(3)}" role="img" aria-label="${block.length} of the pipelines, one failing">${block.join("")}</svg>\n`,
   );
   console.log(`pipelines.svg: ${dags.length} DAGs, failure at ${focal.x},${focal.y} (${f(focal.x / W)} of width)`);
 }
