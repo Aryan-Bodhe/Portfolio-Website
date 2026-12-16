@@ -2,26 +2,32 @@
 /**
  * The header: who this is, on every page, and the site's other pages. The name and role are the
  * first thing read, so the role is never more than a glance away. On the home page they are the
- * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home,
- * and the links start with Home. Journal appears once it has an entry to read.
+ * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home.
+ * The links are the same on every page, Home first.
+ *
+ * It sits at the top of the page and scrolls away with it; once it has, it slides back in on any
+ * scroll up (or keyboard focus), so the other pages are never more than a flick away, and slides
+ * out again while you read down. Back, it is a slim bar: the name alone, on less padding, so it
+ * covers as little of the page as it can. Back at the top it is part of the page again.
  */
 import { site } from "@/config/site";
-import { journalEntries } from "@/lib/journal";
 
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isHome = path === "/";
-const hasJournal = (await journalEntries()).length > 0;
 const pages = [
-  // Off the home page, the way back is a link like the others, not only the name: a visitor who
-  // arrived on a case study shouldn't have to guess that the name goes home.
-  ...(isHome ? [] : [{ href: "/", label: "Home" }]),
-  // "Work", not "Projects": the dock's Projects goes to the home page's carousel.
-  { href: "/work", label: "Work" },
-  ...(hasJournal ? [{ href: "/journal", label: "Journal" }] : []),
+  // The way back is a link like the others, not only the name: a visitor who arrived on a case
+  // study shouldn't have to guess that the name goes home. It shows on the home page too, marked
+  // as the current page like the others, so the set (and on phones its block) never changes.
+  { href: "/", label: "Home" },
+  // The full list: "All projects", since on the home page the dock's Projects goes to the
+  // carousel on the same page, and the two would otherwise read as one link.
+  { href: "/projects", label: "All projects" },
+  // Always there: until its first entry the page says the stories are on their way.
+  { href: "/journal", label: "Journal" },
 ];
 ---
 
-<header class="header">
+<header class="header" data-header data-state="top">
   {
     isHome ? (
       <h1 class="byline">
@@ -42,7 +48,7 @@ const pages = [
       {
         pages.map((p) => (
           <li>
-            <a href={p.href} aria-current={path === p.href || path.startsWith(`${p.href}/`) ? "page" : undefined}>
+            <a href={p.href} aria-current={path === p.href || (p.href !== "/" && path.startsWith(`${p.href}/`)) ? "page" : undefined}>
               {p.label}
             </a>
           </li>
@@ -53,11 +59,58 @@ const pages = [
   </nav>
 </header>
 
+<script>
+  const header = document.querySelector<HTMLElement>("[data-header]");
+  if (header) {
+    const root = document.documentElement;
+    const set = (state: "top" | "hidden" | "shown") => {
+      if (header.dataset.state === state) return;
+      // Leaving the top for "hidden" happens off screen: no slide, or it would flash past.
+      const still = header.dataset.state === "top";
+      if (still) header.style.transition = "none";
+      header.dataset.state = state;
+      root.dataset.headerState = state;
+      if (still) {
+        void header.offsetHeight;
+        header.style.transition = "";
+      }
+    };
+    const measure = () => root.style.setProperty("--header-h", `${header.offsetHeight}px`);
+    let lastY = window.scrollY;
+    const update = () => {
+      const y = window.scrollY;
+      if (y <= 0) set("top");
+      else if (header.dataset.state === "top" && y > header.offsetHeight) set("hidden");
+      // A link moving the page (glide.ts) isn't someone scrolling back up: the header stays put.
+      else if (!("linkGlide" in root.dataset) && Math.abs(y - lastY) >= 8 && header.dataset.state !== "top") {
+        set(y < lastY ? "shown" : "hidden");
+      }
+      if (Math.abs(y - lastY) >= 8 || y <= 0) lastY = y;
+    };
+    measure();
+    update();
+    new ResizeObserver(measure).observe(header);
+    window.addEventListener("scroll", update, { passive: true });
+    header.addEventListener("focusin", () => {
+      if (header.dataset.state === "hidden") set("shown");
+    });
+  }
+</script>
+
 <style>
+  /* While the header is back on screen, whatever sticks to the top of the screen (a case study's
+     side column, About's title, a journal year) moves down to clear it and its fade. */
+  :global(html) {
+    --header-fade: var(--s-4);
+    --header-clear: 0px;
+  }
+  :global(html[data-header-state="shown"]) {
+    --header-clear: calc(var(--header-h, 0px) + var(--header-fade));
+  }
   .header {
     position: absolute;
     inset: 0 0 auto 0;
-    z-index: 20;
+    z-index: 40; /* over the case study's phone bar, which it covers while it shows */
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -65,6 +118,48 @@ const pages = [
     padding: var(--s-5) var(--page-x);
     max-width: var(--page-max);
     margin-inline: auto;
+  }
+  /* Away from the top it is fixed to the screen: out of sight while reading down, back on a scroll
+     up. It is slimmer there (the role is hidden, the padding halves; it changes size only while
+     out of sight), and its band is the canvas, fading out over --header-fade below the links, so
+     whatever scrolls under it fades rather than being cut by an edge. No blur: frosted glass reads
+     as a template. */
+  .header[data-state="hidden"],
+  .header[data-state="shown"] {
+    position: fixed;
+    padding-block: var(--s-2);
+    transition: transform var(--dur-reveal) var(--ease-out);
+  }
+  .header[data-state="hidden"] {
+    transform: translateY(calc(-100% - var(--header-fade)));
+  }
+  /* Hidden for the eye only: on the home page the byline is the h1, whose name stays whole. */
+  .header:not([data-state="top"]) .role {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .header::before {
+    content: "";
+    position: absolute;
+    inset: 0 calc((100% - 100vw) / 2) calc(-1 * var(--header-fade));
+    z-index: -1;
+    background: linear-gradient(to bottom, var(--canvas) calc(100% - var(--header-fade)), transparent);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .header[data-state="hidden"]::before,
+  .header[data-state="shown"]::before {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .header[data-state="hidden"],
+    .header[data-state="shown"] {
+      transition: none;
+    }
   }
   /* Name over role: a lockup that reads as one mark, and fits a 320px phone beside the links. */
   .byline {
@@ -114,23 +209,57 @@ const pages = [
   .name {
     white-space: nowrap;
   }
-  /* Phones: the name stays on one line beside the links (up to four: Home, Work, Journal and
-     Résumé), down to a 320px screen. */
+  /* Phones: the four links (Home, All projects, Journal and Résumé) can't sit in a row beside the
+     name, so they stack two by two, a block the height of the name over the role, and the header
+     keeps the height the hero is laid out under, down to a 320px screen. Back on a scroll
+     up, the bar is the links alone, in one row: it is there to reach the pages, and the name stays
+     in the page's words for a screen reader. */
   @media (max-width: 599px) {
     ul {
-      gap: var(--s-4);
+      display: grid;
+      grid-template-columns: auto auto;
+      gap: var(--s-2) var(--s-5);
     }
+    /* No padding, so the block stays the lockup's height; each link's target reaches into the gaps
+       instead (28px tall, the rows' pitch, and clear of its neighbours'). */
     nav a {
+      position: relative;
+      padding-block: 0;
       font-size: var(--step--1);
+      line-height: var(--step--1-lh);
+      white-space: nowrap;
+    }
+    nav a::after {
+      content: "";
+      position: absolute;
+      inset: calc(-1 * var(--s-1)) calc(-1 * var(--s-2));
+    }
+    .header:not([data-state="top"]) ul {
+      display: flex;
+      gap: var(--s-5);
+    }
+    .header:not([data-state="top"]) nav a {
+      padding-block: var(--s-2);
+    }
+    .header:not([data-state="top"]) .byline {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
   @media (max-width: 359px) {
-    .header,
-    ul {
+    .header {
       gap: var(--s-3);
     }
     .byline {
       font-size: var(--step-0);
+    }
+    /* The slim bar's one row keeps inside the page margin. */
+    .header:not([data-state="top"]) ul {
+      gap: var(--s-4);
     }
   }
 </style>

@@ -13,9 +13,11 @@ interface Props {
   ogImage?: string;
   /** The floating section dock. Only the home page has sections to move between, so only it sets this. */
   dock?: boolean;
+  /** Keeps the page out of search results: one that is up before its content, like an empty journal. */
+  noindex?: boolean;
 }
 
-const { title, description = site.description, ogImage = "/og.png", dock = false } = Astro.props;
+const { title, description = site.description, ogImage = "/og.png", dock = false, noindex = false } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
 
@@ -45,6 +47,7 @@ const person = {
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex" />}
     <meta name="theme-color" content="#000000" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 

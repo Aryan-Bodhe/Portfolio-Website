@@ -228,7 +228,7 @@ const GATE_MS = 400;
     display: flex;
     align-items: center;
     gap: var(--s-4);
-    padding: var(--s-3) var(--s-4) var(--s-3) var(--s-6);
+    padding: var(--s-2) var(--s-4) var(--s-2) var(--s-6);
     border-bottom: 1px solid var(--line);
   }
   .kind,
@@ -297,7 +297,7 @@ const GATE_MS = 400;
   .steps {
     display: flex;
     flex-direction: column;
-    padding-block: var(--s-4) var(--s-3);
+    padding-block: var(--s-3) var(--s-2);
   }
   .steps[hidden] {
     display: none;
@@ -306,7 +306,7 @@ const GATE_MS = 400;
     display: grid;
     grid-template-columns: 14px minmax(0, 1fr);
     column-gap: var(--s-4);
-    padding: var(--s-3) var(--s-6);
+    padding: var(--s-2) var(--s-6);
   }
   /* The status sits on the first line of the call, however it wraps. */
   .status {
@@ -356,6 +356,13 @@ const GATE_MS = 400;
     max-width: 62ch;
     color: var(--ink-2);
   }
+  /* Side by side the console's column is the measure: a result takes all of it, so one-line
+     results stay on one line (each wrap cost a row, and the answer's buttons slid under the dock). */
+  @media (min-width: 1280px) {
+    .result > p {
+      max-width: none;
+    }
+  }
   .answer-text,
   .actions {
     transition:
@@ -370,26 +377,29 @@ const GATE_MS = 400;
 
   .step--answer {
     margin-top: auto;
-    padding-top: var(--s-5);
+    padding-top: var(--s-4);
     border-top: 1px solid var(--line);
   }
   .answer-label {
     font-size: var(--step--1);
     color: var(--ink-3);
   }
+  /* A step over the log's type: the run's one statement, kept to a line or two so the whole run
+     fits a laptop's screen with the answer and its buttons in view. */
   .answer-text {
     padding-top: var(--s-1);
-    font-size: var(--step-2);
-    line-height: var(--step-2-lh);
-    letter-spacing: var(--step-2-track);
-    max-width: 30ch;
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+    font-weight: var(--w-control);
+    max-width: 40ch;
     text-wrap: balance; /* an answer is a short statement: no one- or two-word last line */
   }
   .actions {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-2);
-    margin-top: var(--s-4);
+    margin-top: var(--s-3);
   }
   /* The approval request is addressed to the reader, so it is set apart from the log as an inset
      card; its status and call stay on the log's columns (inset + padding = the rows' padding). */
@@ -399,6 +409,24 @@ const GATE_MS = 400;
     border-radius: var(--r-surface);
     background: var(--surface-2);
     transition: opacity var(--dur-reveal) var(--ease-out);
+  }
+  /* Wide, the wait sits on the call's line, at its end, as a status: one line less, so the
+     buttons stay on the first screen. */
+  @media (min-width: 561px) {
+    .step--gate {
+      grid-template-columns: 14px auto minmax(0, 1fr);
+    }
+    .step--gate .result {
+      grid-column: 3;
+      grid-row: 1;
+      justify-self: end;
+    }
+    .step--gate .result > p {
+      padding-top: 0;
+    }
+    .step--gate .actions {
+      grid-column: 2 / -1;
+    }
   }
 
   /* States: server-rendered as done; trace.ts switches them while a run plays.

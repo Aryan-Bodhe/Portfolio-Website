@@ -67,11 +67,19 @@ for (const vp of viewports) {
   await page.locator("[data-prompt]").nth(1).click();
   await page.waitForFunction(() => !document.querySelector("[data-run]:not([hidden]) :is(.is-pending, .is-running)"), null, { timeout: 15000 });
   await page.waitForTimeout(700); // let the last reveal transition settle
-  // The dock hides while scrolling down; an element capture taller than the viewport would
-  // otherwise freeze it over the bottom of the console.
-  const hideDock = await page.addStyleTag({ content: ".dock { visibility: hidden !important; }" });
+  // The dock hides while scrolling down, and the header comes back while scrolling up; an element
+  // capture taller than the viewport would otherwise freeze either over the scene. (The header's
+  // own states have shots of their own.) Let's talk's steps play through at once, to their end.
+  // Arts render only near the screen (content-visibility: auto); a capture taller than the screen
+  // resizes the page for a frame, which the art misses, so here they always render.
+  const hideDock = await page.addStyleTag({
+    content:
+      ".dock, [data-header]:not([data-state='top']) { visibility: hidden !important; } :root { --step-interval: 1ms; } .art { content-visibility: visible !important; }",
+  });
   await page.locator("#trace-console").screenshot({ path: `${outDir}/${vp.name}-ask-hire.png` });
   // Each built scene whole, as `<viewport>-<id>.png` (scenes not built yet are skipped).
+  await page.locator("[data-steps]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.waitForTimeout(800);
   for (const id of ["experience", "projects", "education", "about", "contact"]) {
     const scene = page.locator(`#${id}`);
     if (await scene.count()) await scene.screenshot({ path: `${outDir}/${vp.name}-${id}.png` });

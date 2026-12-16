@@ -78,22 +78,20 @@ export const runs: TraceRun[] = [
         args: 'query="production"',
         ms: 212,
         node: "experience",
-        result:
-          `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack-native agent over 106 Airflow DAGs, built by a team of three he led, wired to 20+ tools and 2${NBSP}MCP servers. About $0.10 a request, p50${NBSP}15${NBSP}s, p99${NBSP}24${NBSP}s. Incident triage time down${NBSP}20%.`,
+        result: `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack agent over 106 Airflow pipelines. Triage time down${NBSP}20%.`,
       },
       {
         tool: "list_projects",
         args: "featured=true",
         ms: 148,
         node: "projects",
-        result:
-          `Lucy, a terminal coding agent with approval gates, LangSmith tracing and 229 passing tests. A flight-fare model in PySpark on a public Kaggle dataset of Expedia fares (31${NBSP}GB). NovaPlay, a PyQt6 media player with its own torrent client.`,
+        result: `Lucy, a coding agent harness with approval gates; a fare model on 31${NBSP}GB of flights; NovaPlay.`,
       },
     ],
-    answer: "He ships agents that people use at work, with approvals and tracing built in from the start.",
+    answer: "Agents people use at work, with approvals built in.",
     actions: [
       { kind: "link", label: "See experience", href: "#experience" },
-      { kind: "link", label: "Read about Lucy", href: "/work/lucy" },
+      { kind: "link", label: "Read about Lucy", href: "/projects/lucy" },
     ],
   },
   {
@@ -106,17 +104,16 @@ export const runs: TraceRun[] = [
         args: 'query="agents for teams"',
         ms: 187,
         node: "experience",
-        result:
-          "Led the build of COMET for on-call data engineers at Expedia. From Slack it reads Airflow state, data-quality results, SQL tables and Datadog metrics, and its write actions are guarded.",
+        result: "COMET: Expedia’s on-call engineers triage incidents from Slack.",
       },
       {
         tool: "get_services",
         ms: 96,
         node: "services",
-        result: `${site.availability}. Usual shape: a 20-minute scoping call, a working prototype in about a week, then hardening and handover.`,
+        result: `${site.availability}: a prototype in about a${NBSP}week.`,
       },
     ],
-    answer: "Yes. This is the kind of agent he has already shipped.",
+    answer: "Yes. He has shipped this kind of agent.",
     gate: { tool: "book_call", args: "minutes=20" },
     actions: [
       { kind: "book" },
@@ -126,36 +123,33 @@ export const runs: TraceRun[] = [
   {
     id: "thinking",
     prompt: "How does he think?",
-    plan: "Look at his training, then at work he built from first principles.",
+    plan: "Check his training, then work built from first principles.",
     steps: [
       {
         tool: "get_education",
         ms: 64,
         node: "education",
-        result:
-          "Mathematics & Computing at IIT Hyderabad, class of 2027. JEE Advanced AIR 2415. JEE Main AIR 3863 among 1M+ candidates. UGEE AIR 41.",
+        result: `Maths & Computing, IIT${NBSP}Hyderabad. JEE${NBSP}Advanced AIR${NBSP}2415.`,
       },
       {
         tool: "find_project",
         args: 'topic="from scratch"',
         ms: 131,
         node: "projects",
-        result:
-          "A Ball Tree in C++, built from the original papers and then used for k-NN on handwritten digits at 96% accuracy.",
+        result: `A Ball Tree in C++ from the papers: k-${WJ}NN on digits at${NBSP}96%.`,
       },
       {
         tool: "find_project",
         args: 'topic="statistics"',
         ms: 119,
         node: "projects",
-        result:
-          "A study of 6M flight records: OLS showed a 9.4% fare surge in the final week, and the cheapest window sits 4–6 weeks before departure.",
+        result: `6M flights: fares jump 9.4% in the last week; book 4–${WJ}6 weeks${NBSP}out.`,
       },
     ],
     answer: "He wants to know why a method works before he builds on it.",
     actions: [
       { kind: "link", label: "See education", href: "#education" },
-      { kind: "link", label: "Read about the Ball Tree", href: "/work/ball-tree" },
+      { kind: "link", label: "Read about the Ball Tree", href: "/projects/ball-tree" },
     ],
   },
 ];

@@ -23,7 +23,7 @@ const experience = defineCollection({
 });
 
 /**
- * One Markdown file per project; its file name is the case study's URL (/work/<name>).
+ * One Markdown file per project; its file name is the case study's URL (/projects/<name>).
  * Frontmatter feeds the projects carousel and the case study's header; the body is the case study.
  */
 const projects = defineCollection({
@@ -44,13 +44,11 @@ const projects = defineCollection({
       repo: z.url(),
       /** Code-drawn art shown until real screenshots or video exist. */
       art: z.enum(arts),
-      /** A prize or recognition, in a few words. */
-      award: z.string().optional(),
       /** Real screens from the project, shown in its case study, each with a caption that says what it shows. */
       shots: z
         .array(z.object({ src: image(), alt: z.string(), caption: z.string() }))
         .optional(),
-      /** What the Work page shows for it: the code-drawn art, or the first of its shots. */
+      /** What the Projects page shows for it: the code-drawn art, or the first of its shots. */
       cover: z.enum(["art", "shot"]).default("art"),
     }),
 });

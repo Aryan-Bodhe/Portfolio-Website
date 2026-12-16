@@ -65,6 +65,28 @@ test.describe("home", () => {
     await expect(activeSlide(page)).toHaveAttribute("aria-label", "3 of 3", { timeout: 6000 });
   });
 
+  test("hero: with a mouse, its two sides go back and on", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the click zones are for a mouse; touch swipes");
+    await page.goto("/");
+    const hero = page.locator("[data-hero]");
+    const cursor = () => page.locator("[data-slides]").evaluate((el) => getComputedStyle(el).cursor);
+    await page.mouse.move(100, 300);
+    await expect(hero).toHaveAttribute("data-edge", "prev");
+    expect(await cursor()).toContain("/cursors/prev.svg");
+    await page.mouse.click(100, 300);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "3 of 3");
+    await page.mouse.move(1340, 300);
+    await expect(hero).toHaveAttribute("data-edge", "next");
+    expect(await cursor()).toContain("/cursors/next.svg");
+    await page.mouse.click(1340, 300);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+    // The middle is not a zone.
+    await page.mouse.move(720, 300);
+    await expect(hero).toHaveAttribute("data-edge", "");
+    await page.mouse.click(720, 300);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+  });
+
   test("hero holds while keyboard focus is inside it", async ({ page, isMobile }) => {
     test.skip(isMobile, "keyboard focus is a desktop behaviour");
     await page.goto("/");
@@ -93,7 +115,7 @@ test.describe("home", () => {
     const thinking = page.locator("[data-run='thinking']");
     await expect(thinking.locator(".step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
     await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
-    await expect(thinking.getByText(/JEE Advanced AIR 2415/)).toBeVisible();
+    await expect(thinking.getByText(/JEE\sAdvanced AIR\s2415/)).toBeVisible();
     await expect(page.locator("[data-run='hire']")).toBeHidden();
   });
 
@@ -189,9 +211,9 @@ test.describe("home", () => {
     await expect(section.getByRole("heading", { level: 3 })).toHaveText("Education");
     await expect(section.locator(".degree")).toHaveText(/B\.Tech in Mathematics and\sComputing/);
     await expect(section.locator("dt")).toHaveText(["JEE\u00A0Advanced", "JEE\u00A0Main", "UGEE", "MHT-\u2060CET"]);
-    // The hackathon prize is the equation solver's, told on its slide, not here.
+    // The hackathon prize is the equation solver's, told in its line on its slide, not here.
     await expect(section).not.toContainText("Innov");
-    await expect(page.locator("#projects .award")).toHaveText(/Innov-\u2060AI-\u2060thon/);
+    await expect(page.locator("#projects")).toContainText(/third prize at IIT\sHyderabad’s Innov-\u2060AI-\u2060thon/);
   });
 
   test("about: its title stays at the side while the words scroll past", async ({ page, isMobile }) => {
@@ -213,7 +235,7 @@ test.describe("home", () => {
     await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await section.locator("[data-play]").click(); // no move on its own mid-test
     const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(links).toEqual(["/work/lucy", "/work/flight-pricing", "/work/novaplay", "/work/equation-solver", "/work/ball-tree"]);
+    expect(links).toEqual(["/projects/lucy", "/projects/flight-pricing", "/projects/novaplay", "/projects/equation-solver", "/projects/ball-tree"]);
     const count = section.locator("[data-current]");
     const centre = section.locator("[data-slide].is-current h3");
     const slide = (title: string) => section.locator("[data-slide]").filter({ has: page.locator("h3", { hasText: title }) });
@@ -259,7 +281,12 @@ test.describe("home", () => {
     const x = box.x + box.width / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x - 20, y, { steps: 4 });
+    // Short and slow (0.125 px/ms): a drag as short but quicker than FLICK in carousel.ts is a
+    // flick and moves on, so the pace is set here rather than left to how fast the page runs.
+    for (let i = 1; i <= 4; i++) {
+      await page.mouse.move(x - 5 * i, y);
+      await page.waitForTimeout(40);
+    }
     await page.mouse.up();
     await expect(count).toHaveText("1");
     await page.mouse.move(x, y);
@@ -317,6 +344,30 @@ test.describe("home", () => {
       /^(mailto:|https:\/\/cal\.com\/)/,
     );
     await expect(contact.getByRole("button", { name: "Copy email" })).toBeVisible();
+  });
+
+  test("contact: the steps wait dimmed, then light one after another, on every visit", async ({ page }) => {
+    await page.goto("/");
+    await page.addStyleTag({ content: ":root{--step-interval:600ms}" });
+    const steps = page.locator("[data-steps]");
+    const lit = () => page.locator("#contact .step").evaluateAll((ls) => ls.map((li) => "lit" in (li as HTMLElement).dataset));
+    const colours = () => page.locator("#contact h3").evaluateAll((hs) => hs.map((h) => getComputedStyle(h).color));
+    const fills = () =>
+      page.locator("#contact .step").evaluateAll((ls) => ls.map((li) => getComputedStyle(li, "::before").transform !== "matrix(0, 0, 0, 1, 0, 0)"));
+    await expect(steps).toHaveAttribute("data-state", "waiting");
+    expect(new Set(await colours())).toEqual(new Set(["rgb(133, 133, 133)"]));
+    // The last step in view: every step above it counts as seen, and they light in order.
+    await page.locator("#contact .step").last().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect.poll(lit).toEqual([true, false, false, false]);
+    await expect.poll(lit).toEqual([true, true, true, true]);
+    await expect.poll(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
+    await expect.poll(fills).toEqual([true, true, true, true]);
+    // Away and back: it dims while away, and plays again on the next visit.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect.poll(lit).toEqual([false, false, false, false]);
+    await page.locator("#contact .step").last().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect.poll(lit).toEqual([true, false, false, false]);
+    await expect.poll(lit).toEqual([true, true, true, true]);
   });
 
   test("desktop: a wheel step that stops between sections glides on to the next, and back", async ({ page, isMobile }) => {
@@ -503,7 +554,7 @@ test.describe("missing pages", () => {
   test("an unknown address gets the site's own page, sized for the screen", async ({ page }) => {
     const res = await page.goto("/no-such-page");
     expect(res?.status()).toBe(404);
-    await expect(page.locator("h1")).toHaveText("Nothing lives at this address.");
+    await expect(page.locator("h1")).toHaveText("You’ve wandered off the map.");
     await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
     await expect(page.getByRole("contentinfo")).toBeAttached();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
@@ -514,29 +565,30 @@ test.describe("missing pages", () => {
 });
 
 test.describe("pages", () => {
-  test("the header says who this is on every page, and links home from the others", async ({ page }) => {
-    await page.goto("/work");
-    await expect(page.locator("h1")).toHaveText("Work");
+  test("the header says who this is on every page, and links home from each", async ({ page }) => {
+    await page.goto("/projects");
+    await expect(page.locator("h1")).toHaveText("All projects");
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toHaveAttribute("href", "/");
     const nav = page.getByRole("navigation", { name: "Pages" });
-    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
-    await page.goto("/work/lucy");
-    await expect(nav.getByRole("link", { name: "Work" })).toHaveAttribute("aria-current", "page");
+    await page.goto("/projects/lucy");
+    await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/");
-    await expect(nav.getByRole("link", { name: "Home" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("/work: the five case studies in the carousel's order, each with its code", async ({ page }) => {
-    await page.goto("/work");
+  test("/projects: the five case studies in the carousel's order, each with its code", async ({ page }) => {
+    await page.goto("/projects");
     const titles = page.locator("main h2 a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
-      "/work/lucy",
-      "/work/flight-pricing",
-      "/work/novaplay",
-      "/work/equation-solver",
-      "/work/ball-tree",
+      "/projects/lucy",
+      "/projects/flight-pricing",
+      "/projects/novaplay",
+      "/projects/equation-solver",
+      "/projects/ball-tree",
     ]);
     await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
     await expect(page.getByRole("link", { name: /^Read the case study: / })).toHaveCount(5);
@@ -550,39 +602,91 @@ test.describe("pages", () => {
     expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 
-  test("the home page's projects lead on to /work", async ({ page }) => {
+  test("the home page's projects lead on to /projects", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#projects a[href='/work']")).toHaveText("View all projects");
+    await expect(page.locator("#projects a[href='/projects']")).toHaveText("See all projects");
   });
 
-  test("journal: drafts stay off the live site, and the header links it only once it has a page", async ({ page }) => {
+  test("journal: drafts stay off the live site, and until an entry is up the page says they're on their way", async ({ page }) => {
     const draft = await page.goto("/journal/how-to-write-an-entry");
     expect(draft?.status()).toBe(404);
-    const list = await page.request.get("/journal");
+    const list = await page.goto("/journal");
+    expect(list?.status()).toBe(200);
+    const robots = page.locator('meta[name="robots"]');
+    if ((await page.locator(".entry").count()) === 0) {
+      await expect(page.locator("h1")).toHaveText("The first stories are on their way.");
+      await expect(page.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects");
+      await expect(robots).toHaveAttribute("content", "noindex");
+    } else {
+      await expect(robots).toHaveCount(0);
+    }
     await page.goto("/");
-    const link = page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Journal" });
-    await expect(link).toHaveCount(list.status() === 200 ? 1 : 0);
+    const nav = page.getByRole("navigation", { name: "Pages" });
+    await expect(nav.getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
+  });
+
+  test("the header's links fit beside the name on every page, down to a 320px phone", async ({ page }) => {
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      for (const path of ["/", "/projects", "/journal", "/projects/lucy"]) {
+        await page.goto(path);
+        const nav = page.getByRole("navigation", { name: "Pages" });
+        const links = nav.getByRole("link");
+        for (let i = 0; i < (await links.count()); i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+        const box = await page.locator("header[data-header] .byline").boundingBox();
+        const first = await links.first().boundingBox();
+        expect(first!.x, `${path} at ${width}px`).toBeGreaterThan(box!.x + box!.width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      }
+    }
+  });
+
+  test("All projects: each art draws in whenever it comes into view, and again under the pointer", async ({ page, isMobile }) => {
+    await page.goto("/projects");
+    const art = page.locator(".rows .art").first();
+    const drawing = () => art.evaluate((el) => el.getAnimations({ subtree: true }).some((a) => a.playState === "running"));
+    await expect(art).toHaveClass(/is-playing/);
+    await expect(art).not.toHaveClass(/is-waiting/);
+    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await expect(art).toHaveClass(/is-waiting/);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(art).not.toHaveClass(/is-waiting/);
+    if (isMobile) return;
+    await expect.poll(drawing, { timeout: 10_000 }).toBe(false);
+    await page.mouse.move(0, 0);
+    await page.locator(".rows .thumb").first().hover();
+    await expect.poll(drawing).toBe(true);
+  });
+
+  test("the projects carousel draws its centre art each time it comes into view", async ({ page }) => {
+    await page.goto("/");
+    const art = page.locator("#projects [data-slide].is-current .art");
+    await expect(art).toHaveClass(/is-waiting/);
+    await page.locator("#projects [data-track]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(art).not.toHaveClass(/is-waiting/);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(art).toHaveClass(/is-waiting/);
   });
 });
 
 test.describe("case studies", () => {
   const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
   for (const slug of slugs) {
-    test(`/work/${slug} renders with its repo link and the next project`, async ({ page }) => {
+    test(`/projects/${slug} renders with its repo link and the next project`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
-      const res = await page.goto(`/work/${slug}`);
+      const res = await page.goto(`/projects/${slug}`);
       expect(res?.status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveAttribute("href", /^https:\/\/github\.com\/Aryan-Bodhe\//);
       const next = slugs[(slugs.indexOf(slug) + 1) % slugs.length];
-      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/work/${next}`);
+      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${next}`);
       expect(errors).toEqual([]);
     });
   }
 
   test("the project's name stays in view once its title scrolls away", async ({ page }) => {
-    await page.goto("/work/novaplay");
+    await page.goto("/projects/novaplay");
     const pinned = page.locator(".pinned");
     await expect(page.locator("[data-case]")).not.toHaveClass(/is-past/);
     await page.locator("h1").evaluate((h) => window.scrollTo({ top: h.getBoundingClientRect().bottom + window.scrollY + 400, behavior: "instant" }));
@@ -593,8 +697,44 @@ test.describe("case studies", () => {
     await expect(page.locator("[data-case]")).not.toHaveClass(/is-past/);
   });
 
+  test("the header leaves while you scroll down, and comes back as you scroll up", async ({ page }) => {
+    await page.goto("/projects/lucy");
+    const header = page.locator("header[data-header]");
+    await expect(header).toHaveAttribute("data-state", "top");
+    for (const y of [900, 1100]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+      await page.waitForTimeout(100);
+    }
+    await expect(header).toHaveAttribute("data-state", "hidden");
+    await expect(header).not.toBeInViewport();
+    await page.evaluate(() => window.scrollTo({ top: 950, behavior: "instant" }));
+    await expect(header).toHaveAttribute("data-state", "shown");
+    await expect(header).toBeInViewport();
+    await expect(header.getByRole("link", { name: "All projects" })).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await expect(header).toHaveAttribute("data-state", "top");
+  });
+
+  test("the line under the pinned name fills as the story is read", async ({ page }) => {
+    await page.goto("/projects/lucy");
+    const filled = () =>
+      page.locator(".progress-fill").evaluate((el) => el.getBoundingClientRect().width / (el.parentElement?.getBoundingClientRect().width || 1));
+    expect(await filled()).toBeLessThan(0.05);
+    await page.locator(".story").evaluate((s) => {
+      const r = s.getBoundingClientRect();
+      window.scrollTo({ top: r.top + window.scrollY + (r.height - window.innerHeight) / 2, behavior: "instant" });
+    });
+    await expect.poll(filled).toBeGreaterThan(0.4);
+    expect(await filled()).toBeLessThan(0.6);
+    await page.locator(".story").evaluate((s) => {
+      const r = s.getBoundingClientRect();
+      window.scrollTo({ top: r.bottom + window.scrollY - window.innerHeight, behavior: "instant" });
+    });
+    await expect.poll(filled).toBeGreaterThan(0.95);
+  });
+
   test("real screens from a project end its write-up, each described", async ({ page }) => {
-    await page.goto("/work/flight-pricing");
+    await page.goto("/projects/flight-pricing");
     const region = page.getByRole("region", { name: "Screens from the project" });
     // In the write-up's column, after its last paragraph, not a second header.
     await expect(page.locator(".story").getByRole("region", { name: "Screens from the project" })).toHaveCount(1);
@@ -607,7 +747,7 @@ test.describe("case studies", () => {
 
   test("no case study has serious accessibility violations", async ({ page }) => {
     for (const slug of slugs) {
-      await page.goto(`/work/${slug}`);
+      await page.goto(`/projects/${slug}`);
       const results = await new AxeBuilder({ page }).analyze();
       const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(serious.map((v) => `${slug} ${v.id}: ${v.nodes.length}`)).toEqual([]);
@@ -626,6 +766,13 @@ test.describe("reduced motion", () => {
     await page.locator("#trace-console").scrollIntoViewIfNeeded();
     await page.locator("[data-prompt='thinking']").click();
     await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
+  });
+
+  test("the project arts stay fully drawn, never blank or redrawing", async ({ page }) => {
+    await page.goto("/projects");
+    await expect(page.locator(".rows .art.is-playing, .rows .art.is-waiting")).toHaveCount(0);
+    await page.goto("/");
+    await expect(page.locator("#projects .art.is-playing, #projects .art.is-waiting")).toHaveCount(0);
   });
 
   test("pressing Play runs each slideshow at its own pace, never flashing", async ({ page }) => {
@@ -666,10 +813,17 @@ test.describe("reduced motion", () => {
     expect(await restingY(page)).toBe(100);
   });
 
+  test("the Let’s talk steps are all lit from the start", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-state");
+    const colours = await page.locator("#contact h3").evaluateAll((hs) => hs.map((h) => getComputedStyle(h).color));
+    expect(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
+  });
+
   test("the sliding line stands still and wraps", async ({ page }) => {
     await page.goto("/");
     const line = page.locator("#proofs-title");
-    await expect(line).toHaveText("From proofs to production");
+    await expect(line).toHaveText("From projects to production");
     expect(await line.evaluate((el) => getComputedStyle(el).whiteSpace)).not.toBe("nowrap");
     expect(await line.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
   });

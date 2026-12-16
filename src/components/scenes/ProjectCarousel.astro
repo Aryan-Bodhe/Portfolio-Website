@@ -9,7 +9,6 @@
  */
 import { getCollection } from "astro:content";
 import HeroArt from "@/components/hero/HeroArt.astro";
-import { site } from "@/config/site";
 
 const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
 const total = projects.length;
@@ -44,10 +43,9 @@ const total = projects.length;
           <div class="copy">
             <h3 class="t-h3">{project.data.title}</h3>
             <p class="sub">{project.data.summary}</p>
-            {project.data.award && <p class="award t-meta">{project.data.award}</p>}
             {/* The name says which case study; it starts with the visible words, so speech input
                 still finds it. */}
-            <a class="btn btn--solid" href={`/work/${project.id}`} aria-label={`Read the case study: ${project.data.title}`}>
+            <a class="btn btn--solid" href={`/projects/${project.id}`} aria-label={`Read the case study: ${project.data.title}`}>
               Read the case study
             </a>
           </div>
@@ -58,9 +56,9 @@ const total = projects.length;
 
   <div class="page">
     <p class="more">
-      {/* A button, not a text link: it is the way on from here, to every project on one page. */}
-      <a class="btn" href="/work">View all projects</a>
-      <a class="link" href={site.socials.github}>The rest of my code is on GitHub</a>
+      {/* A button, not a text link: it is the way on from here, to every project on one page.
+          GitHub is a step further, from that page and the footer. */}
+      <a class="btn" href="/projects">See all projects</a>
     </p>
   </div>
 </section>
@@ -238,18 +236,13 @@ const total = projects.length;
   .sub {
     color: var(--ink-2);
   }
-  /* The award sits right under the line, as part of it, a touch closer than the button. */
-  .award {
-    margin-top: calc(-1 * var(--s-2));
-  }
   .copy .btn {
     margin-top: var(--s-2);
   }
+  /* One button, centred under the card: the slide in focus sits in the middle of the page. */
   .more {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-4) var(--s-6);
+    justify-content: center;
     margin-top: var(--s-6);
   }
 
@@ -302,13 +295,10 @@ const total = projects.length;
   .is-loop .slide.is-after .slide-art {
     transform: translateX(var(--art-shift));
   }
-  /* The controls end on the centre slide's right edge and the links under it start on its left
-     (carousel.ts keeps --slide-w), so they read as the carousel's, not the page's. */
+  /* The controls end on the centre slide's right edge (carousel.ts keeps --slide-w), so they read
+     as the carousel's, not the page's. */
   .is-loop .controls {
     margin-right: max(0px, (100% - var(--slide-w, 100%)) / 2);
-  }
-  .is-loop .more {
-    margin-inline: max(0px, (100% - var(--slide-w, 100%)) / 2);
   }
   .is-loop .slide.is-current {
     z-index: 1;
@@ -327,7 +317,7 @@ const total = projects.length;
     }
   }
   /* A desktop frame: the carousel fits the screen. The track takes the height the title and the
-     GitHub line leave, and a slide is no taller than that. */
+     button under it leave, and a slide is no taller than that. */
   @media (hover: hover) and (pointer: fine) and (min-width: 641px) and (orientation: landscape) {
     .projects.is-loop {
       display: flex;

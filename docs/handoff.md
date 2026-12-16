@@ -684,11 +684,115 @@ Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points,
 
 **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 78 passed and 10 skipped. Screenshots in `.screens/r55` (Work, a case study top and scrolled, the carousel and each of its cards at 1440, 1280×720, 768 and 390, About, the 320px header and the phone dock).
 
+## Phase 2, round 10 (16 Dec 2026)
+Branch `phase2/round10`. **PR #2** (everything since phase 1, through round 9) is merged into `main`, and this branch is rebased on it.
+
+- **The pinned name reads as the title.** It is set a step under the h1, in its display weight (`t-h2`); at `--step-2` it matched the story's section headings. Under it, a 2px line like the hero's bars fills as you read through the story: pure CSS, scroll-driven. On phones it is the slim bar's bottom edge.
+- **The home page is lighter to render, with no loader.**
+  - It draws about 5,000 shapes across its arts, which made it the slowest page to settle.
+  - The arts now render only near the screen (`content-visibility`), and a hidden hero slide's art isn't drawn until it fades in.
+  - At 4× CPU slowdown, DOMContentLoaded went from about 530 ms to 280 ms, and style work from 317 ms to 115 ms. Work dropped from 138 ms to 67 ms to load.
+  - A loading bar was declined: a static page has no loading stage to measure. The page's 460 KB of HTML (77 KB gzipped) is still in the backlog.
+- **404:** "You’ve wandered off the map." / "This page doesn’t exist, or it has moved. Here’s the way back." (your pick, the safer one).
+- **Rainbow Money names its products:** the SWP Calculator (with what an SWP is, for readers outside India), the Financial Goals Calculator and the Personal Finance Health Analyzer, each linked to its repo.
+- **A test that relied on speed.** The projects drag test's "short drag" was 20px in four instant steps, which is a flick by the carousel's own rule. It passed only while the page was slow enough to space the steps out. The test now drags slowly, as it means to.
+- **Waiting on you:**
+  - **A phone-free `resume.pdf`.** The résumé on disk has the phone number in its header, so it can't go on the site as it is.
+  - **A candid photo.** The headshots on disk are corporate (suit and tie), which is right for LinkedIn but wrong in tone for this site.
+- **Blind critique (r56).** It confirmed that the pinned name reads as the title and that the line reads as reading progress. Its one material point: Lucy's install command wrapped mid-URL at 390 and 1024 ("…/aryan-" over "bodhe/lucy.git"), reading as two commands.
+  - Code blocks now never wrap, scroll sideways when wider than their column, and take keyboard focus. That reverses round 6's "wrap instead of scrolling", which was chosen only because a scrolling box needs a focus stop; it now has one. The command uses a shell continuation, so it fits laptops.
+  - From its minor points: the pinned name is capped by its column, since "Handwritten" filled it to the pixel at 1024, and Rainbow Money has one bullet per product.
+  - Left minor: the progress fill's brightness, `text-wrap: pretty` holes in two paragraphs, the 404's three exit styles, and the "development … development" line (the copy pass).
+- Declined, as discussed: a loading bar; dates on the title line on Work; a subheading for About (the portrait fills that column); the manager's review as a quote, until there is a public recommendation in their own words.
+
+## Phase 2, round 10, part 2: your changes (16 Dec 2026)
+Same branch, after PR #2 was merged.
+
+- **"Let’s talk" plays once.** When the steps come into view they are all dimmed; then each lights in turn while the line above it fills left to right (1.2s a step), ending with all four lit. No loop. On phones each step waits until you've scrolled to it. Under reduced motion they are simply lit. The pace is one value (`--step-interval` in `tokens.css`).
+- **The header comes back on scroll up,** on every page, so Projects and Résumé are one gesture away from anywhere. It leaves again on scroll down. Back, it sits on a band of black that fades into the page, so whatever scrolls under it fades rather than being cut. On a case study the pinned side column moves down to clear it.
+- **Work is now Projects** (`/projects`, and `/projects/<slug>` for case studies), in the header too. The hero's first button says "See my projects" and goes to the carousel; it said "See my work" and went to Experience. On the home page the dock and the header both say Projects: the dock's goes to the carousel (a summary of the five), the header's to the full list.
+- **The hero's sides are click zones** with a mouse: over the left or right quarter the cursor becomes a round arrow, and a click goes back or on. Touch keeps the swipe.
+- **Case studies: the summary is the story's lead.** It moved from under the title to the top of the right-hand column, level with the art, at the lead size in white. That fills the space beside a short title like "Lucy" and puts more of the story on the first screen. A strict two-column page was declined: a long title in four columns stacks into a tower ("Handwritten equation solver"), and the left column already holds the art and the facts. Phones are unchanged.
+- **"From projects to production."** "Proofs" assumed the reader knew a mathematician's meaning; "projects" says what the cards are. The size cap was reworked for the longer first words.
+- **Projects on the home page:** the GitHub line is gone and "View all projects" is centred under the carousel.
+- **Expedia:** the lead sentence is back to "I built and shipped COMET…", without the share of a team of three, which read as bragging. The measured figures (106, $0.10, 15 s and 24 s, 20%, and Rainbow Money's 40%) are bold in white, reading "no highlights on the numbers" as wanting them. Easy to undo if you meant the opposite.
+- **A visitor counter: not now, and not public.** Analytics come at deploy time with Cloudflare Web Analytics (no cookies, no banner); a public counter would need a backend and reads as a template feature.
+- **Blind critique (r57).** It confirmed that the lead beside the art and the centred button work, and that "From projects to production" tells the story. From its points:
+  - **Applied:**
+    - The steps were too slow at 2.4s each (about 10s for all four); now 1.2s. On phones each step waits until you've scrolled to it, so steps 3 and 4 no longer light off screen.
+    - About's pinned title (and the journal's years) sat under the returning header. Everything sticky now clears it.
+    - The bold figures had no single rule ("106 Airflow pipelines" with its words, "15 s" without its 24 s pair). Now only the number and its unit, the measured ones, on first mention, Rainbow Money's 40% included.
+    - The lead is white on phones too.
+    - "scikit-learn" no longer breaks at its hyphen.
+  - **Declined:**
+    - Ending the sliding line with "production" on the right margin: with this line length that leaves "projects" sliced at the left edge, and the rule is that no word is cut.
+    - An "empty" phone card: a capture artefact. Captures of the screen show the art even 30 ms after jumping to the section; only a capture taller than the screen, which resizes the page for a frame, missed it. The screenshot script now always draws the arts. A second pass found nothing material.
+  - **For you:** on the home page the header and the dock both said Projects. The critique suggested "All projects" in the header; you agreed, and it is done in part 3.
+- **Tests:** new ones for the header's return, the hero's click zones and the steps (and the steps under reduced motion). 87 pass, 11 skipped by design.
+
+## Phase 2, round 10, part 3: your changes (17 Dec 2026)
+Same branch.
+
+- **"All projects."** The header's link and the page are named "All projects", so on the home page it no longer reads as the dock's Projects.
+- **A slimmer header when it comes back:** the name alone on half the padding, about 56px instead of 116, with a 16px fade instead of 24. It changes size only while out of sight. The role stays for screen readers, since on the home page the byline is the h1.
+- **"Ask my portfolio" fits a laptop's screen.** The console was about 760px tall, so the answer and its buttons ran under the dock on any screen under about 900px. It is now 500–580px:
+  - each result is one line, two at most, like a log, with the details left to Experience and the case studies;
+  - the answer is a size smaller;
+  - the rows are tighter;
+  - "Waiting for your approval." sits at the end of its call's line.
+
+  It fits with the dock clear at 1440×790 and 1536×730, the windows that 900px and 864px laptop screens leave once the browser's bars are counted. On a 1366×768 laptop (about 650px of window) the longest two runs still end a little under the dock, and the section scrolls there.
+- **"Let’s talk" plays on every visit.** Once the list has left the screen it dims again.
+- **Arts draw themselves in.** The carousel's arts were actually still; only the hero's drew in. Now a slide's art draws in as it arrives in the centre, and each art on All projects draws in the first time it comes into view. NovaPlay's piece map fills like a download, and the solver reads the line one character at a time, then works it through; neither had a draw-in before. The case study's art stays still beside the reading. Reduced motion and no script leave every art drawn.
+- **Copy:**
+  - All projects opens on "Things I’ve built, and the story of how each one works. Have a look around."
+  - The equation solver's line now ends "It took third prize at IIT Hyderabad’s Innov-AI-thon." The separate prize line is gone from the carousel, All projects and the case study's facts, so every project has the same parts. The now unused `award` field is removed; the prize stays in the JSON-LD awards.
+  - Lucy is "A modular coding agent harness for the terminal.", and her case study says "harness" too (it said "copilot"). **"Model-agnostic" is left out for now:** Lucy's public README says "GPT-5.4-mini powered", lists "Additional model providers" under Roadmap, and `config.py` supports only OpenAI. A recruiter who opens the repo would see the claim contradicted. It goes in once multi-provider support is in the public repo.
+
+- **Blind critique (r58).** It confirmed the slim header, the console fitting the laptop windows, the approval on one line, the solver's draw-in, and the prize inside the solver's line.
+  - **Applied:**
+    - Console results wrapped at about 470px of the console's 540 (a 62ch cap), each wrap costing a row; side by side they now take the whole column.
+    - "k-NN" broke at its hyphen; "JEE Advanced" and "IIT Hyderabad" split across lines.
+    - A half-seen art card sat blank until 40% of it showed; arts now start drawing as soon as any of them is on screen.
+    - "third prize", written out, in running prose.
+    - The All projects intro is balanced, so "a look around." doesn't drop to a line of its own.
+    - One verb for the way to the list: "See all projects" under the carousel too.
+  - **Left for later:** Lucy's art as the sparsest image on All projects (the art pass), "AIR 2415" in the console against "All-India rank 2,415" in About (the console keeps a log's shorthand), the phone header's spacing with four items, and scrolling to the answer on phones after a run.
+
+## Phase 2, round 10, part 4: the journal in the header, and arts on every visit (17 Dec 2026)
+Same branch.
+
+- **Journal is in the header now,** after All projects. Until the first entry is published, `/journal` is a coming-soon page in the 404's layout: "The first stories are on their way.", a line on what the journal is for, and the ways on (home, All projects, get in touch). It carries `noindex`, so search results never show an empty page, and the list replaces it by itself once an entry is published. The name stays "Journal": it fits life stories, and a blog-style post works as a dated entry.
+- **A reusable coming-soon page.** The 404's layout is now `src/components/Notice.astro`. Any future page can go up before its content: make the page, render `Notice` with its own heading and line, and pass `noindex` to `Base` while it's empty (README, "A page before its content").
+- **Arts draw in on every visit, not in a loop.** An art blanks once it leaves the screen and draws in again when it comes back, like "Let’s talk". On All projects, moving the mouse onto a picture whose draw has finished draws it again. The carousel's centre card redraws each time the carousel comes back into view, and while it plays a new card draws in every 7s anyway. A continuous loop was declined: five pictures blanking and redrawing read as images failing to load and pull the eye off the words, and the hero doesn't loop its art either.
+- **The phone header.** Four links (Home, All projects, Journal, Résumé) don't fit in a row beside the name under about 470px; even "All projects" alone was wrapping onto two lines since part 3. A row of their own under the name made the header 30px taller and cost the hero its art on Safari-height phones (65px of art at 390×664; none at 360×640). So on phones the links stack two by two, a block the height of the name and role, and the header keeps its 95px. When it slides back in on a scroll up, it is the links alone in one row (52px).
+- **`--page-top`:** the five pages that start under the header share one token for their top padding (`--s-10`).
+- **Blind critique (r59).** It found the coming-soon page consistent with the 404 at every width.
+  - **Applied:**
+    - On the home page, the missing Home link left the phone block an L shape. Home is now on every page, fully underlined on the home page like any current page, so the set never changes shape.
+    - The phone links were cramped to tap. The rows are 8px apart now, and each link's target reaches into the gaps.
+    - The coming-soon line invites a look at the work, but its filled button went home. It is now a solid "See all projects" and "Get in touch"; the header has Home.
+    - On phones the 404's three buttons wrapped into ragged rows. They stack now, each at its own width.
+  - **Declined:**
+    - Text ghosting under the phone's slim bar: that is the header's fade, as on desktop, where a hard edge was turned down.
+    - "life outside work": kept as "outside the work", which matches the journal list's own line.
+  - **Second pass:**
+    - **Applied:** the slim bar's row ran 10px past the margin at 320px, so its gaps tighten below 360px. At 768 the 404 and the coming-soon page sat at the foot of an empty screen; portrait screens now start them under the header, as phones do.
+    - **Declined:** lining both link rows up with the name's and the role's baselines. Those lines are 19px apart, under a comfortable tap pitch, and lining up the first row alone makes the header taller, into the hero's progress row. The block is centred on the lockup instead.
+- **Tests:**
+  - the journal page and its `noindex` while empty;
+  - the header fitting at 320, 390 and 1440 on four pages;
+  - arts redrawing on each visit and under the pointer;
+  - the carousel's centre art;
+  - arts staying drawn under reduced motion.
+
 ## Next steps
 1. **You:**
-   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording, the original portrait);
+   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
+   - a candid photo and a phone-free résumé;
+   - for "model-agnostic" on Lucy: multi-provider support in the public repo first;
    - confirm your part in the Amex design;
-   - write your first journal entry.
+   - write your first journal entry (the coming-soon page gives way to the list by itself).
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
@@ -697,7 +801,7 @@ Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points,
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **One PR for everything since phase 1:** `phase2/build-out` (pushed, not merged) fast-forwards to `phase2/pages-polish`, and Claude opens the PR with `gh`, once you say so.
+5. **`phase2/round10` is up as a PR** for you to review and merge.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

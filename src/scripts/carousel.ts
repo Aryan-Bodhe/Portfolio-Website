@@ -15,6 +15,9 @@
  * Without this script the track stays a native scroller with snap points, which works by swipe,
  * trackpad and arrow keys too.
  */
+
+import { holdArt, playArt } from "./art-play";
+
 const SWIPE = 0.15; // share of a slide's width a drag must cover to move on
 const FLICK = 0.4; // px per ms: a drag this quick moves on whatever its length
 const PULL = 0.6; // share of a slide's width a drag can pull the row
@@ -50,6 +53,10 @@ export function initCarousel(root: HTMLElement): void {
       // A slide coming round from one side to the other moves off screen: no transition, or it
       // would sweep across the row.
       if (instant || Math.abs(d - places[i]!) > 1) slide.style.transition = "none";
+      // The slide arriving in the centre draws its art in as it comes; one leaving it finishes
+      // its draw, so a side slide is never left blank.
+      if (!instant && d === 0 && places[i] !== 0) playArt(slide.querySelector(".art"));
+      if (d !== 0) slide.querySelector(".art")?.classList.remove("is-waiting");
       places[i] = d;
       slide.style.setProperty("--d", String(d));
       slide.classList.toggle("is-current", d === 0);
@@ -220,5 +227,14 @@ export function initCarousel(root: HTMLElement): void {
   root.classList.add("is-loop");
   controls.hidden = false;
   render(true);
+  // The centre slide draws in whenever any of the carousel comes into view (half in view and still
+  // blank would read as a failed image), and blanks again once it has gone. The side slides stay
+  // drawn: one draw at a time.
+  const centreArt = () => slides[index]!.querySelector(".art");
+  holdArt(centreArt());
+  new IntersectionObserver(([entry]) => {
+    if (entry!.isIntersecting) centreArt()?.classList.remove("is-waiting");
+    else holdArt(centreArt());
+  }).observe(track);
   sync();
 }

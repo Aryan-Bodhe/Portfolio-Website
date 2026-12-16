@@ -49,7 +49,7 @@ items move to the bottom with the branch that fixed them, so this file stays the
 
 ## Performance
 - **Desktop CLS of 0.6–0.76 on a first, uncached load,** attributed to the projects track when `carousel.ts` adds `.is-loop`. Probably a Chrome mis-attribution (the track is far below the fold), but it counts for Lighthouse and CrUX. Fix: key the loop layout on a `js` class set by an inline head script.
-- **Each art is inlined two or three times** (hero, proofs, projects): 406 KB of HTML, 89% of it SVG, and 5,143 DOM nodes. Fix: `<symbol>`/`<use>`, or `<img>` for the decorative copies.
+- **Each art is inlined two or three times** (hero, proofs, projects): 460 KB of HTML (77 KB gzipped), and 5,019 of the page's 5,480 elements are SVG. Rendering is handled (`content-visibility` in `phase2/round10`); the bytes aren't. Fix if it matters on a slow network: `<symbol>`/`<use>`, or `<img>` for the decorative copies.
 
 ## SEO and sharing
 - **Trailing slashes:** links use `/work/lucy` while canonicals and the sitemap use `/work/lucy/`, which costs a redirect on Cloudflare. Pick one (`trailingSlash: "always"`, or `build.format: "file"`).

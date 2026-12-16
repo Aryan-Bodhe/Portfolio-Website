@@ -2,7 +2,8 @@
 /**
  * Inline, code-drawn backdrop made from Aryan's own project data (scripts/gen-art.mjs).
  * Decorative: the slide's visible caption says what it is. Fully drawn by default
- * (no-JS, reduced motion); the carousel adds .is-playing to replay the draw.
+ * (no-JS, reduced motion); the hero, the projects carousel and the Projects page add .is-playing
+ * to draw it in (src/scripts/art-play.ts), and .is-waiting holds it blank until it is seen.
  */
 import type { HeroArt } from "@/config/site";
 import routes from "@/assets/art/routes.svg?raw";
@@ -67,12 +68,17 @@ if (portrait) {
 <div class:list={["art", `art--${art}`, `art--${frame}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${bounds}${phone}`} set:html={svg} />
 
 <style>
+  /* content-visibility: the browser styles, lays out and paints an art only near the screen. The
+     home page draws about 5,000 shapes across its arts (the hero, the proofs cards, the carousel),
+     and doing all of them at once made it the slowest page to settle. An art's box is sized by its
+     frame, never by the drawing, so skipping the drawing can't move anything. */
   .art {
     position: absolute;
     inset: 0;
     overflow: hidden;
     pointer-events: none;
     container-type: size;
+    content-visibility: auto;
   }
   .art :global(svg) {
     width: 100%;
@@ -438,6 +444,31 @@ if (portrait) {
     .is-playing.art--spans :global(.cap) {
       animation: fade-in 240ms var(--ease-out) both;
       animation-delay: calc((var(--start) + var(--len)) * 2600ms);
+    }
+
+    /* The pieces it has arrive in order, as a download fills; the ones arriving now come last. */
+    .is-playing.art--pieces :global(.have) {
+      animation: fade-in 300ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 3ms);
+    }
+    .is-playing.art--pieces :global(.get) {
+      animation: fade-in 400ms var(--ease-out) both;
+      animation-delay: 1600ms;
+    }
+
+    /* The solver reads the line a character at a time, then works it through. */
+    .is-playing.art--solver :global(.crop) {
+      animation: fade-in 300ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 90ms);
+    }
+    .is-playing.art--solver :global(.line) {
+      animation: fade-in 500ms var(--ease-out) both;
+      animation-delay: calc(1000ms + (var(--i) - 9) * 350ms);
+    }
+
+    /* Waiting to be seen: blank, at the start of its draw. */
+    .is-waiting :global(*) {
+      animation-play-state: paused !important;
     }
   }
 
