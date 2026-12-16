@@ -28,6 +28,7 @@ Sources of truth:
 - Commit messages: an imperative subject line, then the why. End with the attribution line the harness provides.
 
 ## Commands
+- `make` lists the shortcuts in the `Makefile`. `make verify` runs check, build and Playwright; `make preview` and `make stop` start and stop the background preview server; `make shots` saves to the next free `.screens/rNN`.
 - `npm run build`, then `npx astro preview`. Preview runs on port 4321. Stop it when you're done, using the PID of the process you started.
 - `npm run art` regenerates `src/assets/art/*.svg` from `scripts/gen-art.mjs`.
 - `VIEWPORTS=390,768,1440 node scripts/shoot.mjs http://127.0.0.1:4321 .screens/rNN` saves the review screenshots. `390s` and `375s` are phones at Safari heights (toolbars showing), where most iPhone visitors see the hero.

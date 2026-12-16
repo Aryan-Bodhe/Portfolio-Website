@@ -21,6 +21,8 @@ npm install
 npm run dev        # http://localhost:4321
 ```
 
+The `Makefile` wraps the everyday commands: run `make` to list them. `make preview` builds and serves the site in the background until `make stop`, `make verify` runs everything a branch must pass before it's pushed, and `make shots` saves review screenshots to the next free `.screens/rNN`.
+
 | Script | What it does |
 |---|---|
 | `npm run dev` | Development server |
