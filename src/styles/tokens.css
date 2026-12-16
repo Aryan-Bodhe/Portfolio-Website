@@ -10,6 +10,7 @@
   --line: rgb(255 255 255 / 0.09);
   --line-2: rgb(255 255 255 / 0.16);
   --wash: rgb(255 255 255 / 0.08); /* faint white fill: hover on dark, a running graph node */
+  --underline: rgb(255 255 255 / 0.35); /* text links at rest; full ink on hover */
   --signal: #ffe14d;
   --on-signal: #000000;
 
@@ -83,6 +84,9 @@
   --r-media: 28px;
   --r-surface: 16px;
   --r-pill: 999px;
+
+  /* Text links */
+  --underline-offset: 5px;
 
   /* Controls */
   --control-h: 44px;

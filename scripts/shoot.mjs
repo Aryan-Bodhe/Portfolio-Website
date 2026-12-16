@@ -71,6 +71,11 @@ for (const vp of viewports) {
   // otherwise freeze it over the bottom of the console.
   const hideDock = await page.addStyleTag({ content: ".dock { visibility: hidden !important; }" });
   await page.locator("#trace-console").screenshot({ path: `${outDir}/${vp.name}-ask-hire.png` });
+  // Each built scene whole, as `<viewport>-<id>.png` (scenes not built yet are skipped).
+  for (const id of ["experience", "education", "projects", "hire", "about"]) {
+    const scene = page.locator(`#${id}`);
+    if (await scene.count()) await scene.screenshot({ path: `${outDir}/${vp.name}-${id}.png` });
+  }
   await hideDock.evaluate((el) => el.remove());
 
   await page.screenshot({ path: `${outDir}/${vp.name}-full.png`, fullPage: true });

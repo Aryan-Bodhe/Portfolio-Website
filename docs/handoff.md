@@ -211,11 +211,58 @@ Aryan: "no issues, let's commit what we have and move ahead; we'll return to the
 
 Come back to them before launch (phase 4's screenshot gates are the natural point).
 
+## Phase 2, unit 1: Experience (branch `phase2/experience`)
+The branch is stacked on `phase1/round5-fixes`, since `main` doesn't have that work yet. Once PR #2 is squash-merged, rebase it with `git rebase --onto origin/main phase1/round5-fixes phase2/experience`.
+
+**Built**
+- **Content collections** (`src/content.config.ts`): an `experience` collection with one Markdown file per role in `src/content/experience/`. The frontmatter holds `org`, `role`, `start`, `end` and `summary`; the body holds the points.
+- **The Experience section** (`#experience`, `src/components/scenes/Experience.astro`), right after "Ask my portfolio":
+  - a timeline of roles, newest first;
+  - who and when on the left, then one large sentence and the points on the right;
+  - hairlines between rows, with no cards and no logos.
+- **The two roles**, at résumé level:
+  - Expedia/COMET;
+  - Rainbow Money, with the three tools linked inline to their public repos:
+    - withdrawal plan calculator: `Rainbow-Money-SWPC`;
+    - goal calculator: `Rainbow-Money-Goal-Calculator`;
+    - finance health analyzer: `Rainbow-Money-PFHC`.
+- **A shared `.prose` style** for rendered Markdown (lists, inline links), which the case studies will reuse.
+- **New `--underline` and `--underline-offset` tokens**, which the header's Résumé link now uses too.
+- **`src/lib/format.ts`:**
+  - `monthRange()` gives "May–Jul 2026", with a word joiner after the dash and a no-break space before the year;
+  - it also exports the shared `NBSP` and `WJ`. The older copies in `site.ts` and `traces.ts` can move to it in a later cleanup.
+- **`scripts/shoot.mjs`** now also saves each built scene whole, as `<viewport>-<id>.png`.
+- **Two tests:**
+  - roles render newest first with their dates, and the repo links are correct;
+  - Experience reads without JavaScript.
+
+**Copy for your voice pass** (facts are from the résumé and the repos' READMEs):
+- **Summaries:**
+  - "I built and shipped COMET, an AI agent that on-call engineers use to triage pipeline incidents from Slack."
+  - "I built three financial planning tools that thousands of people use, across more than $10M in managed assets."
+- **What I changed from the résumé:**
+  - I left out EGDQ and XCom: internal names that mean nothing outside Expedia. EGDQ reads "data-quality results", as in the Ask console.
+  - The performance-review point names two of its three qualities. Without "clear communication" it doesn't read as a list of three.
+  - "Safe mutations" reads "its write actions are guarded", as in the Ask console.
+- **The goal calculator is your résumé's "Statistical Financial Planning Tool"**, going by its README (Monte Carlo, probability of reaching the goal). Correct me if that's wrong.
+
+**Checks**
+- `npx astro check`: 0 errors, 0 warnings, 0 hints.
+- `npm run build`: completed.
+- Playwright: 19 passed, 1 skipped (the mobile hover test).
+- Screenshots: `.screens/r22` at 390, 768, 1024 and 1440, including `*-experience.png`.
+
+**Self-review against `docs/design.md`**
+- No eyebrows, no all-caps, no middle dots, no arrows on links.
+- No cards, and no big-number stat tiles: the figures sit in sentences.
+- Tokens only.
+- Measure capped, headlines balanced, and no-break spaces before units.
+
 ## Next steps
 1. Aryan opens the PR for `phase1/round5-fixes` on GitHub and merges it.
 2. Phase 2, one branch per unit, in this order:
-   1. content collections and the Experience section (`#experience`);
-   2. Education and ranks (`#education`);
+   1. ~~content collections and the Experience section (`#experience`)~~ (built on `phase2/experience`, see above);
+   2. Education and ranks (`#education`), next;
    3. the projects carousel plus the `/work/<slug>` case studies;
    4. Hire (`#hire`) and About (`#about`), with the bio draft;
    5. "From proofs to production";
@@ -244,7 +291,7 @@ Come back to them before launch (phase 4's screenshot gates are the natural poin
 - **Node update:** you're on Node 22.23.3, and Astro 7.4.2 and later need 22.23.4 or newer.
   - Run `nvm install 22`, then upgrade to Astro 7.5.x.
   - That also clears the 4 moderate `npm audit` warnings.
-- **Links that 404 until phase 2:** the header's and footer's Résumé (needs your phone-free PDF), `/work/lucy` and `/work/ball-tree`, and the dock's Experience, Projects, About and Hire me anchors (those sections don't exist yet).
+- **Links that 404 until phase 2:** the header's and footer's Résumé (needs your phone-free PDF), `/work/lucy` and `/work/ball-tree`, and the dock's Projects, About and Hire me anchors (those sections don't exist yet; Experience now does).
 - **Footer:** it's a placeholder. The redesign is phase 2.
 - **README licence:** it says "Code © Aryan Bodhe, all rights reserved". Say if you'd rather put the code under MIT. The copy, art and résumé would then need their own all-rights-reserved line, since MIT would otherwise cover them too.
 - **Show your friend:** a designer's read on the hero and the console is still worth having.

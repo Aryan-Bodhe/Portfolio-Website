@@ -1,0 +1,15 @@
+/** Keeps a figure on the line of its unit or label ("p99 24 s", "AIR 2415"). */
+export const NBSP = " ";
+/** Word joiner: no line break after a hyphen or dash ("May–Jul"); Mona Sans has no non-breaking hyphen. */
+export const WJ = "⁠";
+
+/* Content dates are midnight UTC (YAML dates), so read them in UTC. en-US keeps "Sep", not "Sept". */
+const month = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
+const withYear = (d: Date) => `${month.format(d)}${NBSP}${d.getUTCFullYear()}`;
+
+/** "May–Jul 2026", "Dec 2025–Feb 2026", "May 2026–now". */
+export function monthRange(start: Date, end?: Date): string {
+  if (!end) return `${withYear(start)}–${WJ}now`;
+  const from = start.getUTCFullYear() === end.getUTCFullYear() ? month.format(start) : withYear(start);
+  return `${from}–${WJ}${withYear(end)}`;
+}

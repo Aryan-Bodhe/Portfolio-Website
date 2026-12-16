@@ -132,6 +132,36 @@ html {
   font-variant-numeric: tabular-nums;
 }
 
+/* Rendered Markdown (experience points, case studies): lists and inline links. */
+.prose > * + * {
+  margin-top: var(--s-4);
+}
+.prose ul,
+.prose ol {
+  display: grid;
+  gap: var(--s-3);
+  padding-left: var(--s-5);
+}
+.prose ul {
+  list-style-type: disc; /* a list nested in another (a timeline row) would otherwise get circles */
+}
+.prose li::marker {
+  color: var(--ink-3);
+}
+.prose a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: var(--underline-offset);
+  text-decoration-color: var(--underline);
+  transition: text-decoration-color var(--dur-hover) var(--ease-out);
+}
+@media (hover: hover) {
+  .prose a:hover {
+    text-decoration-color: var(--ink);
+  }
+}
+
 /* Layout */
 .page {
   width: 100%;

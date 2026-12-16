@@ -100,6 +100,21 @@ test.describe("home", () => {
     expect(hrefs).toEqual(["/#experience", "/#projects", "/#about", "/#hire"]);
   });
 
+  test("experience: roles newest first, tools linked to their repos", async ({ page }) => {
+    await page.goto("/#experience");
+    const section = page.locator("#experience");
+    await expect(section.locator("h3")).toHaveText(["Expedia Group", "Rainbow Money"]);
+    await expect(section.getByText(/^May–\u2060Jul\u00A02026$/)).toBeVisible();
+    const repos = await section
+      .locator("a[href*='github.com']")
+      .evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+    expect(repos).toEqual([
+      "https://github.com/Aryan-Bodhe/Rainbow-Money-SWPC",
+      "https://github.com/Aryan-Bodhe/Rainbow-Money-Goal-Calculator",
+      "https://github.com/Aryan-Bodhe/Rainbow-Money-PFHC",
+    ]);
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
     const results = await new AxeBuilder({ page }).analyze();
@@ -129,5 +144,6 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("h1")).toBeVisible();
     await expect(page.locator("[data-run='shipped']")).toBeVisible();
     await expect(page.getByText(/COMET at Expedia, May–\u2060?Jul\s2026/)).toBeVisible();
+    await expect(page.locator("#experience h3").first()).toHaveText("Expedia Group");
   });
 });

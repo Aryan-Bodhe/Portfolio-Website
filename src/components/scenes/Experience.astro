@@ -1,0 +1,94 @@
+---
+/**
+ * Experience: a timeline of roles, newest first, from src/content/experience/.
+ * Each row pairs who and when (left) with one large sentence and the list of what was done (right).
+ * The content is a sequence, so rows are divided by hairlines; no cards, no logos.
+ */
+import { getCollection, render } from "astro:content";
+import { monthRange } from "@/lib/format";
+
+const roles = (await getCollection("experience")).sort((a, b) => b.data.start.valueOf() - a.data.start.valueOf());
+const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Content: (await render(role)).Content })));
+---
+
+<section class="experience scene" id="experience" aria-labelledby="experience-title">
+  <div class="page">
+    <h2 class="t-h2" id="experience-title">Experience</h2>
+    <ol role="list" class="roles">
+      {
+        entries.map(({ org, role, start, end, summary, Content }) => (
+          <li class="role">
+            <div class="who">
+              <h3 class="org">{org}</h3>
+              <p class="title">{role}</p>
+              <p class="when t-meta">{monthRange(start, end)}</p>
+            </div>
+            <div class="what">
+              <p class="summary t-h3">{summary}</p>
+              <div class="points prose">
+                <Content />
+              </div>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </div>
+</section>
+
+<style>
+  .roles {
+    margin-top: var(--s-7);
+  }
+  .role {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: var(--gutter);
+    padding-block: var(--s-6) var(--s-7);
+    border-top: 1px solid var(--line-2);
+  }
+  /* Who and when on columns 1–4, what on 6–12: a full column of air between, as in the Ask scene. */
+  .who {
+    grid-column: 1 / span 4;
+  }
+  .what {
+    grid-column: 6 / -1;
+  }
+  .org {
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+    font-stretch: var(--wdth-h3);
+  }
+  .title {
+    color: var(--ink-2);
+  }
+  .when {
+    margin-top: var(--s-1);
+  }
+  .summary {
+    max-width: 28ch;
+    text-wrap: balance;
+  }
+  .points {
+    margin-top: var(--s-5);
+    max-width: var(--measure);
+    color: var(--ink-2);
+  }
+
+  @media (max-width: 1023px) {
+    .what {
+      grid-column: 5 / -1;
+    }
+  }
+  /* Phones and small tablets: who and when above, what below. */
+  @media (max-width: 767px) {
+    .role {
+      display: block;
+      padding-block: var(--s-5) var(--s-6);
+    }
+    .what {
+      margin-top: var(--s-5);
+    }
+  }
+</style>
