@@ -2,10 +2,10 @@
 /**
  * "From proofs to production": a pinned scene. The section is several screens tall; its stage
  * stays on screen while scrolling through it carries one very large line from right to left,
- * while cards of art from real projects rise through the screen, in date order, at their own speeds
- * and sizes: the maths (ball tree, equation solver) is leaving by the time "production" arrives, and
- * the scene ends on Lucy and COMET. Some cards pass in front of the line, some behind it. Then the
- * section releases into Experience.
+ * while cards of art from real projects rise behind it, in date order, each sized by its impact:
+ * the maths (ball tree, equation solver) is leaving by the time "production" arrives, and the
+ * scene ends on Lucy and COMET, the largest. The line stays in front of every card, so a card never
+ * covers a word. Then the section releases into Experience.
  *
  * Pure CSS scroll-driven animation, plus a small script that measures the words so the line starts
  * and ends on a word boundary (no stray letters at either edge). Where scroll-driven animation isn't
@@ -17,29 +17,30 @@ import type { HeroArt as Art } from "@/config/site";
 interface Card {
   art: Art;
   label: string;
-  size: "s" | "m" | "l";
-  /** Left edge, in % of the screen's width, on a landscape screen and on a portrait one. */
-  x: number;
-  xPortrait: number;
+  /** By impact: Lucy and COMET largest, then Flight pricing and NovaPlay, the solver, the ball tree. */
+  size: "s" | "m" | "l" | "xl";
   tilt: number;
-  /** Top edge at the start and the end of the scene, in % of the screen's height. */
+  /** Left edge in % of the screen's width, and top edge at the scene's start and end in % of its
+      height: on a landscape screen, then on a portrait one. */
+  x: number;
   y: [number, number];
-  /** Passes in front of the line rather than behind it. */
-  front?: boolean;
-  /** On the right of the screen: the caption ends on the card's right edge, so it never runs off. */
-  end?: boolean;
+  xPortrait: number;
+  yPortrait: [number, number];
 }
-/* In date order of arrival. At rest (the start and the end) only two cards show, clear of the
-   line and its descenders, about as far from the bottom edge as from the top: the 2024 and 2025
-   work at the start, Lucy and COMET at the end. The 2026 cards enter once the maths is on its way
-   out, COMET last, and no two share a lane while they are on screen together. */
+/* In date order of arrival. At rest (the start and the end) only two cards show, one above the
+   line and one below, clear of its descenders and of the dock: the 2024 and 2025 work at the
+   start, Lucy and COMET at the end (a card resting low sits right of the dock, or, on a phone,
+   above it). No two cards meet while they are on screen together (checked from 360px phones to
+   1920px screens).
+   Landscape, each card rises at its own speed in its own lane. Portrait, the cards are too wide
+   for lanes, so they rise as one evenly spaced column, alternating sides. */
 const cards: Card[] = [
-  { art: "balltree", label: "Ball tree k-NN, 2024", size: "m", x: 6, xPortrait: 6, tilt: -5, y: [12, -88] },
-  { art: "solver", label: "Equation solver, 2025", size: "m", x: 27, xPortrait: 32, tilt: 3, y: [66, -74], front: true },
-  { art: "routes", label: "Flight pricing, 2026", size: "s", x: 70, xPortrait: 62, tilt: 4, y: [104, -40], end: true },
-  { art: "pieces", label: "NovaPlay, 2026", size: "l", x: 40, xPortrait: 6, tilt: -3, y: [128, -42] },
-  { art: "spans", label: "Lucy, 2026", size: "m", x: 12, xPortrait: 8, tilt: -4, y: [118, 66], front: true },
-  { art: "pipelines", label: "COMET at Expedia, 2026", size: "m", x: 64, xPortrait: 56, tilt: 4, y: [190, 12], end: true },
+  { art: "balltree", label: "Ball tree k-NN, 2024", size: "s", tilt: -5, x: 8, y: [12, -88], xPortrait: 6, yPortrait: [12, -169] },
+  { art: "solver", label: "Equation solver, 2025", size: "m", tilt: 3, x: 72, y: [62, -80], xPortrait: 54, yPortrait: [58, -123] },
+  { art: "routes", label: "Flight pricing, 2026", size: "l", tilt: 4, x: 70, y: [140, -45], xPortrait: 6, yPortrait: [103, -78] },
+  { art: "pieces", label: "NovaPlay, 2026", size: "l", tilt: -3, x: 40, y: [118, -45], xPortrait: 48, yPortrait: [148, -33] },
+  { art: "spans", label: "Lucy, 2026", size: "xl", tilt: -4, x: 10, y: [150, 4], xPortrait: 6, yPortrait: [193, 12] },
+  { art: "pipelines", label: "COMET at Expedia, 2026", size: "xl", tilt: 3, x: 68, y: [210, 61], xPortrait: 40, yPortrait: [238, 57] },
 ];
 const words = ["From", "proofs", "to", "production"];
 ---
@@ -53,8 +54,8 @@ const words = ["From", "proofs", "to", "production"];
       {
         cards.map((card) => (
           <figure
-            class:list={["card", `card--${card.size}`, { "card--front": card.front, "card--end": card.end }]}
-            style={`--tilt:${card.tilt}deg;--xl:${card.x}vw;--xp:${card.xPortrait}vw;--y0:${card.y[0]}svh;--y1:${card.y[1]}svh`}
+            class:list={["card", `card--${card.size}`]}
+            style={`--tilt:${card.tilt}deg;--xl:${card.x}vw;--yl0:${card.y[0]}svh;--yl1:${card.y[1]}svh;--xp:${card.xPortrait}vw;--yp0:${card.yPortrait[0]}svh;--yp1:${card.yPortrait[1]}svh`}
           >
             <div class="frame">
               <HeroArt art={card.art} frame="slide" />
@@ -132,8 +133,20 @@ const words = ["From", "proofs", "to", "production"];
     padding-inline: var(--page-x);
   }
   .card {
-    width: clamp(9rem, 26vw, 16rem);
+    width: var(--w-still);
     transform: rotate(var(--tilt));
+  }
+  .card--s {
+    --w-still: clamp(8rem, 22vw, 13rem);
+  }
+  .card--m {
+    --w-still: clamp(9rem, 26vw, 16rem);
+  }
+  .card--l {
+    --w-still: clamp(10rem, 30vw, 19rem);
+  }
+  .card--xl {
+    --w-still: clamp(11rem, 34vw, 22rem);
   }
   .card:nth-child(even) {
     margin-top: var(--s-7);
@@ -150,10 +163,6 @@ const words = ["From", "proofs", "to", "production"];
     margin-top: var(--s-3);
     padding-inline: var(--s-2);
     white-space: nowrap;
-  }
-  /* A caption longer than its card runs past it towards the middle of the screen. */
-  .card--end figcaption {
-    justify-content: flex-end;
   }
 
   /* Where scroll-driven animation exists and motion is welcome: the section is tall enough to
@@ -197,6 +206,8 @@ const words = ["From", "proofs", "to", "production"];
       .card,
       .card:nth-child(even) {
         --x: var(--xl);
+        --y0: var(--yl0);
+        --y1: var(--yl1);
         position: absolute;
         top: 0;
         left: var(--x);
@@ -204,36 +215,38 @@ const words = ["From", "proofs", "to", "production"];
         margin: 0;
         animation: rise linear both;
       }
-      .card--front {
-        z-index: 2;
-      }
-      /* On a card passing in front of the line, the caption carves a halo out of the letters
-         behind it, so it reads as in front. */
-      .card--front figcaption {
-        text-shadow: var(--halo);
-      }
+      /* Sized by the screen's height as well as its width, so two of the largest and the line fit
+         one screen at rest. */
       .card--s {
-        --w: min(14vw, 20svh);
+        --w: min(18vw, 24svh);
       }
       .card--m {
-        --w: min(19vw, 26svh);
+        --w: min(22vw, 30svh);
       }
       .card--l {
-        --w: min(26vw, 34svh);
+        --w: min(27vw, 36svh);
+      }
+      .card--xl {
+        --w: min(32vw, 40svh);
       }
       @media (orientation: portrait) {
         .card,
         .card:nth-child(even) {
           --x: var(--xp);
+          --y0: var(--yp0);
+          --y1: var(--yp1);
         }
         .card--s {
-          --w: min(26vw, 20svh);
+          --w: min(34vw, 20svh);
         }
         .card--m {
-          --w: min(32vw, 24svh);
+          --w: min(40vw, 24svh);
         }
         .card--l {
-          --w: min(38vw, 30svh);
+          --w: min(46vw, 28svh);
+        }
+        .card--xl {
+          --w: min(54vw, 32svh);
         }
       }
       /* The timeline goes in a rule of its own: Lightning CSS folds it into the animation

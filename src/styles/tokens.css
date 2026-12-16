@@ -10,7 +10,6 @@
   --line: rgb(255 255 255 / 0.09);
   --line-2: rgb(255 255 255 / 0.16);
   --wash: rgb(255 255 255 / 0.08); /* faint white fill: hover on dark, a running graph node */
-  --halo: 0 0 2px var(--canvas), 0 0 6px var(--canvas), 0 0 12px var(--canvas); /* small text over large type */
   --underline: rgb(255 255 255 / 0.35); /* text links at rest; full ink on hover */
   --signal: #ffe14d;
   --on-signal: #000000;
