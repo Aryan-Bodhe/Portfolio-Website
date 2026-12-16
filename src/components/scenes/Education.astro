@@ -39,8 +39,11 @@ import { NBSP, WJ } from "@/lib/format";
     align-items: center;
     text-align: center;
   }
+  /* Its longest phrase that never breaks, "at IIT Hyderabad." (joined by no-break spaces), is
+     about 7.8em: on the narrowest phones the size follows the column so it still fits. */
   .statement {
     max-width: 14ch;
+    font-size: min(var(--step-4), calc((100vw - 2 * var(--page-x)) / 8));
   }
   /* Centred lines read best evened out: no word left alone on the last line. */
   .context {

@@ -93,6 +93,8 @@ ol[role="list"] {
 html {
   scrollbar-color: #333 var(--canvas);
   scrollbar-width: thin;
+  /* When Tab or a find scrolls something into view, it stops clear of the dock, not under it. */
+  scroll-padding-bottom: var(--dock-clear);
 }
 
 /* Type roles */
@@ -196,9 +198,12 @@ html {
   font-family: var(--font-code);
   font-size: 0.875em;
 }
+/* Long lines wrap rather than scroll sideways: a box that scrolls would have to take keyboard focus
+   to be reachable (WCAG 2.1.1), and the blocks here are short commands, which read fine wrapped. */
 .prose pre {
   padding: var(--s-4) var(--s-5);
-  overflow-x: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   border-radius: var(--r-surface);
   background: var(--surface);
   color: var(--ink);

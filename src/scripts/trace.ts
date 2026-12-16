@@ -165,7 +165,9 @@ export function initTrace(): void {
         if (hasAutoplayed) return;
         hasAutoplayed = true;
         observer.disconnect();
-        if (!reduce.matches) play(current);
+        // Not while keyboard focus is inside: replaying would hide the focused control (the
+        // answer's buttons fade out until the run reaches them). The finished run stays.
+        if (!reduce.matches && !root.contains(document.activeElement)) play(current);
       }, DWELL);
     },
     { threshold: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] },

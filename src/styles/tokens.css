@@ -9,6 +9,7 @@
   --surface-2: #1b1b1b;
   --line: rgb(255 255 255 / 0.09);
   --line-2: rgb(255 255 255 / 0.16);
+  --line-ui: rgb(255 255 255 / 0.4); /* 3.7:1 on black: the least a control's own parts may show (WCAG 1.4.11) */
   --wash: rgb(255 255 255 / 0.08); /* faint white fill: hover on dark, a running graph node */
   --underline: rgb(255 255 255 / 0.35); /* text links at rest; full ink on hover */
   --signal: #ffe14d;

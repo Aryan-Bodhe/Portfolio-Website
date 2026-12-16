@@ -539,8 +539,31 @@ Two independent reviews: a designer who saw only screenshots (`.screens/r48`: th
 
 **Claims I checked and set aside:** the dock covering the footer links on phones (a full-page capture artifact: at the real page end it sits 115px below them); a "stray dot" by the pause button (the autoplay ring at zero length: a nit, a round cap drawing a dot); "229 passing tests" and "6M flight records" as untraceable (both are in the public Lucy architecture doc and the flight README).
 
+## Phase 2, round 6: feel and fixes (16 Dec 2026)
+The whole stack went up as one branch, `phase2/build-out` (one PR into `main`; it includes PR #2's commit, so PR #2 can be closed). This round is `phase2/feel-and-fixes`, on top of it.
+
+- **Trackpads scroll natively.** You found the glide ran on while a trackpad swipe was still moving. Now any gesture that doesn't look like a notched mouse wheel is left to the browser, everywhere; mouse wheels and keys glide as before. A swipe that starts with a whole notch and then turns fine is handed back part-way.
+- **The proofs line no longer judders.** Measured frame by frame under timed wheel input: each notch eased on its own, so the line surged and nearly stopped between notches (speed swung 4.3× at a notch every 200ms). The free scroll is now a critically damped spring: 1.3×, with a test that fails on the old engine.
+- **The inspection's blockers:**
+  - the reduced-motion strobe;
+  - the 320px overflow;
+  - code blocks the keyboard couldn't reach;
+  - focus lost or hidden in the hero and console;
+  - "Copy email" sticking;
+  - the footer landmark;
+  - focus scrolling under the dock;
+  - the hero bars' contrast;
+  - a designed 404.
+
+  Each blocker with behaviour to break has a test, checked to fail without its fix.
+- **The flight data is named as a public Kaggle dataset** everywhere: you confirmed it was never internship data.
+- **The rest of the inspection is in `docs/backlog.md`.**
+- **Videos of the proofs scene under mouse input:** `/tmp/claude-1000/s/261531850573/scratchpad/motion/proofs-mouse-slow.mp4` and `proofs-mouse-bursts.mp4`. They're in the scratchpad, so they may be cleared.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build`, Playwright 65 passed and 9 skipped.
+
 ## Next steps
-1. **Fix the verified blockers above** on their own branch (reduced-motion strobe first).
+1. **The positioning pass:** the home page sells AI Engineer / Forward Deployed Engineer; a projects page; the life archive (see round 7 when it lands).
 2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;

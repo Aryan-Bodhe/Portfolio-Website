@@ -87,6 +87,7 @@ export function initHero(): void {
     if (next === index) return;
     const prev = slides[index];
     const cur = slides[next];
+    const hadFocus = prev.contains(document.activeElement);
     prev.classList.remove("is-active");
     prev.setAttribute("aria-hidden", "true");
     prev.inert = true;
@@ -105,6 +106,9 @@ export function initHero(): void {
 
     index = next;
     render();
+    // The slide that had keyboard focus is inert now: focus moves to the same control on the new
+    // slide (its button), instead of falling back to the page.
+    if (hadFocus) cur.querySelector<HTMLElement>("a, button")?.focus({ preventScroll: true });
   };
 
   bars.forEach((bar, i) => {

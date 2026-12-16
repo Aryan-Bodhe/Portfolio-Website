@@ -234,7 +234,7 @@ const total = heroSlides.length;
   }
   .bar::before {
     right: 0;
-    background: rgb(255 255 255 / 0.28);
+    background: var(--line-ui);
   }
   .fill {
     width: 0;
@@ -255,6 +255,14 @@ const total = heroSlides.length;
   }
   .hero.is-autoplay.is-held .bar.is-active .fill {
     animation-play-state: paused;
+  }
+  /* Under reduced motion the slideshow only runs once the visitor presses Play, and this fill is
+     its timer (the next slide comes when it ends). It keeps its length: the global rule that
+     shortens every animation would otherwise flip the slides many times a second. */
+  @media (prefers-reduced-motion: reduce) {
+    .hero.is-autoplay .bar.is-active .fill {
+      animation-duration: var(--hero-interval) !important;
+    }
   }
   @keyframes progress {
     to {

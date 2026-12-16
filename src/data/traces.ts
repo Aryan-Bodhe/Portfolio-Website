@@ -87,7 +87,7 @@ export const runs: TraceRun[] = [
         ms: 148,
         node: "projects",
         result:
-          `Lucy, a terminal coding agent with approval gates, LangSmith tracing and 229 passing tests. A flight-fare model on 31${NBSP}GB of Expedia data with PySpark. NovaPlay, a PyQt6 media player with its own torrent client.`,
+          `Lucy, a terminal coding agent with approval gates, LangSmith tracing and 229 passing tests. A flight-fare model in PySpark on a public Kaggle dataset of Expedia fares (31${NBSP}GB). NovaPlay, a PyQt6 media player with its own torrent client.`,
       },
     ],
     answer: "He ships agents that people use at work, with approvals and tracing built in from the start.",

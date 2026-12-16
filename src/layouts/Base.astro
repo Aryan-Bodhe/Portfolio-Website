@@ -64,6 +64,8 @@ const person = {
     <main id="main">
       <slot />
     </main>
+    <!-- Outside main, so the footer is the page's contentinfo landmark. -->
+    <slot name="footer" />
     <Dock />
   </body>
 </html>

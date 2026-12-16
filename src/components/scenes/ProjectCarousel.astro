@@ -126,9 +126,18 @@ const total = projects.length;
     stroke-width: 1.5;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
+    stroke-linecap: butt; /* a round cap draws a dot while the ring is still empty */
   }
   .is-autoplay .play .ring circle {
     animation: ring var(--project-interval) linear forwards;
+  }
+  /* The ring is the slideshow's timer (it moves on when the ring is full), so it keeps its length
+     under reduced motion, where the slideshow only runs once the visitor presses Play: shortened by
+     the global rule, it would flip the slides many times a second. */
+  @media (prefers-reduced-motion: reduce) {
+    .is-autoplay .play .ring circle {
+      animation-duration: var(--project-interval) !important;
+    }
   }
   .is-autoplay.is-held .play .ring circle {
     animation-play-state: paused;

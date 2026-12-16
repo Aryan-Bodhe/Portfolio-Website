@@ -7,8 +7,8 @@
  * section above that changes height mid-glide (the trace console as it plays) can't make it land
  * in the wrong place. Any touch, scrollbar drag or other scroll takes over.
  *
- * Desktop frames (a mouse or trackpad). Every section there is a full-screen frame (global.css),
- * and the wheel and the scrolling keys move between them:
+ * Desktop frames (a mouse wheel that turns in notches, and the keys). Every section there is a
+ * full-screen frame (global.css), and the wheel and the scrolling keys move between them:
  * - From a frame's resting place, one wheel gesture or key press glides to the next frame's top,
  *   or back to the previous one's resting place (its end, when it is taller than the screen).
  * - A glide takes a little more scrolling in its stride. Scroll on past that (a spinning wheel, a
@@ -16,14 +16,19 @@
  *   where the scrolling takes it, fast while that is far ahead, and once the scrolling stops it
  *   slows into the nearest resting place. A new gesture while the page moves heads one resting
  *   place further. So a quick run of scrolling crosses the page in one movement, through frames
- *   taller than the screen, and lands on one. A trackpad's fading momentum never carries it on:
- *   only scrolling that holds up does (a wheel, a key, a finger still moving).
+ *   taller than the screen, and lands on one. Only scrolling that holds up carries it on.
  * - Inside a frame taller than the screen (Experience, the pinned proofs scene) the wheel scrolls
- *   freely, smoothed so it eases to a stop. It stops at the frame's edge: the next gesture glides
- *   on, and so does scrolling on past the edge, but a flick's fading momentum doesn't.
+ *   freely, smoothed by a critically damped spring: its speed never jumps, so a run of notches
+ *   reads as one continuous movement rather than a surge and a stall per notch (an easing per
+ *   notch made the proofs line judder). It stops at the frame's edge: the next gesture glides on,
+ *   and so does scrolling on past the edge.
  * - Turning the wheel the other way during a glide turns the glide round.
- * A trackpad sends one swipe as a run of wheel events that fade out. A new gesture is one that
- * starts after a quiet moment, turns direction, or surges while the last one was fading.
+ * A trackpad, or a wheel that scrolls in fine steps, is left alone: the page scrolls natively under
+ * it, everywhere. Its scrolling is already smooth and follows the finger, and a glide that runs on
+ * while the finger is still moving feels like the page running away. Each gesture is judged by its
+ * first event (a new gesture starts after a quiet moment); one that turns out to be a trackpad
+ * part-way is handed back to the browser. A new wheel gesture is one that starts after a quiet
+ * moment, turns direction, or surges while the last one was fading.
  *
  * Why not CSS scroll snap: with snap points a screen apart, Chrome pulls each wheel step back to
  * where it started, so a mouse could not scroll out of the hero. Phones keep their own momentum
@@ -37,7 +42,8 @@ const SURGE = 1.6; // a wheel event this much stronger than the last starts a ne
 const LINE = 16; // px per line, for wheels that count in lines
 const ARROW = 80; // px an arrow key moves inside a tall frame
 const PAGE = 0.85; // share of the screen a page key moves inside a tall frame
-const SMOOTH = 0.14; // share of the remaining distance a free scroll covers per 60th of a second
+const FREE = 9; // per second: how tightly a free scroll follows the wheel (a critically damped spring)
+const NOTCH = 40; // px: the least one notch of a mouse wheel scrolls; a trackpad's first events are finer
 const HOLD = 0.25; // screens of further scrolling a glide takes in its stride before it carries on
 const GAIN = 1.6; // px a carried-on glide's aim moves for each px scrolled past HOLD...
 const LEAD = 1.5; // ...up to this many screens ahead of the page, so letting go stops soon
@@ -68,8 +74,31 @@ type Carry = {
   vel: number;
   last: number;
 };
-type Free = { kind: "free"; pos: number; goal: number; last: number };
+type Free = { kind: "free"; pos: number; vel: number; goal: number; last: number };
 type Run = Glide | Carry | Free;
+
+/**
+ * One step of a critically damped spring from `off` (position minus target) and `vel`, over `dt` ms
+ * with stiffness `w` per ms, solved exactly so any frame length is stable: it never overshoots,
+ * and its speed follows the distance left.
+ */
+function spring(off: number, vel: number, w: number, dt: number): [off: number, vel: number] {
+  const fade = Math.exp(-w * dt);
+  return [(off + (vel + w * off) * dt) * fade, (vel - w * (vel + w * off) * dt) * fade];
+}
+
+/**
+ * Whether a wheel event comes from a wheel that turns in notches: lines or pages (Firefox reports
+ * lines only when deltaMode is read before the deltas, so read it first), or a whole notch of
+ * pixels with nothing sideways, counted by the browser in whole notches (wheelDeltaY, 120 a notch).
+ * A trackpad starts a gesture with fine steps, often with some sideways movement.
+ */
+function notched(e: WheelEvent): boolean {
+  if (e.deltaMode !== WheelEvent.DOM_DELTA_PIXEL) return true;
+  if (e.deltaX !== 0 || Math.abs(e.deltaY) < NOTCH) return false;
+  const ticks = (e as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY;
+  return typeof ticks !== "number" || ticks % 120 === 0;
+}
 
 /** cubic-bezier(x1, y1, x2, y2) as a function of progress, as CSS draws it. */
 function bezier(x1: number, y1: number, x2: number, y2: number): (x: number) => number {
@@ -114,7 +143,7 @@ function glideEase(): (x: number) => number {
 
 export function initGlide(): void {
   const root = document.documentElement;
-  const frames = [...document.querySelectorAll<HTMLElement>("main > section, main > footer")];
+  const frames = [...document.querySelectorAll<HTMLElement>("main > section, body > footer")];
   const desktop = window.matchMedia("(hover: hover) and (pointer: fine)");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ease = glideEase();
@@ -161,16 +190,12 @@ export function initGlide(): void {
       if (p >= 1) return stop();
     } else if (run.kind === "carry") {
       if (run.pushed && !run.landing && performance.now() - run.input > SETTLE) land(run);
-      // One step of a critically damped spring towards `to`, solved exactly, so any frame length is
-      // stable: it never overshoots, and its speed follows the distance left.
+      // A spring towards `to`, from the speed the page has.
       const dt = Math.min(now - run.last, 64);
       run.last = now;
       const to = clampY(run.to());
-      const w = CARRY / 1000;
       const off = run.pos - to;
-      const fade = Math.exp(-w * dt);
-      let next = (off + (run.vel + w * off) * dt) * fade;
-      let vel = (run.vel - w * (run.vel + w * off) * dt) * fade;
+      let [next, vel] = spring(off, run.vel, CARRY / 1000, dt);
       if (Math.abs(vel) > CARRY_MAX) {
         vel = Math.sign(vel) * CARRY_MAX;
         next = off + vel * dt;
@@ -188,10 +213,12 @@ export function initGlide(): void {
       run.vel = vel;
       set(run.pos);
     } else {
-      const k = 1 - Math.pow(1 - SMOOTH, (now - run.last) / (1000 / 60));
+      const dt = Math.min(now - run.last, 64);
       run.last = now;
-      run.pos += (run.goal - run.pos) * k;
-      if (Math.abs(run.goal - run.pos) < 0.5) {
+      const [off, vel] = spring(run.pos - run.goal, run.vel, FREE / 1000, dt);
+      run.pos = run.goal + off;
+      run.vel = vel;
+      if (Math.abs(off) < 0.5 && Math.abs(vel) < 0.02) {
         set(run.goal);
         return stop();
       }
@@ -257,7 +284,7 @@ export function initGlide(): void {
   };
   const scrollFreely = (goal: number) => {
     if (run?.kind === "free") run.goal = goal;
-    else begin({ kind: "free", pos: window.scrollY, goal, last: performance.now() });
+    else begin({ kind: "free", pos: window.scrollY, vel: run ? speed : 0, goal, last: lastFrame || performance.now() });
   };
 
   // Anyone else's scroll (a touch, the scrollbar, find in page) takes over.
@@ -352,7 +379,7 @@ export function initGlide(): void {
   /**
    * One wheel event or key press: `by` px that way inside a tall frame, or, for a new gesture at a
    * resting place, a glide to the next one. More scrolling the same way carries a glide on, if it
-   * holds up (`steady`: not a trackpad's fading momentum).
+   * holds up (`steady`: not a run of events that is fading).
    */
   const step = (dir: number, by: number, fresh: boolean, steady: boolean) => {
     const size = Math.abs(by);
@@ -416,9 +443,21 @@ export function initGlide(): void {
   let lastDir = 0;
   let lastSize = 0;
   let fading = false; // the gesture has been fading since it peaked (held through level events)
+  let lastAny = -Infinity; // the last wheel event of any kind, for where a gesture starts
+  let native = false; // the gesture under way is a trackpad's: the browser scrolls it
   window.addEventListener(
     "wheel",
     (e) => {
+      const isNotched = notched(e); // first: it reads deltaMode before the deltas
+      const startsGesture = e.timeStamp - lastAny > QUIET;
+      lastAny = e.timeStamp;
+      if (startsGesture) native = !isNotched;
+      else if (!native && !isNotched) {
+        // A trackpad after all (a fast swipe can start with a whole notch): hand it back.
+        native = true;
+        stop();
+      }
+      if (native) return;
       if (!framed() || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return; // zoom, sideways
       if (scrollsItself(e.target, e.deltaY)) return;
       e.preventDefault();

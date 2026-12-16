@@ -131,12 +131,14 @@ test.describe("home", () => {
     await expect(page.locator(".dock a.home")).toHaveAccessibleName("Back to the top");
   });
 
-  test("dock: every item fits, down to a 360px phone", async ({ page }) => {
-    for (const width of [360, 390, 1440]) {
+  test("dock and page: everything fits, down to a 320px phone", async ({ page }) => {
+    for (const width of [320, 360, 390, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       await page.goto("/");
       const over = await page.locator(".dock ul").evaluate((ul) => ul.scrollWidth - ul.clientWidth);
       expect(over, `dock overflow at ${width}px`).toBe(0);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(wide, `page scrolls sideways at ${width}px`).toBe(0);
     }
   });
 
@@ -317,16 +319,77 @@ test.describe("home", () => {
     expect(await restingY(page)).toBe(await topOf(page, "#ask"));
   });
 
-  test("desktop: a gentle swipe still moves one section", async ({ page, isMobile }) => {
+  test("desktop: a trackpad scrolls natively, and a mouse wheel still glides after it", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones keep plain momentum scrolling");
     await page.goto("/");
     await page.mouse.move(720, 450);
-    // One trackpad swipe: it picks up speed, then fades. Its tail mustn't carry on to the next.
-    for (const dy of [30, 60, 90, 80, 60, 40, 30, 20, 10]) {
+    // One trackpad swipe, in fine steps: the page follows it and stays where it is put.
+    const swipe = [3, 6, 10, 14, 12, 9, 6, 4, 2];
+    for (const dy of swipe) {
       await page.mouse.wheel(0, dy);
-      await page.waitForTimeout(16);
+      await page.waitForTimeout(12);
     }
+    const sum = swipe.reduce((a, b) => a + b, 0);
+    expect(Math.abs((await restingY(page)) - sum)).toBeLessThanOrEqual(2);
+    // A swipe that starts with a whole notch but turns out to be a trackpad is handed back.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(0, 3);
+    await page.mouse.wheel(0, 120);
+    await page.mouse.wheel(0, 8);
+    expect(await restingY(page)).toBeLessThan(await topOf(page, "#ask"));
+    // After a pause, a mouse wheel's notch glides again.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(300);
+    await page.mouse.wheel(0, 100);
     expect(await restingY(page)).toBe(await topOf(page, "#ask"));
+  });
+
+  test("desktop: slow wheel notches move the proofs line without stalling between them", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the wheel is a desktop behaviour");
+    await page.goto("/");
+    await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>(".proofs")!;
+      window.scrollTo({ top: s.getBoundingClientRect().top + window.scrollY, behavior: "instant" });
+    });
+    await page.waitForTimeout(300);
+    await page.mouse.move(720, 450);
+    // Record the line's place on every frame while a notch arrives every 200ms.
+    await page.evaluate(() => {
+      const line = document.querySelector<HTMLElement>(".proofs .sweep")!;
+      const rec: [number, number][] = [];
+      (window as unknown as { rec: typeof rec }).rec = rec;
+      const frame = (t: number) => {
+        rec.push([t, new DOMMatrix(getComputedStyle(line).transform).e]);
+        if (rec.length < 400) requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    });
+    const cdp = await page.context().newCDPSession(page);
+    await Promise.all(
+      Array.from({ length: 8 }, (_, i) =>
+        new Promise<void>((done) =>
+          setTimeout(() => {
+            void cdp.send("Input.dispatchMouseEvent", { type: "mouseWheel", x: 720, y: 450, deltaX: 0, deltaY: 100 }).then(() => done());
+          }, i * 200),
+        ),
+      ),
+    );
+    await page.waitForTimeout(100);
+    const rec = await page.evaluate(() => (window as unknown as { rec: [number, number][] }).rec);
+    // Speeds over 50ms windows between the second notch and the last: never close to a standstill.
+    const speeds: number[] = [];
+    const from = rec.findIndex(([, x]) => x !== rec[0]![1]);
+    const t0 = rec[from]![0];
+    for (let t = t0 + 300; t < t0 + 1400; t += 50) {
+      const a = rec.find(([tt]) => tt >= t)!;
+      const b = rec.find(([tt]) => tt >= t + 50)!;
+      speeds.push(Math.abs(b[1] - a[1]) / (b[0] - a[0]));
+    }
+    // (Easing each notch on its own surged and stalled: speed swung 4.3x, down to 0.44 of its mean.)
+    const mean = speeds.reduce((a, b) => a + b, 0) / speeds.length;
+    expect(Math.min(...speeds)).toBeGreaterThan(0.65 * mean);
+    expect(Math.max(...speeds)).toBeLessThan(2 * Math.min(...speeds));
   });
 
   test("desktop: scrolling on while it glides carries on past several sections, then lands on one", async ({ page, isMobile }) => {
@@ -334,7 +397,7 @@ test.describe("home", () => {
     await page.goto("/");
     // Every resting place: each section's top, and a tall one's end.
     const stops = await page.evaluate(() =>
-      [...document.querySelectorAll<HTMLElement>("main > section, main > footer")]
+      [...document.querySelectorAll<HTMLElement>("main > section, body > footer")]
         .flatMap((el) => {
           const top = el.getBoundingClientRect().top + window.scrollY;
           return [top, top + el.offsetHeight - window.innerHeight];
@@ -413,6 +476,20 @@ test.describe("home", () => {
   });
 });
 
+test.describe("missing pages", () => {
+  test("an unknown address gets the site's own page, sized for the screen", async ({ page }) => {
+    const res = await page.goto("/no-such-page");
+    expect(res?.status()).toBe(404);
+    await expect(page.locator("h1")).toHaveText("Nothing lives at this address.");
+    await expect(page.getByRole("link", { name: "Go to the home page" })).toHaveAttribute("href", "/");
+    await expect(page.getByRole("contentinfo")).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+});
+
 test.describe("case studies", () => {
   const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
   for (const slug of slugs) {
@@ -429,11 +506,13 @@ test.describe("case studies", () => {
     });
   }
 
-  test("a case study has no serious accessibility violations", async ({ page }) => {
-    await page.goto("/work/flight-pricing");
-    const results = await new AxeBuilder({ page }).analyze();
-    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  test("no case study has serious accessibility violations", async ({ page }) => {
+    for (const slug of slugs) {
+      await page.goto(`/work/${slug}`);
+      const results = await new AxeBuilder({ page }).analyze();
+      const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      expect(serious.map((v) => `${slug} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+    }
   });
 });
 
@@ -448,6 +527,36 @@ test.describe("reduced motion", () => {
     await page.locator("#trace-console").scrollIntoViewIfNeeded();
     await page.locator("[data-prompt='thinking']").click();
     await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
+  });
+
+  test("pressing Play runs each slideshow at its own pace, never flashing", async ({ page }) => {
+    await page.goto("/");
+    // How many times the shown slide changes in the second after Play.
+    const changesAfterPlay = (play: string, current: string) =>
+      page.evaluate(
+        ([play, current]) =>
+          new Promise<number>((done) => {
+            const shown = () =>
+              document.querySelector(current)?.textContent ??
+              [...document.querySelectorAll("[data-slide]")].findIndex((el) => !(el as HTMLElement).inert).toString();
+            document.querySelector<HTMLButtonElement>(play)!.click();
+            let last = shown();
+            let changes = 0;
+            const start = performance.now();
+            const frame = () => {
+              const now = shown();
+              if (now !== last) changes++;
+              last = now;
+              if (performance.now() - start < 1000) requestAnimationFrame(frame);
+              else done(changes);
+            };
+            requestAnimationFrame(frame);
+          }),
+        [play, current],
+      );
+    expect(await changesAfterPlay("[data-pause]", "[data-none]")).toBeLessThanOrEqual(1);
+    await page.locator("#projects").scrollIntoViewIfNeeded();
+    expect(await changesAfterPlay("#projects [data-play]", "#projects [data-current]")).toBeLessThanOrEqual(1);
   });
 
   test("desktop: a wheel step stays where it stops", async ({ page, isMobile }) => {
