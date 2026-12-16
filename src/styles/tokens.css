@@ -52,7 +52,7 @@
   --w-display: 520;
   --w-marquee: 560;
 
-  --wdth-compact: 75%; /* the dock's labels on a phone: Mona Sans's narrowest */
+  --wdth-compact: 85%; /* the dock's labels on a phone under 390px: a touch narrow, not squeezed */
   --wdth-body: 100%;
   --wdth-h3: 104%;
   --wdth-h2: 108%;

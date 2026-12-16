@@ -5,10 +5,10 @@
  * GitHub and LinkedIn are their own marks (filled; the round GitHub mark is drawn a touch smaller
  * so it doesn't read bigger than the square); mail and résumé are drawn to match them in weight
  * (1.5px strokes at 16px). The résumé page is narrow, so its box is too, and its gap to the label
- * matches the others.
+ * matches the others. The star marks the featured project on Work, beside the word "Featured".
  */
 interface Props {
-  name: "github" | "linkedin" | "mail" | "file";
+  name: "github" | "linkedin" | "mail" | "file" | "star";
 }
 const { name } = Astro.props;
 ---
@@ -40,6 +40,13 @@ const { name } = Astro.props;
     <svg class="icon icon--line icon--narrow" viewBox="2 0 12 16" aria-hidden="true" focusable="false">
       <path d="M9.25 1.75h-4.5a1.5 1.5 0 0 0-1.5 1.5v9.5a1.5 1.5 0 0 0 1.5 1.5h6.5a1.5 1.5 0 0 0 1.5-1.5V4.75Z" />
       <path d="M9.25 1.75v3h3M6 8.25h4M6 11h4" />
+    </svg>
+  )
+}
+{
+  name === "star" && (
+    <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="m8 1.4 1.98 4.1 4.52.62-3.29 3.15.81 4.48L8 11.6l-4.02 2.15.81-4.48L1.5 6.12l4.52-.62L8 1.4Z" stroke="currentColor" stroke-width="1" stroke-linejoin="round" />
     </svg>
   )
 }

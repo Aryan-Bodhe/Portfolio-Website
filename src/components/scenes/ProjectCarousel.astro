@@ -44,21 +44,25 @@ const total = projects.length;
           <div class="copy">
             <h3 class="t-h3">{project.data.title}</h3>
             <p class="sub">{project.data.summary}</p>
-            {/* No space before </a>: after the hidden span it would be a flex item, and the gap
-                would push the label off centre. */}
-            <a class="btn btn--solid" href={`/work/${project.id}`}>
-              Read the case study<span class="visually-hidden">: {project.data.title}</span></a
-            >
+            {project.data.award && <p class="award t-meta">{project.data.award}</p>}
+            {/* The name says which case study; it starts with the visible words, so speech input
+                still finds it. */}
+            <a class="btn btn--solid" href={`/work/${project.id}`} aria-label={`Read the case study: ${project.data.title}`}>
+              Read the case study
+            </a>
           </div>
         </li>
       ))
     }
   </ol>
 
-  <p class="page more">
-    <a class="link" href="/work">See all five on one page</a>
-    <a class="link" href={site.socials.github}>The rest of my code is on GitHub</a>
-  </p>
+  <div class="page">
+    <p class="more">
+      {/* A button, not a text link: it is the way on from here, to every project on one page. */}
+      <a class="btn" href="/work">View all projects</a>
+      <a class="link" href={site.socials.github}>The rest of my code is on GitHub</a>
+    </p>
+  </div>
 </section>
 
 <script>
@@ -199,19 +203,27 @@ const total = projects.length;
     background: var(--surface);
     scroll-snap-align: start;
   }
-  /* Two columns in one card: the art fills the slide but shows on the right (cropped around its
-     focal point), and the left, where the copy sits, is solid surface fading into it, so however
-     short the slide gets, the art never runs behind the type. */
+  /* Two columns in one card: the copy on the left, and the art's drawing whole in a box of its
+     own on the right, from the copy's column to the card's padding, centred. The svg keeps its
+     16:9 box, sized so the drawing's bounds (from HeroArt) just fit, and overflows it where an art
+     bleeds past its canvas. The art was cropped around a focal point and faded under the copy,
+     which cut Lucy's trace at the card's edge and dimmed the solver's first tiles. */
   .slide-art {
     position: absolute;
     inset: 0;
   }
-  .slide-art::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to right, var(--surface) 40%, transparent 64%);
-    pointer-events: none;
+  .slide-art :global(.art--slide svg) {
+    --box-x: 46cqw;
+    --box-y: var(--s-7);
+    --box-w: calc(100cqw - var(--box-x) - var(--s-7));
+    --box-h: calc(100cqh - 2 * var(--s-7));
+    --fit: min(var(--box-w) / var(--dw), var(--box-h) * 16 / 9 / var(--dh));
+    left: calc(var(--box-x) + var(--box-w) / 2 - var(--fit) * (var(--dx) + var(--dw) / 2));
+    top: calc(var(--box-y) + var(--box-h) / 2 - var(--fit) * 9 / 16 * (var(--dy) + var(--dh) / 2));
+    width: var(--fit);
+    height: calc(var(--fit) * 9 / 16);
+    overflow: visible;
+    transform: none;
   }
   .copy {
     position: relative;
@@ -226,13 +238,18 @@ const total = projects.length;
   .sub {
     color: var(--ink-2);
   }
+  /* The award sits right under the line, as part of it, a touch closer than the button. */
+  .award {
+    margin-top: calc(-1 * var(--s-2));
+  }
   .copy .btn {
     margin-top: var(--s-2);
   }
   .more {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-3) var(--s-6);
+    align-items: center;
+    gap: var(--s-4) var(--s-6);
     margin-top: var(--s-6);
   }
 
@@ -266,18 +283,15 @@ const total = projects.length;
       opacity var(--dur-move) var(--ease-in-out);
   }
   /* Side slides recede: smaller and dimmed, card and art only (their copy fades out, so no
-     half-cut words or greyed buttons at the edges, and so does the surface that keeps the art
-     clear of the copy, so each neighbour shows its art). */
+     half-cut words or greyed buttons at the edges). */
   .is-loop .slide:not(.is-current) {
     --scale: 0.92;
     opacity: 0.4;
   }
-  .is-loop .copy,
-  .is-loop .slide-art::after {
+  .is-loop .copy {
     transition: opacity var(--dur-move) var(--ease-in-out);
   }
-  .is-loop .slide:not(.is-current) .copy,
-  .is-loop .slide:not(.is-current) .slide-art::after {
+  .is-loop .slide:not(.is-current) .copy {
     opacity: 0;
   }
   /* A slide waiting at the right shows only its left edge, and each art's focal point is on its
@@ -293,8 +307,8 @@ const total = projects.length;
   .is-loop .controls {
     margin-right: max(0px, (100% - var(--slide-w, 100%)) / 2);
   }
-  .is-loop .more a:first-child {
-    margin-left: max(0px, (100% - var(--slide-w, 100%)) / 2);
+  .is-loop .more {
+    margin-inline: max(0px, (100% - var(--slide-w, 100%)) / 2);
   }
   .is-loop .slide.is-current {
     z-index: 1;
@@ -359,8 +373,12 @@ const total = projects.length;
     .copy {
       max-width: none;
     }
-    .slide-art::after {
-      background: linear-gradient(to top, var(--surface), transparent 45%);
+    /* The panel's box is all of it, inside the copy's padding. */
+    .slide-art :global(.art--slide svg) {
+      --box-x: var(--s-5);
+      --box-y: var(--s-5);
+      --box-w: calc(100cqw - 2 * var(--s-5));
+      --box-h: calc(100cqh - 2 * var(--s-5));
     }
     /* Slides in a row share the tallest one's height; the spare goes above the copy, so every
        button sits at the same height. */

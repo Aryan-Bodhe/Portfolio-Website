@@ -12,7 +12,6 @@ shots:
   - src: ../../assets/shots/flight-all-routes.png
     alt: "A dark map of the United States crossed by thin teal lines between the airports, which are marked as red dots."
     caption: "The interactive map with every route in the dataset drawn. Other layers show the hubs, the busiest routes, each airline’s airports, haul types, layover hubs, fares against the average and cabin class."
-cover: shot
 ---
 
 ## The question

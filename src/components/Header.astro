@@ -2,8 +2,8 @@
 /**
  * The header: who this is, on every page, and the site's other pages. The name and role are the
  * first thing read, so the role is never more than a glance away. On the home page they are the
- * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home.
- * Journal appears once it has an entry to read.
+ * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home,
+ * and the links start with Home. Journal appears once it has an entry to read.
  */
 import { site } from "@/config/site";
 import { journalEntries } from "@/lib/journal";
@@ -12,6 +12,9 @@ const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isHome = path === "/";
 const hasJournal = (await journalEntries()).length > 0;
 const pages = [
+  // Off the home page, the way back is a link like the others, not only the name: a visitor who
+  // arrived on a case study shouldn't have to guess that the name goes home.
+  ...(isHome ? [] : [{ href: "/", label: "Home" }]),
   // "Work", not "Projects": the dock's Projects goes to the home page's carousel.
   { href: "/work", label: "Work" },
   ...(hasJournal ? [{ href: "/journal", label: "Journal" }] : []),
@@ -111,7 +114,8 @@ const pages = [
   .name {
     white-space: nowrap;
   }
-  /* Phones: the name stays on one line beside three links, down to a 320px screen. */
+  /* Phones: the name stays on one line beside the links (up to four: Home, Work, Journal and
+     Résumé), down to a 320px screen. */
   @media (max-width: 599px) {
     ul {
       gap: var(--s-4);

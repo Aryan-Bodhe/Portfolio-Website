@@ -7,11 +7,9 @@ items move to the bottom with the branch that fixed them, so this file stays the
 ## Content and structure (the positioning pass)
 - **About still shows two `[bracketed]` placeholders.**
 - **The home page repeats itself.**
-  - The JEE Advanced rank appears twice (Education, About).
   - The projects appear twice, in the proofs scene and in the carousel, with the same drawings.
 - **The proofs scene and the Projects carousel overlap.** With today's art the scene's cards read as empty slabs. Decide whether the scene becomes the project index once screenshots exist.
 - **The carousel breaks the grid.** The heading sits on the page margin while the card, its controls and the GitHub link align to the card. Four of the five projects sit behind autoplay or clicks.
-- **Too much weight on entrance exams for a freelance client.** Three exams are listed under Education, and "IIIT Hyderabad's entrance exam" next to "IIT Hyderabad" reads like a typo.
 - **"Hindi (fluent)"** understates the résumé's "Bilingual".
 - **NovaPlay leads with its torrent client** ("at speeds close to µTorrent's"). Some readers associate that with piracy, so consider leading with the media player.
 - **No portrait yet,** and the cards and carousel still show code-drawn art. Two case studies now end with real screens; NovaPlay's recording shows film footage and a Google page, so it has none yet.
@@ -26,19 +24,17 @@ items move to the bottom with the branch that fixed them, so this file stays the
   - collapse finished tool outputs to one line;
   - cap the console's height;
   - on phones, scroll the answer into view when a run finishes.
-- **The mobile dock.** Its condensed labels look squeezed, and the home mark (a ring with an off-centre dot) has no obvious meaning.
+- **The mobile dock's home mark** (a ring with an off-centre dot) has no obvious meaning.
 - **The hero on phones** shows the progress bars and the art's caption above the headline. The caption is a footnote promoted over the message.
-- **Art in frames** (round-8 critique, for the art pass). The arts are composed for the hero, with the drawing up and to the right. In a case study's 21:9 frame that leaves most of the frame's left side empty (the flight map), and Lucy's frame on Work has dead space under its trace, which runs off the right edge. The flight thumbnail on Work, a full-colour screenshot, breaks the set of monochrome arts.
+- **Art in frames** (round-8 critique, for the art pass). The arts are composed for the hero, with the drawing up and to the right. The case studies, Work and the carousel now show each drawing whole, which works, but from the round-9 critique: Lucy's trace is a thin band of hairlines whose yellow wait nearly vanishes on a phone (thicker strokes, a bigger dot, or a composition for small frames); on a laptop card the art is centred while the copy sits low, so the card's top is empty; the solver's "²" tile reads as empty when small and its answer line competes with the title; the ball tree's outer rings fade out at thumbnail size.
 - **Contact:**
   - the four-step strip is a familiar freelancer pattern;
   - the step numbers are nearly invisible;
   - there are three ways to email in one row.
-- **Education** is the only centred section and the only one without a section title.
 - **At 768,** the question list's right edge doesn't line up with the console's.
 - **At 1024,** the dock nearly touches the hero's progress bars.
 - **Case studies:**
   - "Next project" is a bare title;
-  - the meta column is empty for most of the page;
   - "The map" in Flight pricing describes an interactive app with no link.
 
 ## Accessibility and robustness
@@ -128,3 +124,11 @@ items move to the bottom with the branch that fixed them, so this file stays the
 - **One navigation per page.** The dock is the home page's only; other pages use the header. This closes "two navigations" and the dock's home mark on case studies.
 - **The concept-lattice project is off the site,** so its dead live link is moot.
 - **The flight-routes art shows the outline of the lower 48,** so it reads as a map of the US.
+
+## Fixed in `phase2/pages-polish`
+- **Education is a subsection of About,** under its own title, with the degree, then the entrance exams as a ledger. Nothing on the home page is centred now, the JEE Advanced rank appears once, and each exam is explained in plain words ("The entrance exam for the International Institute of Information Technology, Hyderabad"), so it no longer reads like a typo for IIT.
+- **The Innov-AI-thon prize sits on its project** (the equation solver), in the carousel and on the case study.
+- **The phone dock's labels** are set at normal width from 390px up, and only a touch narrower below that.
+- **Case studies use their side column:** the project's art as a thumbnail, then the facts, and the project's name pinned above them once the title scrolls away (a slim bar along the top on phones).
+- **Every page but the home page has a Home link** in the header.
+- **The carousel's link says "View all projects"** and is a button.

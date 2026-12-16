@@ -64,10 +64,12 @@ const svgOpen = (label) =>
   const byCode = Object.fromEntries(pts.map((a) => [a.code, a]));
   const hubCodes = HUBS.filter((c) => byCode[c]);
 
-  // Draws the land, the airports and the hub-to-hub routes with the land fitted to box.
-  const draw = ({ box, dotR, hubR, hubDot }) => {
+  // Draws the land, the airports and the hub-to-hub routes with the land fitted to box, against
+  // its right edge (align "end") or centred in it.
+  const draw = ({ box, dotR, hubR, hubDot, align = "center" }) => {
     const s = Math.min(box.w / (maxX - minX), box.h / (maxY - minY));
-    const proj = ([x, y]) => [box.x + (x - minX) * s + (box.w - (maxX - minX) * s) / 2, box.y + (maxY - y) * s];
+    const spare = box.w - (maxX - minX) * s;
+    const proj = ([x, y]) => [box.x + (x - minX) * s + (align === "end" ? spare : spare / 2), box.y + (maxY - y) * s];
     const xy = Object.fromEntries(pts.map((a) => [a.code, proj(a.p)]));
     const land = rings.map((ring) => "M" + ring.map((q) => proj(q).map(f).join(" ")).join("L") + "Z").join("");
 
@@ -105,9 +107,10 @@ const svgOpen = (label) =>
     };
   };
 
-  // Wide frame: weighted to the upper right, leaving the lower left dark for the headline, the
-  // top clear of the site header and the east coast clear of the right margin.
-  const wide = draw({ box: { x: 760, y: 110, w: 1000, h: 600 }, dotR: 1.7, hubR: 9, hubDot: 3.2 });
+  // Wide frame: weighted to the upper right, leaving the lower left dark for the headline and the
+  // top clear of the site header. The east coast ends at x 1870, where the other arts end, so in a
+  // project card the map sits as close to the right edge as they do.
+  const wide = draw({ box: { x: 760, y: 100, w: 1110, h: 620 }, dotR: 1.7, hubR: 9, hubDot: 3.2, align: "end" });
   const label = "Flight routes between 16 hub airports, over a map of the United States";
   out("routes.svg", `${svgOpen(label)}${wide.markup}</svg>\n`);
   // Portrait: the whole map on a phone's text column (the wide frame's crop lost the west), at

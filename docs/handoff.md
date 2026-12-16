@@ -640,13 +640,56 @@ Same branch, `phase2/positioning`.
   - Already logged: the condensed phone dock, "Next project" as a bare title, the phone hero's order, and LA's hub under the headline's "the".
 - **Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 75 passed and 9 skipped. Screenshots in `.screens/r53` (slide 3 on four screens, Work, the flight case study and the 404). The critique's second pass found the phone map and the phone 404 still material; both were fixed after it, as above.
 
+## Phase 2, round 9: pages polish (16 Dec 2026)
+Branch `phase2/pages-polish`, on top of `phase2/positioning`. Your seven points, in order:
+
+1. **The US map fills its card like the others.** The routes art's wide frame now ends at x 1870, the right edge every other art uses (it ended at 1743, which left the margin you saw). `gen-art.mjs`'s `draw()` takes `align: "end"` for that.
+2. **Work in one format.**
+   - Lucy's big art is gone. All five projects share one row: a 16:10 thumbnail on the left (the art's drawing, whole and centred, or the project's screen), the text from column 6.
+   - Lucy is marked by a raised panel (`--surface`) and a "Featured" pill with a star. On phones the panel runs edge to edge as a band.
+   - Every row's "Read the case study" is the solid white button, as you prefer, with Code beside it.
+   - **A way home:** every page but the home page starts its header nav with Home. It fits at 320px.
+3. **Education is part of About** (the separate section and its dock item are gone).
+   - Under the bio, an "Education" subsection: "B.Tech in Mathematics and Computing", the school and years, then "Entrance exams" as a ledger, each exam with its result and one plain line on what it is.
+   - The wording no longer says the rank "got you in": About's opening is now "Maths is where I started, and I still want to know why a method works before I build on it."
+   - **The sticky heading:** on a laptop, About's title stays put on the left while the bio and Education scroll on the right, and leaves with the section. On phones the title just scrolls.
+4. **The Innov-AI-thon prize is on the equation solver:** a line under its title in the carousel and in the case study's facts. The Person JSON-LD still lists it among the awards.
+5. **"View all projects"** replaces "See all five on one page", as an outlined button beside the GitHub link, lined up with the card.
+6. **The project's name stays with you.** On a case study, once the title scrolls off, the name fades in at the top of the left column, above the facts, and stays pinned as you read. On phones it is a slim bar along the top of the screen. It's hidden from screen readers, since the h1 is already there.
+7. **The art no longer pushes the story down.** It sits at the top of the left column as a thumbnail, so the summary and the story start right under the title. Phones don't show it at all: there's no side column there, and it only delayed the text.
+
+**Also this round:**
+- The phone dock (now four items) sets its labels at normal width from 390px up and only a touch narrower below (`--wdth-compact` 85%, was 75%), so they don't look squeezed. Measured with no overflow from 320 to 414px.
+- `ProjectThumb.astro` is the one thumbnail used by Work and the case studies, and the Icon set gains a star.
+- Tests: education inside About; the sticky About title; the Home link; the Work rows and the featured row; "View all projects"; the pinned name. The glide test now accepts a rest anywhere inside a tall section, since the page got shorter.
+
+**This round's blind critique** (on `.screens/r55`):
+- Applied:
+  - thumbnails on Work and the case studies show each drawing whole and centred (`HeroArt`'s new `thumb` frame), where a zoom on the top-right corner left Lucy's trace running off the edge over an empty frame (I caught that one in my own review);
+  - on phones and portrait tablets, the carousel's art panel does the same, so Lucy's trace is no longer cut at the right over a dead band;
+  - on Work, an award sits on its own line under the months, as on phones;
+  - the entrance-exam rows are set at body weight in `--ink-2`, so the degree leads (in the spirit of your "too much highlighted").
+- Declined, as your calls this round:
+  - "Work reads as a template, make Lucy bigger and drop the star": you asked for one format with the star and a solid button on every row;
+  - "put the art back on the phone case study": your point 7 was that the art pushed the text down.
+- Left as they were:
+  - the About `[brackets]` (the copy pass);
+  - the measure (68ch is the site-wide token; the critique counted about 95 letters a line);
+  - dropping UGEE and MHT-CET (your content call: say if you want only JEE Advanced);
+  - the case-study body's grey.
+- Already logged: "Next project" as a bare title, the carousel's two left edges, the dock's home mark and the header's underlines.
+- **Second pass.** Its one material point was the laptop carousel: Lucy's trace was cut at the card's edge and its first spans faded under the copy, and the same fade dimmed the solver's first tiles. Now every card fits its drawing whole in a box of its own to the right of the copy, worked out in CSS from the drawing's bounds, and the fade is gone, since the art can no longer run under the text. Checked on all five cards at 1440×900 and 1280×720. The ball tree's bounds now include its outer rings, so they no longer touch a card's top edge.
+- **Third pass** (the art's framing only). Its one material point was the flight thumbnail on Work: the project's real screen, in teal and red, a tangle at that size and a second look for the project beside its monochrome card. Work now shows its map art, like every row; the screen stays in the case study. Its minor points (Lucy's thin trace, the art floating above low copy on a laptop card, the solver's small "²", the ball tree's faint rings) are in the backlog for the art pass.
+- The second pass's minor points, left for later: cards of different heights on phones (by design: each slide keeps its own height); a tick on the phone's pause ring; the phone case study's two-up facts squeezing "Built with"; a Work link in the phone's pinned bar; section headings in case studies sized for longer sections; a grey for the header's other links; and white exam names.
+
+**Checks:** `npx astro check` 0/0/0, `npm run build` (8 pages), Playwright 78 passed and 10 skipped. Screenshots in `.screens/r55` (Work, a case study top and scrolled, the carousel and each of its cards at 1440, 1280×720, 768 and 390, About, the 320px header and the phone dock).
+
 ## Next steps
 1. **You:**
-   - log `gh` in;
-   - put the LinkedIn screenshots in `~/Downloads/LinkedIn`;
+   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording, the original portrait);
    - confirm your part in the Amex design;
    - write your first journal entry.
-2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, Education and the phone dock on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
+2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
 3. **The art pass,** from your `To-Do.md`:
    - Lucy more agentic;
    - Flight pricing as a world map with routes;
@@ -654,7 +697,7 @@ Same branch, `phase2/positioning`.
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **One PR for everything since phase 1:** `phase2/build-out` (pushed, not merged) fast-forwards to `phase2/positioning`, once you say so.
+5. **One PR for everything since phase 1:** `phase2/build-out` (pushed, not merged) fast-forwards to `phase2/pages-polish`, and Claude opens the PR with `gh`, once you say so.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

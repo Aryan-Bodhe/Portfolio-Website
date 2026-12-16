@@ -1,31 +1,32 @@
 ---
 /**
- * Every project on one page, weighted as Aryan weighs them: Lucy as the one large frame, then the
- * other case studies as rows, a picture on the left and the words on the case studies' column. A
- * project shows its art, or a real screen where its `cover` says so.
+ * Every project on one page, in the same row each: a picture on columns 1–4 and the words on the
+ * case studies' column. The first, Lucy, is the featured one: its row sits on a raised panel that
+ * reaches into the page margin, so its columns still line up with the rest, and a starred
+ * "Featured" sits by its title. A project shows its art, or a real screen where its `cover` says so.
  */
 import { getCollection } from "astro:content";
-import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
-import HeroArt from "@/components/hero/HeroArt.astro";
+import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
 import { monthRange, WJ } from "@/lib/format";
 
-const [lead, ...rest] = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
-const feature = lead!;
-const rows = rest.map((p) => ({
-  title: p.data.title,
-  summary: p.data.summary,
-  when: monthRange(p.data.start, p.data.end),
-  award: p.data.award,
-  stack: p.data.stack,
-  art: p.data.art,
-  shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
-  caseStudy: `/work/${p.id}`,
-  repo: p.data.repo,
-}));
+const rows = (await getCollection("projects"))
+  .sort((a, b) => a.data.order - b.data.order)
+  .map((p, i) => ({
+    title: p.data.title,
+    summary: p.data.summary,
+    when: monthRange(p.data.start, p.data.end),
+    award: p.data.award,
+    stack: p.data.stack,
+    art: p.data.art,
+    shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
+    caseStudy: `/work/${p.id}`,
+    repo: p.data.repo,
+    featured: i === 0,
+  }));
 ---
 
 <Base
@@ -40,64 +41,40 @@ const rows = rest.map((p) => ({
   </header>
 
   <div class="page">
-    <article class="feature">
-      {/* The art opens the case study too, for a pointer; keyboards and screen readers use the title. */}
-      <a class="media" href={`/work/${feature.id}`} tabindex="-1" aria-hidden="true">
-        <HeroArt art={feature.data.art} frame="slide" />
-      </a>
-      <div class="grid">
-        <h2 class="t-h2 title"><a href={`/work/${feature.id}`}>{feature.data.title}</a></h2>
-        <div class="text">
-          <p class="t-lead summary">{feature.data.summary}</p>
-          <p class="t-meta">{monthRange(feature.data.start, feature.data.end)}</p>
-          <p class="t-meta">{feature.data.stack.join(", ")}</p>
-          <p class="links">
-            <a class="btn btn--solid" href={`/work/${feature.id}`}>
-              Read the case study<span class="visually-hidden">: {feature.data.title}</span></a
-            >
-            <a class="link has-icon" href={feature.data.repo}>
-              <Icon name="github" />Code<span class="visually-hidden"> for {feature.data.title}</span>
-            </a>
-          </p>
-        </div>
-      </div>
-    </article>
-
     <ol class="rows" role="list">
       {
-        rows.map((r) => {
-          const picture = r.shot ? (
-            <Image class="shot" src={r.shot.src} alt="" widths={[640, 1000]} sizes="(min-width: 768px) 30vw, 92vw" />
-          ) : (
-            <HeroArt art={r.art} frame="slide" />
-          );
-          return (
-            <li class="row">
-              <a class="thumb" href={r.caseStudy} tabindex="-1" aria-hidden="true">
-                {picture}
-              </a>
-              <div class="text">
-                <h2 class="t-h3 title"><a href={r.caseStudy}>{r.title}</a></h2>
-                <p class="summary">{r.summary}</p>
-                <p class="t-meta meta">
-                  <span>{r.when}</span>
-                  {r.award && <span>{r.award}</span>}
-                </p>
-                <p class="t-meta">{r.stack.join(", ")}</p>
-                <p class="links">
-                  {/* A plain link, not a white button: one bright button (Lucy's) per page, so
-                      the titles stay the brightest thing in each row. */}
-                  <a class="link" href={r.caseStudy}>
-                    Read the case study<span class="visually-hidden">: {r.title}</span>
-                  </a>
-                  <a class="link has-icon" href={r.repo}>
-                    <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
-                  </a>
-                </p>
+        rows.map((r) => (
+          <li class:list={["row", { "row--featured": r.featured }]}>
+            <ProjectThumb art={r.art} shot={r.shot} href={r.caseStudy} inset={r.featured} />
+            <div class="text">
+              <div class="title-line">
+                <h2 class="t-h3 title">
+                  <a href={r.caseStudy}>{r.title}</a>
+                </h2>
+                {r.featured && (
+                  <p class="featured">
+                    <Icon name="star" />
+                    Featured
+                  </p>
+                )}
               </div>
-            </li>
-          );
-        })
+              <p class="summary">{r.summary}</p>
+              <p class="t-meta">{r.when}</p>
+              {r.award && <p class="t-meta">{r.award}</p>}
+              <p class="t-meta">{r.stack.join(", ")}</p>
+              <p class="links">
+                {/* The name says which case study; it starts with the visible words, so speech
+                    input still finds it. */}
+                <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the case study: ${r.title}`}>
+                  Read the case study
+                </a>
+                <a class="link has-icon" href={r.repo}>
+                  <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
+                </a>
+              </p>
+            </div>
+          </li>
+        ))
       }
     </ol>
 
@@ -119,32 +96,30 @@ const rows = rest.map((p) => ({
     margin-top: var(--s-5);
   }
 
-  /* Lucy: the case study's own header frame, then its grid, title left and words from column 6. */
-  .feature {
+  .rows {
+    display: grid;
+    gap: var(--s-9);
     margin-top: var(--s-9);
+    list-style: none;
   }
-  .media,
-  .thumb {
-    position: relative;
-    display: block;
-    overflow: hidden;
-    border-radius: var(--r-media);
-    background: var(--surface);
-  }
-  .media {
-    aspect-ratio: 21 / 9;
-  }
-  .grid,
   .row {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
   }
-  .grid {
-    margin-top: var(--s-6);
-  }
-  .feature .title {
+  .row > :global(.thumb) {
     grid-column: 1 / span 4;
+    align-self: start;
+  }
+  /* The featured row: a raised panel whose padding is taken back from the page margin, so its
+     picture and words stay on the same columns as every other row. Its corners follow the
+     picture's, one padding out. */
+  .row--featured {
+    --pad: var(--s-5);
+    margin-inline: calc(-1 * var(--pad));
+    padding: var(--pad);
+    border-radius: calc(var(--r-surface) + var(--pad));
+    background: var(--surface);
   }
   .text {
     grid-column: 6 / -1;
@@ -152,6 +127,26 @@ const rows = rest.map((p) => ({
     gap: var(--s-3);
     align-content: start;
     max-width: var(--measure);
+  }
+  .title-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+  }
+  .featured {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: var(--s-1) var(--s-3);
+    border: 1px solid var(--line-2);
+    border-radius: var(--r-pill);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-2);
+  }
+  .featured :global(.icon) {
+    color: var(--ink);
   }
   .title a {
     text-decoration: underline;
@@ -162,17 +157,12 @@ const rows = rest.map((p) => ({
   }
   @media (hover: hover) {
     .title a:hover,
-    :is(.feature, .row):has(:is(.media, .thumb):hover) .title a {
+    .row:has(:global(.thumb):hover) .title a {
       text-decoration-color: var(--ink);
     }
   }
   .summary {
     color: var(--ink-2);
-  }
-  .meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-1) var(--s-4);
   }
   .links {
     display: flex;
@@ -181,35 +171,8 @@ const rows = rest.map((p) => ({
     gap: var(--s-3) var(--s-5);
     margin-top: var(--s-3);
   }
-
-  /* The rest: a picture on columns 1–4, the words on the same column as Lucy's. */
-  .rows {
-    display: grid;
-    gap: var(--s-9);
-    margin-top: var(--s-10);
-    list-style: none;
-  }
-  .thumb {
-    grid-column: 1 / span 4;
-    align-self: start;
-    aspect-ratio: 16 / 10;
-    border-radius: var(--r-surface);
-  }
-  .shot {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-  /* The arts are composed for a wide frame with words on their left, so their drawing sits up and
-     to the right, out to the edge. A thumbnail has no words over it: zoom in on the drawing from
-     its top-right corner. */
-  .thumb :global(.art) {
-    transform: scale(1.45);
-    transform-origin: 98% 6%;
-  }
   .rest {
-    margin-block: var(--s-7) var(--scene-y);
+    margin-block: var(--s-8) var(--scene-y);
   }
 
   /* Narrow desktops and tablets: the words start a column earlier, as in a case study. */
@@ -219,29 +182,21 @@ const rows = rest.map((p) => ({
     }
   }
   @media (max-width: 767px) {
-    .feature {
-      margin-top: var(--s-8);
-    }
-    /* The art's own 16:9, not the case study's 4:3: its drawing fills the top, so a taller frame
-       was half empty. */
-    .media {
-      aspect-ratio: 16 / 9;
-    }
-    .grid,
     .row {
       display: block;
     }
-    .grid {
-      margin-top: var(--s-5);
-    }
-    .feature .text {
-      margin-top: var(--s-4);
+    /* A phone's margin is too narrow to reach into, so the panel becomes a band across the
+       screen, its words still on the page margin. */
+    .row--featured {
+      --pad: var(--page-x);
+      padding-block: var(--s-6);
+      border-radius: 0;
     }
     .rows {
       gap: var(--s-8);
       margin-top: var(--s-8);
     }
-    .row .text {
+    .text {
       margin-top: var(--s-4);
     }
   }

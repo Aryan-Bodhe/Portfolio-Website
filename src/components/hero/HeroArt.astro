@@ -20,8 +20,9 @@ interface Props {
   art: HeroArt;
   playing?: boolean;
   /** "hero" (default) fills the hero, with a phone frame where one exists; "slide" covers any box,
-      such as a project slide, keeping its focal point in view. */
-  frame?: "hero" | "slide";
+      such as a project slide, keeping its focal point in view; "thumb" shows the drawing whole,
+      centred in a small frame. */
+  frame?: "hero" | "slide" | "thumb";
 }
 const { art, playing = false, frame = "hero" } = Astro.props;
 const decorative = (markup: string) => markup.replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true" focusable="false"');
@@ -33,7 +34,24 @@ const portraits: Partial<Record<HeroArt, string>> = {
   routes: routesPortrait,
 };
 const portrait = frame === "hero" ? portraits[art] : undefined;
-const svg = decorative({ routes, balltree, spans, pipelines, pieces, solver }[art]) + (portrait ? decorative(portrait) : "");
+/* Each drawing's bounds (x, y, width, height) in the 1920×1080 artwork, with a margin. The thumb
+   frame uses them as its viewBox; every frame gets them as fractions (--dx, --dy, --dw, --dh), so
+   a parent can fit the drawing whole in CSS (the projects carousel does). The pipelines field
+   bleeds off the canvas on purpose and keeps its cut edge. Measure again after changing an art
+   in gen-art.mjs. */
+const drawing = {
+  spans: [480, 54, 1558, 468],
+  routes: [832, 60, 1078, 710],
+  pieces: [970, 56, 943, 566],
+  solver: [900, 80, 1020, 541],
+  balltree: [948, -139, 1084, 850],
+  pipelines: [1288, 90, 632, 656],
+}[art];
+const [dx, dy, dw, dh] = drawing;
+const bounds = `;--dx:${dx / 1920};--dy:${dy / 1080};--dw:${dw / 1920};--dh:${dh / 1080}`;
+const main = decorative({ routes, balltree, spans, pipelines, pieces, solver }[art]);
+const framed = frame === "thumb" ? main.replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, `viewBox="${drawing.join(" ")}" preserveAspectRatio="xMidYMid meet"`) : main;
+const svg = framed + (portrait ? decorative(portrait) : "");
 /* Focal point (0–1 of the artwork's width) kept in view on narrow screens. */
 const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78, pieces: 0.76, solver: 0.75 }[art];
 /* The phone frame's proportion and focal height (data-fy, written by gen-art), so CSS can draw
@@ -46,7 +64,7 @@ if (portrait) {
 }
 ---
 
-<div class:list={["art", `art--${art}`, `art--${frame}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${phone}`} set:html={svg} />
+<div class:list={["art", `art--${art}`, `art--${frame}`, { "is-playing": playing, "has-portrait": Boolean(portrait) }]} style={`--fx:${focus}${bounds}${phone}`} set:html={svg} />
 
 <style>
   .art {
