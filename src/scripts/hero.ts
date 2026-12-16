@@ -2,12 +2,14 @@
  * Hero story carousel.
  * - Autoplay advances when the active progress bar's CSS animation ends (--hero-interval).
  * - Autoplay is off under prefers-reduced-motion; a visible button pauses/resumes it.
- * - Hover, keyboard focus, an off-screen hero or a hidden tab hold the timer without losing progress.
+ * - Keyboard focus inside the hero, an off-screen hero or a hidden tab hold the timer without losing
+ *   progress. Hover doesn't: nothing shows that it pauses, so it read as a glitch. The visible
+ *   pause button is the way to stop it.
  * - Arrow keys and horizontal swipes move between slides.
  * - On phones, --band (the free height above the tightest slide's copy) sizes one art box shared
  *   by every slide; when it is too small for any art, the hero goes type-only (.is-cramped).
  */
-type Hold = "hover" | "focus" | "offscreen" | "hidden";
+type Hold = "focus" | "offscreen" | "hidden";
 
 export function initHero(): void {
   const hero = document.querySelector<HTMLElement>("[data-hero]");
@@ -122,9 +124,9 @@ export function initHero(): void {
     else holds.delete(h);
     render();
   };
-  hero.addEventListener("pointerenter", (e) => e.pointerType === "mouse" && hold("hover", true));
-  hero.addEventListener("pointerleave", (e) => e.pointerType === "mouse" && hold("hover", false));
-  hero.addEventListener("focusin", () => hold("focus", true));
+  // Only keyboard focus holds: a mouse click on a bar also focuses it, and that pause would be
+  // just as invisible as a hover one.
+  hero.addEventListener("focusin", (e) => hold("focus", (e.target as Element).matches(":focus-visible")));
   hero.addEventListener("focusout", (e) => {
     if (!hero.contains(e.relatedTarget as Node | null)) hold("focus", false);
   });

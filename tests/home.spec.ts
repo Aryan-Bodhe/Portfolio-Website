@@ -3,6 +3,21 @@ import AxeBuilder from "@axe-core/playwright";
 
 const activeSlide = (page: Page) => page.locator("[data-slide].is-active");
 
+/** The page's scroll position once it has stopped moving (a glide included). */
+async function restingY(page: Page): Promise<number> {
+  let last = -1;
+  let still = 0;
+  for (let i = 0; i < 50 && still < 4; i++) {
+    const y = await page.evaluate(() => Math.round(window.scrollY));
+    still = y === last ? still + 1 : 0;
+    last = y;
+    await page.waitForTimeout(100);
+  }
+  return last;
+}
+const topOf = (page: Page, selector: string) =>
+  page.locator(selector).evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY));
+
 test.describe("home", () => {
   test("renders without console errors", async ({ page }) => {
     const errors: string[] = [];
@@ -35,15 +50,23 @@ test.describe("home", () => {
     await expect(pause).toHaveAccessibleName("Play slideshow");
   });
 
-  test("hero autoplays, and holds while the pointer is over it", async ({ page, isMobile }) => {
+  test("hero autoplays, and keeps going under the pointer and after a click", async ({ page }) => {
     await page.goto("/");
     await page.addStyleTag({ content: ":root{--hero-interval:1200ms}" });
     await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3", { timeout: 6000 });
-    test.skip(isMobile, "hover hold is a pointer-device behaviour");
+    // Hover doesn't pause, and neither does the focus a mouse click leaves on a bar.
     await page.mouse.move(700, 300);
+    await page.locator("[data-bar]").nth(1).click();
+    await expect(page.locator("[data-hero]")).not.toHaveClass(/is-held/);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "3 of 3", { timeout: 6000 });
+  });
+
+  test("hero holds while keyboard focus is inside it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "keyboard focus is a desktop behaviour");
+    await page.goto("/");
+    await page.locator("[data-bar]").first().focus();
+    await page.keyboard.press("ArrowRight");
     await expect(page.locator("[data-hero]")).toHaveClass(/is-held/);
-    await page.waitForTimeout(1800);
-    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
   });
 
   test("trace: each question finishes and shows its actions", async ({ page }) => {
@@ -159,6 +182,64 @@ test.describe("home", () => {
     await expect(hire.getByRole("button", { name: "Copy email" })).toBeVisible();
   });
 
+  test("desktop: a wheel step that stops between sections glides on to the next, and back", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    await page.goto("/");
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, 100);
+    expect(await restingY(page)).toBe(await topOf(page, "#ask"));
+    await page.mouse.wheel(0, -100);
+    expect(await restingY(page)).toBe(0);
+    // Keys count too.
+    await page.keyboard.press("PageDown");
+    expect(await restingY(page)).toBe(await topOf(page, "#ask"));
+  });
+
+  test("desktop: the proofs scene pins and scrolls freely, then releases into Experience", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    await page.goto("/");
+    const start = await topOf(page, ".proofs");
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), start);
+    await page.mouse.move(720, 450);
+    const line = page.locator("#proofs-title");
+    const before = await line.evaluate((el) => el.getBoundingClientRect().left);
+    await page.mouse.wheel(0, 300);
+    expect(await restingY(page)).toBe(start + 300);
+    expect(await page.locator(".proofs .stage").evaluate((el) => el.getBoundingClientRect().top)).toBe(0); // pinned
+    expect(await line.evaluate((el) => el.getBoundingClientRect().left)).toBeLessThan(before);
+    // From the end of the scene, a step down glides to Experience, and a step up glides back.
+    const end = await page
+      .locator(".proofs")
+      .evaluate((el) => Math.round(el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight));
+    await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), end);
+    await page.mouse.wheel(0, 100);
+    expect(await restingY(page)).toBe(await topOf(page, "#experience"));
+    await page.mouse.wheel(0, -100);
+    expect(await restingY(page)).toBe(end);
+  });
+
+  test("the proofs line starts and ends on a word boundary", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const [start, end] = await page
+      .locator(".proofs")
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return [r.top + window.scrollY, r.bottom + window.scrollY - window.innerHeight].map(Math.round);
+      });
+    for (const top of [start, end]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+      await page.waitForTimeout(200);
+      const cut = await page.locator("#proofs-title span").evaluateAll((spans) =>
+        spans
+          .map((s) => ({ word: s.textContent, r: s.getBoundingClientRect() }))
+          .filter(({ r }) => r.left < window.innerWidth && r.right > 0 && (r.left < 0 || r.right > window.innerWidth))
+          .map(({ word }) => word),
+      );
+      expect(cut).toEqual([]);
+    }
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
     const results = await new AxeBuilder({ page }).analyze();
@@ -201,6 +282,14 @@ test.describe("reduced motion", () => {
     await page.locator("#trace-console").scrollIntoViewIfNeeded();
     await page.locator("[data-prompt='thinking']").click();
     await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
+  });
+
+  test("desktop: a wheel step stays where it stops", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones never glide");
+    await page.goto("/");
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, 100);
+    expect(await restingY(page)).toBe(100);
   });
 
   test("the sliding line stands still and wraps", async ({ page }) => {

@@ -13,7 +13,12 @@ html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   color-scheme: dark;
-  scroll-padding-top: var(--s-6);
+}
+/* In-page links (the dock, the hero's buttons) glide to their section instead of jumping. */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 body {
   min-height: 100svh;
@@ -227,6 +232,17 @@ html {
 }
 .scene {
   padding-block: var(--scene-y);
+}
+/* Desktop, with a mouse or trackpad: every section of the home page is a full-screen frame, clear
+   of the dock at its foot. Its title sits on the same line in every frame (the top padding, a little
+   less on a short screen), so gliding from one to the next turns a page instead of shifting the
+   title about. src/scripts/glide.ts carries the page to the next frame when a scroll stops between
+   two. Phones keep sections at their natural height. */
+@media (hover: hover) and (pointer: fine) {
+  .scene {
+    min-height: 100svh;
+    padding-block: clamp(var(--s-8), 11svh, var(--s-9)) var(--dock-clear);
+  }
 }
 
 /* Controls */

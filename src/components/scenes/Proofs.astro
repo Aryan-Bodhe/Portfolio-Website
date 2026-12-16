@@ -1,9 +1,15 @@
 ---
 /**
- * "From proofs to production": one very large line that slides sideways as the scene scrolls past,
- * between tilted cards of art from real projects (maths on the left, production on the right),
- * which drift at different speeds. Pure CSS scroll-driven animation: no script. Where that isn't
- * supported, or motion is reduced, the line wraps and everything stands still.
+ * "From proofs to production": a pinned scene. The section is several screens tall; its stage
+ * stays on screen while scrolling through it carries one very large line from right to left,
+ * while cards of art from real projects rise through the screen, in date order, at their own speeds
+ * and sizes: the maths (ball tree, equation solver) is leaving by the time "production" arrives, and
+ * the scene ends on Lucy and COMET. Some cards pass in front of the line, some behind it. Then the
+ * section releases into Experience.
+ *
+ * Pure CSS scroll-driven animation, plus a small script that measures the words so the line starts
+ * and ends on a word boundary (no stray letters at either edge). Where scroll-driven animation isn't
+ * supported, or motion is reduced, it is one still screen: the line wraps, the cards sit under it.
  */
 import HeroArt from "@/components/hero/HeroArt.astro";
 import type { HeroArt as Art } from "@/config/site";
@@ -11,60 +17,104 @@ import type { HeroArt as Art } from "@/config/site";
 interface Card {
   art: Art;
   label: string;
-  /** Tilt in degrees and drift speed (share of the card's height over the scene). */
+  size: "s" | "m" | "l";
+  /** Left edge, in % of the screen's width, on a landscape screen and on a portrait one. */
+  x: number;
+  xPortrait: number;
   tilt: number;
-  speed: number;
+  /** Top edge at the start and the end of the scene, in % of the screen's height. */
+  y: [number, number];
+  /** Passes in front of the line rather than behind it. */
+  front?: boolean;
+  /** On the right of the screen: the caption ends on the card's right edge, so it never runs off. */
+  end?: boolean;
 }
-const top: Card[] = [
-  { art: "balltree", label: "Ball tree k-NN, 2024", tilt: -5, speed: 0.5 },
-  { art: "pipelines", label: "COMET at Expedia, 2026", tilt: 4, speed: 0.9 },
+/* In date order of arrival. At rest (the start and the end) only two cards show, clear of the
+   line and its descenders, about as far from the bottom edge as from the top: the 2024 and 2025
+   work at the start, Lucy and COMET at the end. The 2026 cards enter once the maths is on its way
+   out, COMET last, and no two share a lane while they are on screen together. */
+const cards: Card[] = [
+  { art: "balltree", label: "Ball tree k-NN, 2024", size: "m", x: 6, xPortrait: 6, tilt: -5, y: [12, -88] },
+  { art: "solver", label: "Equation solver, 2025", size: "m", x: 27, xPortrait: 32, tilt: 3, y: [66, -74], front: true },
+  { art: "routes", label: "Flight pricing, 2026", size: "s", x: 70, xPortrait: 62, tilt: 4, y: [104, -40], end: true },
+  { art: "pieces", label: "NovaPlay, 2026", size: "l", x: 40, xPortrait: 6, tilt: -3, y: [128, -42] },
+  { art: "spans", label: "Lucy, 2026", size: "m", x: 12, xPortrait: 8, tilt: -4, y: [118, 66], front: true },
+  { art: "pipelines", label: "COMET at Expedia, 2026", size: "m", x: 64, xPortrait: 56, tilt: 4, y: [190, 12], end: true },
 ];
-const bottom: Card[] = [
-  { art: "solver", label: "Equation solver, 2025", tilt: 3, speed: 0.8 },
-  { art: "spans", label: "Lucy, 2026", tilt: -4, speed: 0.4 },
-];
+const words = ["From", "proofs", "to", "production"];
 ---
 
 <section class="proofs" aria-labelledby="proofs-title">
-  <div class="row row--top" aria-hidden="true">
-    {
-      top.map((card) => (
-        <figure class="card" style={`--tilt:${card.tilt}deg;--speed:${card.speed}`}>
-          <div class="frame">
-            <HeroArt art={card.art} frame="slide" />
-          </div>
-          <figcaption class="t-meta">{card.label}</figcaption>
-        </figure>
-      ))
-    }
-  </div>
-  <h2 class="sweep" id="proofs-title">From proofs to production</h2>
-  <div class="row row--bottom" aria-hidden="true">
-    {
-      bottom.map((card) => (
-        <figure class="card" style={`--tilt:${card.tilt}deg;--speed:${card.speed}`}>
-          <div class="frame">
-            <HeroArt art={card.art} frame="slide" />
-          </div>
-          <figcaption class="t-meta">{card.label}</figcaption>
-        </figure>
-      ))
-    }
+  <div class="stage" data-proofs>
+    <h2 class="sweep" id="proofs-title">
+      {words.map((word, i) => <><span>{word}</span>{i < words.length - 1 && " "}</>)}
+    </h2>
+    <div class="cards" aria-hidden="true">
+      {
+        cards.map((card) => (
+          <figure
+            class:list={["card", `card--${card.size}`, { "card--front": card.front, "card--end": card.end }]}
+            style={`--tilt:${card.tilt}deg;--xl:${card.x}vw;--xp:${card.xPortrait}vw;--y0:${card.y[0]}svh;--y1:${card.y[1]}svh`}
+          >
+            <div class="frame">
+              <HeroArt art={card.art} frame="slide" />
+            </div>
+            <figcaption class="t-meta">{card.label}</figcaption>
+          </figure>
+        ))
+      }
+    </div>
   </div>
 </section>
 
+<script>
+  // Where the line starts and ends: its first word on the page column's left edge and its last on
+  // the right edge, nudged so that no word is left cut in half by the edge of the screen.
+  const stage = document.querySelector<HTMLElement>("[data-proofs]");
+  const line = stage?.querySelector<HTMLElement>(".sweep");
+  if (stage && line) {
+    const words = [...line.querySelectorAll<HTMLElement>("span")];
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:var(--page-x)";
+    const fit = () => {
+      stage.append(probe);
+      const margin = probe.offsetWidth;
+      probe.remove();
+      const screen = stage.clientWidth;
+      const length = line.offsetWidth;
+      const spans = words.map((w) => [w.offsetLeft, w.offsetLeft + w.offsetWidth]);
+      // Glyphs reach a little past their boxes (the tracking is negative): keep that clear too.
+      const ink = 0.15 * parseFloat(getComputedStyle(line).fontSize);
+      // Start: the first word that runs past the column, if it shows at all, starts off screen.
+      // (The first and last words always show: the line's size keeps "From proofs" and
+      // "production" within the column, so neither is ever left alone at the far edge.)
+      let start = margin;
+      const cut = spans.slice(1).find(([, right]) => start + right > screen - margin);
+      if (cut && start + cut[0] < screen + ink) start = screen - cut[0] + ink;
+      // End: the last word that runs past the column on the left, if it shows, ends off screen.
+      let end = screen - margin - length;
+      const before = spans.slice(0, -1).reverse().find(([left]) => end + left < margin);
+      if (before && end + before[1] > -ink) end = -before[1] - ink;
+      line.style.setProperty("--carry-from", `${start}px`);
+      line.style.setProperty("--carry-to", `${end}px`);
+    };
+    new ResizeObserver(fit).observe(stage);
+    document.fonts.ready.then(fit);
+  }
+</script>
+
 <style>
   .proofs {
-    display: grid;
-    /* one viewport-wide column: the line may overflow it, the card rows must not stretch with it */
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-7);
-    padding-block: var(--scene-y);
-    overflow: clip;
     view-timeline: --proofs block;
   }
-
-  /* Static by default: the line wraps on the page column. */
+  /* Still by default: the line wraps on the page column, and the cards sit under it. */
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-8);
+    padding-block: var(--scene-y);
+    overflow: clip;
+  }
   .sweep {
     padding-inline: var(--page-x);
     font-size: var(--step-4);
@@ -73,30 +123,20 @@ const bottom: Card[] = [
     font-weight: var(--w-marquee);
     font-stretch: var(--wdth-marquee);
   }
-
-  /* Cards sit in two rows, maths on the left and production on the right, offset from each other
-     so the rows don't read as a grid. */
-  .row {
+  .cards {
     display: flex;
-    justify-content: space-between;
-    gap: var(--gutter);
-    padding-inline: calc(var(--page-x) + var(--s-8));
-  }
-  .row--top {
-    align-items: flex-end;
-  }
-  .row--top .card:last-child {
-    margin-top: var(--s-9);
-  }
-  .row--bottom .card:first-child {
-    margin-left: 12vw;
-  }
-  .row--bottom .card:last-child {
-    margin-top: var(--s-8);
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: flex-start;
+    gap: var(--s-7) var(--gutter);
+    padding-inline: var(--page-x);
   }
   .card {
-    width: clamp(10rem, 24vw, 22rem);
+    width: clamp(9rem, 26vw, 16rem);
     transform: rotate(var(--tilt));
+  }
+  .card:nth-child(even) {
+    margin-top: var(--s-7);
   }
   .frame {
     position: relative;
@@ -106,67 +146,127 @@ const bottom: Card[] = [
     background: var(--surface);
   }
   figcaption {
+    display: flex;
     margin-top: var(--s-3);
-    padding-left: var(--s-2);
+    padding-inline: var(--s-2);
+    white-space: nowrap;
+  }
+  /* A caption longer than its card runs past it towards the middle of the screen. */
+  .card--end figcaption {
+    justify-content: flex-end;
   }
 
-  /* Where scroll-driven animation exists and motion is welcome: one line, never wrapped, at the
-     largest step, carried from right to left across the scene while the cards drift upward. */
+  /* Where scroll-driven animation exists and motion is welcome: the section is tall enough to
+     scroll through, the stage pins to the screen meanwhile (overflow: clip, not hidden, so sticky
+     still works), and over the pinned stretch (the "contain" range) the line, never wrapped and at
+     the largest step, crosses the stage while the cards rise through it. The line is capped by the
+     screen's height, and by its width: "From proofs" (5.9em) and "production" (5.3em) must each
+     fit the page column whole, which only binds on phones. */
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
+      .proofs {
+        height: 260svh;
+      }
+      .stage {
+        position: sticky;
+        top: 0;
+        height: 100svh;
+        align-content: center;
+        padding-block: 0;
+        container-type: inline-size; /* the line's travel is measured on the stage, not 100vw */
+      }
       .sweep {
+        position: relative;
+        z-index: 1;
         justify-self: start;
         width: max-content;
         padding-inline: 0;
-        font-size: var(--step-5);
+        font-size: min(var(--step-5), 22svh, calc((100cqw - 2 * var(--page-x)) / 6));
         line-height: var(--step-5-lh);
         letter-spacing: var(--step-5-track);
         white-space: nowrap;
         animation: carry linear both;
       }
-      .card {
-        animation: drift linear both;
+      .cards {
+        position: absolute;
+        inset: 0;
+        display: block;
+        padding: 0;
+      }
+      /* Each card carries its landscape and portrait places (inline, so the stylesheet picks). */
+      .card,
+      .card:nth-child(even) {
+        --x: var(--xl);
+        position: absolute;
+        top: 0;
+        left: var(--x);
+        width: var(--w);
+        margin: 0;
+        animation: rise linear both;
+      }
+      .card--front {
+        z-index: 2;
+      }
+      /* On a card passing in front of the line, the caption carves a halo out of the letters
+         behind it, so it reads as in front. */
+      .card--front figcaption {
+        text-shadow: var(--halo);
+      }
+      .card--s {
+        --w: min(14vw, 20svh);
+      }
+      .card--m {
+        --w: min(19vw, 26svh);
+      }
+      .card--l {
+        --w: min(26vw, 34svh);
+      }
+      @media (orientation: portrait) {
+        .card,
+        .card:nth-child(even) {
+          --x: var(--xp);
+        }
+        .card--s {
+          --w: min(26vw, 20svh);
+        }
+        .card--m {
+          --w: min(32vw, 24svh);
+        }
+        .card--l {
+          --w: min(38vw, 30svh);
+        }
       }
       /* The timeline goes in a rule of its own: Lightning CSS folds it into the animation
          shorthand otherwise, which browsers reject, dropping the animation. */
-      .proofs .sweep {
-        animation-timeline: --proofs;
-        animation-range: cover 10% cover 90%;
-      }
+      .proofs .sweep,
       .proofs .card {
         animation-timeline: --proofs;
+        animation-range: contain 0% contain 100%;
       }
     }
   }
+  /* Until the script has measured the words: first word on the left edge of the page column, last
+     word on its right edge. */
   @keyframes carry {
     from {
-      transform: translateX(calc(var(--page-x) + 25vw));
+      transform: translateX(var(--carry-from, var(--page-x)));
     }
     to {
-      transform: translateX(calc(-100% + 100vw - var(--page-x) - 25vw));
+      transform: translateX(var(--carry-to, calc(-100% + 100cqw - var(--page-x))));
     }
   }
-  @keyframes drift {
+  @keyframes rise {
     from {
-      transform: translateY(calc(var(--speed) * 40%)) rotate(var(--tilt));
+      transform: translateY(var(--y0)) rotate(var(--tilt));
     }
     to {
-      transform: translateY(calc(var(--speed) * -40%)) rotate(var(--tilt));
+      transform: translateY(var(--y1)) rotate(var(--tilt));
     }
   }
 
   @media (max-width: 640px) {
-    .proofs {
-      gap: var(--s-6);
-    }
-    .row {
-      padding-inline: var(--page-x);
-    }
-    .card {
-      width: 42vw;
-    }
-    .row--bottom .card:first-child {
-      margin-left: var(--s-5);
+    .stage {
+      gap: var(--s-7);
     }
   }
 </style>
