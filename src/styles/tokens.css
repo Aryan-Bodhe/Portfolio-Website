@@ -83,6 +83,7 @@
   --gutter: clamp(16px, 2vw, 24px);
   --scene-y: clamp(88px, 11vw, 160px);
   --page-top: var(--s-10); /* a page's first words, clear of the header over it */
+  --case-side-rest: 32rem; /* a case study's sticky side column less its art; on a short screen the art gets the rest */
   --dock-clear: 104px; /* room kept free above the floating dock */
   --dock-bottom: var(--s-5);
   --dock-h: 54px; /* 42px items + 5px padding each side + 1px border each side */

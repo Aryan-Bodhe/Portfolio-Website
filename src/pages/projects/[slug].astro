@@ -2,9 +2,9 @@
 /**
  * A project's case study, from src/content/projects/<slug>.md. The header is the title and its one
  * line, so the write-up starts on the first screen. The side column (as in Experience) holds the
- * project's art at thumbnail size, then the facts, which stay in view down the page; once the
- * title has scrolled away it joins them, so the reader always knows which project this is (on a
- * phone, a slim bar at the top of the screen). The page ends on the next project, so a reader can
+ * project's art at thumbnail size, then the facts, and both stay in view down the page; once the
+ * title has scrolled away it comes back above the art, so the reader always knows which project
+ * this is (on a phone, a slim bar at the top of the screen). The page ends on the next project, so a reader can
  * go through all five in turn.
  */
 import { getCollection, render } from "astro:content";
@@ -70,7 +70,6 @@ const schema = [
         <p class="t-lead summary">{summary}</p>
       </div>
       <div class="side">
-        <ProjectThumb art={art} />
         <div class="pin">
           {/* The title again, for sighted readers who have scrolled past it; the h1 already names
               the page for everyone else. */}
@@ -80,6 +79,7 @@ const schema = [
               <span class="progress"><span class="progress-fill"></span></span>
             </div>
           </div>
+          <ProjectThumb art={art} />
           <dl class="facts">
             <div>
               <dt>When</dt>
@@ -180,15 +180,19 @@ const schema = [
     grid-column: 1 / span 4;
     grid-row: 1 / span 2;
   }
-  /* The facts stay in view beside a long write-up instead of leaving the column empty. */
+  /* The art and the facts stay in view beside a long write-up instead of leaving the column empty. */
   .pin {
     position: sticky;
     top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
-    margin-top: var(--s-6);
     transition: top var(--dur-reveal) var(--ease-out);
   }
-  /* The title opens above the facts once it has left the screen: the row grows from nothing, so
-     the facts ease down rather than jump. */
+  .pin > :global(.thumb) {
+    margin-bottom: var(--s-6);
+    /* On a short screen the art takes what the rest of the column leaves (it is 16:10). */
+    max-width: calc((100svh - var(--case-side-rest)) * 16 / 10);
+  }
+  /* The title opens above the art once it has left the screen: the row grows from nothing, so the
+     art and the facts ease down rather than jump. */
   .pinned-wrap {
     display: grid;
     grid-template-rows: 0fr;
@@ -398,6 +402,13 @@ const schema = [
       inset: auto 0 0;
       margin: 0;
       border-radius: 0;
+    }
+  }
+  /* A short desktop screen: the title a step smaller, so the title, the art and the facts still fit
+     the screen together. */
+  @media (min-width: 768px) and (max-height: 800px) {
+    .pinned-title {
+      font-size: min(var(--step-2), 15cqi);
     }
   }
   @media (prefers-reduced-motion: reduce) {
