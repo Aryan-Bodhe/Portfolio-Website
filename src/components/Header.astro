@@ -252,7 +252,8 @@ const current = (href: string) => (path === href || (href !== "/" && path.starts
     text-decoration: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: var(--underline-offset);
-    text-decoration-color: var(--underline);
+    /* Only the page you're on is underlined; the others show theirs under a pointer. */
+    text-decoration-color: transparent;
     transition: text-decoration-color var(--dur-hover) var(--ease-out);
   }
   .pages a[aria-current="page"] {

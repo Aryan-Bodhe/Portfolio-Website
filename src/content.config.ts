@@ -44,7 +44,11 @@ const projects = defineCollection({
       /** Leave out for solo work. */
       team: z.string().optional(),
       stack: z.array(z.string()).min(1),
-      repo: z.url(),
+      /** Leave out until the code is public. */
+      repo: z.url().optional(),
+      /** True while the write-up isn't ready: Projects lists it with "Coming soon" and a short page
+          that says so, and the home page's carousel leaves it out. */
+      soon: z.boolean().default(false),
       /** Code-drawn art shown until real screenshots or video exist. */
       art: z.enum(arts),
       /** Real screens from the project, shown in its case study, each with a caption that says what it shows. */

@@ -899,8 +899,12 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - **Case studies keep the art in view:** the title comes back above the art, and the art and facts stay beside the write-up. On a short screen the title is a step smaller and the art shrinks to fit.
 - **Demo videos:** none of the project videos is ready to show. The NovaPlay demo linked from the résumé shows the desktop around the app, and should be re-recorded before the résumé goes out with the site. The solver video is low quality.
 - **Launch prep:** you bought aryanbodhe.com on Cloudflare. `wrangler.jsonc` deploys the built site as a static Worker (Cloudflare's docs send new Astro sites to Workers, not Pages); `wrangler deploy --dry-run` reads all 71 files.
-- **Checks:** `astro check` 0/0/0, build, Playwright 120 passed and 20 skipped (by design). New tests: every star blinks, the comet's flight and its re-trigger, and All projects moving a whole project per notch.
-- **Screens:** `.screens/r67`–`r69`.
+- **The Amex design is a project now, coming soon.** "Card servicing agent" comes last on All projects with a "Coming soon" pill and a "Read the preview" button, and has a short page: what it does, that you designed it for the American Express hackathon, and a "Coming soon" note for the write-up. It has no Code link (no public repo yet), its stack reads "Planned stack", and it stays off the home page's carousel. Its art is new (`handoff` in `gen-art.mjs`): requests meet at one agent and go out settled, and one goes to a person in yellow. The month is July 2026; say if the hackathon ran in another month.
+- **About:** the two `[bracket]` sentences are cut, as you asked.
+- **Header:** only the page you're on is underlined. The others lost their dimmed underline at rest and underline only under a mouse.
+- **Share cards:** `og.mjs` still hid the case study's art, which now sits inside the sticky column, so the cards came out without it. Fixed, and the new project has its card. The other cards are unchanged.
+- **Checks:** `astro check` 0/0/0, build, Playwright (counts in the PR). New tests: every star blinks, the comet's flight and its re-trigger, All projects moving a whole project per notch, and the coming-soon row and page.
+- **Screens:** `.screens/r67`–`r70`.
 - **Not yet run:** the blind critique of this round.
 
 ## Next steps
@@ -909,8 +913,8 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
    - Cloudflare: Workers & Pages, Create application, import the GitHub repo. The Worker's name must be `portfolio-website` (as in `wrangler.jsonc`); build command `npm run build`; deploy command `npx wrangler deploy`;
    - add `aryanbodhe.com` as a Custom Domain, and redirect `www` to it;
    - Web Analytics; Search Console with the sitemap.
-2. **You, before launch:** fill the two `[brackets]` in the About bio (`src/data/about.md`), or say to cut them; re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site).
-3. **Claude:** write up the Amex design as your own (you confirmed it was all yours); the blind critique of round 12; a final critique and Lighthouse on a phone before launch; the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
+2. **You, before launch:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site).
+3. **Claude:** the card servicing agent's full write-up, when you want it (the page says it's coming); the blind critique of round 12; a final critique and Lighthouse on a phone before launch; the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
@@ -951,5 +955,5 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - A Cal.com link (a free account with a 20-minute event).
 - Your domain choice (`aryanbodhe.com` is recommended, via Cloudflare Registrar).
 - The availability line.
-- A voice pass on all copy, including the two `[brackets]` in the About bio.
+- A voice pass on all copy.
 - Your list of changes to the built site.

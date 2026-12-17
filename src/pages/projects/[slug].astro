@@ -5,7 +5,8 @@
  * project's art at thumbnail size, then the facts, and both stay in view down the page; once the
  * title has scrolled away it comes back above the art, so the reader always knows which project
  * this is (on a phone, a slim bar at the top of the screen). The page ends on the next project, so a reader can
- * go through all five in turn.
+ * go through them all in turn. A project marked `soon` gets the same page with its short note, its
+ * planned stack and no code link.
  */
 import { getCollection, render } from "astro:content";
 import { Image } from "astro:assets";
@@ -25,7 +26,7 @@ export async function getStaticPaths() {
 }
 
 const { project, next } = Astro.props;
-const { title, summary, start, end, team, stack, repo, art, shots = [] } = project.data;
+const { title, summary, start, end, team, stack, repo, art, soon, shots = [] } = project.data;
 const { Content } = await render(project);
 
 /* Its share card (scripts/og.mjs draws one per project) and what search engines read: an article
@@ -94,13 +95,17 @@ const schema = [
               )
             }
             <div class:list={{ "fact--wide": team }}>
-              <dt>Built with</dt>
+              <dt>{soon ? "Planned stack" : "Built with"}</dt>
               <dd>{toolList(stack)}</dd>
             </div>
-            <div class="fact--wide">
-              <dt>Code</dt>
-              <dd><a class="link has-icon" href={repo}><Icon name="github" />View it on GitHub</a></dd>
-            </div>
+            {
+              repo && (
+                <div class="fact--wide">
+                  <dt>Code</dt>
+                  <dd><a class="link has-icon" href={repo}><Icon name="github" />View it on GitHub</a></dd>
+                </div>
+              )
+            }
           </dl>
         </div>
       </div>

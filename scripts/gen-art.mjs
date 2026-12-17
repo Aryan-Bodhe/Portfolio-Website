@@ -9,6 +9,7 @@
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
  *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
  *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
+ *   handoff.svg   — the card servicing agent: requests through one agent, all settled but one, handed to a person (illustrative)
  *
  * Output goes to src/assets/art/*.svg and is committed; rerun with `node scripts/gen-art.mjs` after changes.
  * Every drawable element carries class "a" and a --i custom property so the hero can replay it in order.
@@ -425,4 +426,50 @@ const svgOpen = (label) =>
   );
   out("solver.svg", `${svgOpen("A handwritten polynomial, segmented, read and solved")}${crops.join("")}${lines.join("")}</svg>\n`);
   console.log(`solver.svg: ${glyphs.length} crops`);
+}
+
+/* --------------------------------------------------------------- handoff */
+{
+  // The card servicing agent (the American Express hackathon design): card members' requests come
+  // in from the left and meet at the one agent, which settles each and sends it on to the right,
+  // ending in a dot, done. One is the agent's to hand over: it leaves the fan and waits for a
+  // person, the one yellow element, as in Lucy's trace. Illustrative; seeded, so builds are stable.
+  let seed = 40912;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const N = 17;
+  const x0 = 960;
+  const x1 = 1850;
+  const agent = { x: 1300, y: 330 };
+  const person = { x: 1660, y: 610 };
+  const top = 120;
+  const bottom = 540;
+  const lane = (k) => top + (k / (N - 1)) * (bottom - top);
+  const jitter = () => (rand() - 0.5) * 14;
+  const curve = (a, b, pull) => {
+    const dx = b.x - a.x;
+    return `M${f(a.x)} ${f(a.y)}C${f(a.x + dx * pull)} ${f(a.y)} ${f(b.x - dx * pull)} ${f(b.y)} ${f(b.x)} ${f(b.y)}`;
+  };
+  let i = 0;
+  const ins = Array.from({ length: N }, (_, k) => {
+    const s = { x: x0 + Math.abs(jitter()) * 3, y: lane(k) + jitter() };
+    return `<path class="a in" style="--i:${i++}" pathLength="1" d="${curve(s, agent, 0.5)}"/>`;
+  });
+  const hub = `<g class="a hub" style="--i:${i++}"><circle cx="${agent.x}" cy="${agent.y}" r="18"/><circle cx="${agent.x}" cy="${agent.y}" r="6"/></g>`;
+  // The out lanes skip the one the hand-over leaves from (the lowest), so it stands apart.
+  i = 0;
+  const outs = Array.from({ length: N - 1 }, (_, k) => {
+    const e = { x: x1 - Math.abs(jitter()) * 3, y: lane(k) + jitter() * 0.6 };
+    return (
+      `<g class="a out" style="--i:${i++}"><path pathLength="1" d="${curve(agent, e, 0.5)}"/>` +
+      `<circle cx="${f(e.x)}" cy="${f(e.y)}" r="5"/></g>`
+    );
+  });
+  const handoff =
+    `<g class="a wait"><path d="${curve(agent, person, 0.55)}"/>` +
+    `<circle cx="${person.x}" cy="${person.y}" r="15"/></g>`;
+  out("handoff.svg", `${svgOpen("Requests settled by one agent, one handed to a person")}${ins.join("")}${outs.join("")}${handoff}${hub}</svg>\n`);
+  console.log(`handoff.svg: ${N} requests, one handed to a person`);
 }

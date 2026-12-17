@@ -714,7 +714,7 @@ test.describe("pages", () => {
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("/projects: the five case studies in the carousel's order, each with its code", async ({ page }) => {
+  test("/projects: the five case studies in the carousel's order, each with its code, then the one to come", async ({ page }) => {
     await page.goto("/projects");
     const titles = page.locator("main h2 a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
@@ -723,9 +723,15 @@ test.describe("pages", () => {
       "/projects/novaplay",
       "/projects/equation-solver",
       "/projects/ball-tree",
+      "/projects/card-servicing-agent",
     ]);
     await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
     await expect(page.getByRole("link", { name: /^Read the case study: / })).toHaveCount(5);
+    // The card servicing agent's write-up is still to come: it says so, and has no code link.
+    const soon = page.locator(".row").last();
+    await expect(soon.locator(".tag")).toHaveText("Coming soon");
+    await expect(soon.getByRole("link", { name: "Read the preview: Card servicing agent" })).toHaveAttribute("href", "/projects/card-servicing-agent");
+    await expect(soon.getByRole("link", { name: /^Code for / })).toHaveCount(0);
     // Lucy's row, and only hers, is the featured one.
     await expect(page.locator(".row--featured")).toHaveCount(1);
     await expect(page.locator(".row--featured h2")).toHaveText("Lucy");
@@ -846,8 +852,8 @@ test.describe("pages", () => {
 });
 
 test.describe("case studies", () => {
-  const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
-  for (const slug of slugs) {
+  const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree", "card-servicing-agent"];
+  for (const slug of slugs.slice(0, -1)) {
     test(`/projects/${slug} renders with its repo link and the next project`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -860,6 +866,16 @@ test.describe("case studies", () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test("/projects/card-servicing-agent says its write-up is coming, with no code link, and leads back to Lucy", async ({ page }) => {
+    const res = await page.goto("/projects/card-servicing-agent");
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveText("Card servicing agent");
+    await expect(page.getByRole("heading", { name: "Coming soon" })).toBeVisible();
+    await expect(page.locator(".facts")).toContainText("Planned stack");
+    await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", "/projects/lucy");
+  });
 
   test("the project's name stays in view once its title scrolls away", async ({ page }) => {
     await page.goto("/projects/novaplay");

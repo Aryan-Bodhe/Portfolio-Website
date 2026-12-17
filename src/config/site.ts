@@ -32,7 +32,7 @@ export const booking = {
 };
 
 /** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
-export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver"] as const;
+export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver", "handoff"] as const;
 export type HeroArt = (typeof arts)[number];
 
 export interface HeroSlide {
