@@ -789,7 +789,7 @@ Same branch.
 ## Next steps
 1. **You:**
    - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
-   - a candid photo and a phone-free résumé;
+   - a candid photo;
    - for "model-agnostic" on Lucy: multi-provider support in the public repo first;
    - confirm your part in the Amex design;
    - write your first journal entry (the coming-soon page gives way to the list by itself).
@@ -832,7 +832,7 @@ Same branch.
 - **Node update:** you're on Node 22.23.3, and Astro 7.4.2 and later need 22.23.4 or newer.
   - Run `nvm install 22`, then upgrade to Astro 7.5.x.
   - That also clears the 4 moderate `npm audit` warnings.
-- **Links that 404:** only the header's and footer's Résumé, until your phone-free PDF is in `public/resume.pdf`. Every dock anchor and `/work/` link now resolves.
+- **Links that 404:** none. The Résumé links serve `public/resume.pdf` (your phone-free export of 17 Dec), and every dock anchor and `/work/` link resolves.
 - **README licence:** it says "Code © Aryan Bodhe, all rights reserved". Say if you'd rather put the code under MIT. The copy, art and résumé would then need their own all-rights-reserved line, since MIT would otherwise cover them too.
 - **Show your friend:** a designer's read on the hero and the console is still worth having.
 
@@ -847,7 +847,6 @@ Same branch.
 - Sign-off decisions on the gate-3 items above: the graph, yellow, copy and monospace.
 - A portrait, and 3–6 candid photos if you have them.
 - Project screenshots, videos or GIFs.
-- A phone-free résumé PDF (the public `resume.pdf`).
 - A Cal.com link (a free account with a 20-minute event).
 - Your domain choice (`aryanbodhe.com` is recommended, via Cloudflare Registrar).
 - The availability line.

@@ -607,6 +607,15 @@ test.describe("pages", () => {
     await expect(page.locator("#projects a[href='/projects']")).toHaveText("See all projects");
   });
 
+  test("the Résumé link serves the PDF, without Canva's file name as its title", async ({ request }) => {
+    const res = await request.get("/resume.pdf");
+    expect(res.status()).toBe(200);
+    expect(res.headers()["content-type"]).toBe("application/pdf");
+    const body = await res.body();
+    expect(body.subarray(0, 5).toString()).toBe("%PDF-");
+    expect(body.includes("Resume_Full")).toBe(false);
+  });
+
   test("journal: drafts stay off the live site, and until an entry is up the page says they're on their way", async ({ page }) => {
     const draft = await page.goto("/journal/how-to-write-an-entry");
     expect(draft?.status()).toBe(404);
