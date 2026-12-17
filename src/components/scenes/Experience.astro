@@ -3,6 +3,12 @@
  * Experience: a timeline of roles, newest first, from src/content/experience/.
  * Each row pairs who and when (left) with one large sentence and the list of what was done (right).
  * The content is a sequence, so rows are divided by hairlines; no cards, no logos.
+ *
+ * As the first row (Expedia, where Aryan built COMET) comes up the screen, one comet crosses the
+ * sky behind the words, once a visit: the proofs scene above is a night sky that ends on the COMET
+ * card. It flies in from the screen's top right, down to the left, and burns out in the upper half
+ * of the screen. It is fixed to the screen, not the page, so a glide onto the section (glide.ts)
+ * doesn't carry it along mid-flight. Not under reduced motion.
  */
 import { getCollection, render } from "astro:content";
 import { monthRange } from "@/lib/format";
@@ -11,7 +17,8 @@ const roles = (await getCollection("experience")).sort((a, b) => b.data.start.va
 const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Content: (await render(role)).Content })));
 ---
 
-<section class="experience scene" id="experience" aria-labelledby="experience-title">
+<section class="experience scene" id="experience" aria-labelledby="experience-title" data-experience>
+  <span class="comet" aria-hidden="true"></span>
   <div class="page">
     <h2 class="t-h2" id="experience-title">Experience</h2>
     <ol role="list" class="roles">
@@ -36,7 +43,84 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   </div>
 </section>
 
+<script>
+  // The comet goes once, when the first row is about a third of the way up from the screen's foot.
+  const section = document.querySelector<HTMLElement>("[data-experience]");
+  const first = section?.querySelector(".role");
+  if (section && first && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        section.classList.add("comet-on");
+        seen.disconnect();
+      },
+      { rootMargin: "0px 0px -35% 0px" },
+    );
+    seen.observe(first);
+  }
+</script>
+
 <style>
+  /* The comet sits behind the words: the section's own stacking context keeps it above the page's
+     black. Fixed to the screen, it starts past the right edge without widening the page. */
+  .experience {
+    --comet-angle: -22deg; /* down to the left */
+    --comet-travel: 75vw;
+    --comet-start: 6svh; /* from the screen's top */
+    --comet-length: clamp(7.5rem, 16vw, 17rem);
+    isolation: isolate;
+  }
+  /* A line that fades from its head (the leading, left end) to nothing, rotated to its path, and
+     moved along it: the head at the line's left end, the tail trailing up to the right. */
+  .comet {
+    position: fixed;
+    z-index: -1;
+    top: var(--comet-start);
+    left: 100%;
+    width: var(--comet-length);
+    height: 1.5px;
+    border-radius: 1px;
+    background: linear-gradient(to left, transparent, var(--ink));
+    transform-origin: 0 50%;
+    rotate: var(--comet-angle);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .comet::before {
+    content: "";
+    position: absolute;
+    left: -1.5px;
+    top: 50%;
+    width: 3.5px;
+    height: 3.5px;
+    margin-top: -1.75px;
+    border-radius: 50%;
+    background: var(--ink);
+    box-shadow: 0 0 6px 1px var(--ink); /* the head burning */
+  }
+  .comet-on .comet {
+    animation: comet var(--dur-comet) linear both;
+  }
+  /* Bright at once, the tail drawing out behind it, then burnt out before it stops. */
+  @keyframes comet {
+    0% {
+      opacity: 0;
+      transform: translateX(0) scaleX(0.2);
+    }
+    8% {
+      opacity: 1;
+    }
+    30% {
+      transform: translateX(calc(-0.3 * var(--comet-travel))) scaleX(1);
+    }
+    65% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateX(calc(-1 * var(--comet-travel))) scaleX(0.6);
+    }
+  }
   .roles {
     margin-top: var(--s-7);
   }
@@ -83,6 +167,12 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   }
   /* Phones and small tablets: who and when above, what below. */
   @media (max-width: 767px) {
+    /* A steeper, shorter fall across a narrow screen. */
+    .experience {
+      --comet-angle: -30deg;
+      --comet-travel: 110vw;
+      --comet-start: 10svh;
+    }
     .role {
       display: block;
       padding-block: var(--s-5) var(--s-6);

@@ -1,0 +1,142 @@
+---
+/**
+ * A night sky: sparse white sparkles (four points, drawn thin) and dots behind a scene, a third of
+ * them slowly twinkling. It fills its positioned parent and sits behind everything in it.
+ *
+ * The stars are placed once, at build time, from a fixed seed: one per cell of a loose grid, nudged
+ * within the cell, with some cells left empty, so they spread evenly without lining up. The large
+ * sparkles keep out of the middle band, where a scene's words usually are. On phones every other
+ * star is dropped, so the sky stays as sparse on a small screen. Under reduced motion it is still.
+ */
+interface Props {
+  /** Changes the arrangement; two skies on one page should not share it. */
+  seed?: number;
+  /** Grid cells across and down; about half of them get a star. */
+  cols?: number;
+  rows?: number;
+  class?: string;
+}
+const { seed = 7, cols = 12, rows = 7, class: className } = Astro.props;
+
+/* mulberry32: a small seeded generator, so every build draws the same sky. */
+function random(a: number) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const rnd = random(seed);
+const between = (lo: number, hi: number) => lo + rnd() * (hi - lo);
+const round = (n: number, d = 2) => Number(n.toFixed(d));
+
+type Kind = "dot" | "spark" | "spark-lg";
+interface Star {
+  kind: Kind;
+  x: number; // % of the width
+  y: number; // % of the height
+  size: number; // px
+  opacity: number;
+  twinkle?: { duration: number; delay: number }; // s
+  wide: boolean; // shown from 641px up only
+}
+const stars: Star[] = [];
+for (let r = 0; r < rows; r++) {
+  for (let c = 0; c < cols; c++) {
+    if (rnd() < 0.45) continue;
+    const x = ((c + between(0.1, 0.9)) / cols) * 100;
+    const y = ((r + between(0.1, 0.9)) / rows) * 100;
+    const roll = rnd();
+    const middle = y > 34 && y < 66;
+    const kind: Kind = roll < 0.6 ? "dot" : roll < 0.92 || middle ? "spark" : "spark-lg";
+    const size = kind === "dot" ? between(1.5, 2.75) : kind === "spark" ? between(7, 12) : between(15, 21);
+    const opacity = kind === "dot" ? between(0.3, 0.75) : between(0.45, 0.9);
+    const twinkles = kind !== "dot" ? rnd() < 0.5 : rnd() < 0.2;
+    stars.push({
+      kind,
+      x: round(x),
+      y: round(y),
+      size: round(size, 1),
+      opacity: round(opacity),
+      twinkle: twinkles ? { duration: round(between(3.2, 6.4), 1), delay: round(-between(0, 6.4), 1) } : undefined,
+      wide: stars.length % 2 === 1,
+    });
+  }
+}
+---
+
+<div class:list={["sky", className]} aria-hidden="true">
+  <svg width="0" height="0" class="defs">
+    <symbol id={`spark-${seed}`} viewBox="0 0 24 24">
+      <path d="M12 0Q13 11 24 12Q13 13 12 24Q11 13 0 12Q11 11 12 0Z" fill="currentColor"></path>
+    </symbol>
+  </svg>
+  {
+    stars.map((s) => (
+      <span
+        class:list={["star", s.kind, { twinkle: s.twinkle, wide: s.wide }]}
+        style={`--x:${s.x}%;--y:${s.y}%;--s:${s.size}px;--o:${s.opacity}${s.twinkle ? `;--d:${s.twinkle.duration}s;--dl:${s.twinkle.delay}s` : ""}`}
+      >
+        {s.kind !== "dot" && (
+          <svg viewBox="0 0 24 24">
+            <use href={`#spark-${seed}`} />
+          </svg>
+        )}
+      </span>
+    ))
+  }
+</div>
+
+<style>
+  .sky {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    color: var(--ink);
+  }
+  .defs {
+    position: absolute;
+  }
+  .star {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--s);
+    height: var(--s);
+    margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); /* centred on its point */
+    opacity: var(--o);
+  }
+  .star svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .dot {
+    border-radius: 50%;
+    background: currentColor;
+  }
+  @media (max-width: 640px) {
+    .wide {
+      display: none;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .twinkle {
+      animation: twinkle var(--d) var(--ease-in-out) var(--dl) infinite;
+    }
+  }
+  /* Dims and shrinks to a point, then comes back: each star on its own period, so the sky never
+     pulses as one. */
+  @keyframes twinkle {
+    0%,
+    100% {
+      opacity: var(--o);
+      transform: scale(1);
+    }
+    50% {
+      opacity: calc(var(--o) * 0.15);
+      transform: scale(0.45);
+    }
+  }
+</style>

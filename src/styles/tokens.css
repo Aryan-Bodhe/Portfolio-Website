@@ -113,6 +113,7 @@
   --hero-interval: 7s;
   --project-interval: 7s; /* the projects loop moving on by itself */
   --step-interval: 1.2s; /* one "Let’s talk" step lit while its line fills (Contact.astro) */
+  --dur-comet: 1.4s; /* the comet crossing Experience once (Experience.astro) */
 
   /* Focus */
   --focus-ring: 2px solid var(--signal);

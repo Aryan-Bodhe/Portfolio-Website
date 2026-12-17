@@ -564,6 +564,36 @@ test.describe("home", () => {
     }
   });
 
+  test("the proofs scene sits in a twinkling sky, hidden from screen readers", async ({ page }) => {
+    await page.goto("/");
+    const sky = page.locator(".proofs .sky");
+    await expect(sky).toHaveAttribute("aria-hidden", "true");
+    const stars = await sky.locator(".star").count();
+    expect(stars).toBeGreaterThan(30);
+    const twinkling = await sky.locator(".twinkle").evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length);
+    expect(twinkling).toBeGreaterThan(5);
+  });
+
+  test("a comet crosses Experience once, as the Expedia row comes up", async ({ page }) => {
+    await page.goto("/");
+    const section = page.locator("[data-experience]");
+    await expect(section).not.toHaveClass(/comet-on/);
+    const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const h = await page.evaluate(() => window.innerHeight);
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - h * 0.5));
+    await expect(section).toHaveClass(/comet-on/);
+    const comet = page.locator(".comet");
+    expect(await comet.evaluate((el) => el.getAnimations().length)).toBe(1);
+    // It never covers a word: behind the section's text, and it lets clicks through.
+    expect(await comet.evaluate((el) => [getComputedStyle(el).zIndex, getComputedStyle(el).pointerEvents])).toEqual(["-1", "none"]);
+    // Once it has burnt out, leaving and coming back doesn't send another.
+    await comet.evaluate((el) => el.getAnimations()[0]!.finished);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - h * 0.5));
+    await page.waitForTimeout(300);
+    expect(await comet.evaluate((el) => el.getAnimations().map((a) => a.playState))).toEqual(["finished"]);
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
     const results = await new AxeBuilder({ page }).analyze();
@@ -885,6 +915,15 @@ test.describe("reduced motion", () => {
     await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-state");
     const colours = await page.locator("#contact h3").evaluateAll((hs) => hs.map((h) => getComputedStyle(h).color));
     expect(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
+  });
+
+  test("the sky is still, and no comet crosses", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.locator(".proofs .star").evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length)).toBe(0);
+    const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo({ top: y - 200, behavior: "instant" }), row);
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-experience]")).not.toHaveClass(/comet-on/);
   });
 
   test("the sliding line stands still and wraps", async ({ page }) => {
