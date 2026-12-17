@@ -1,6 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
+/** The site's pages: in the header's bar, or on a phone (under 600px) in the sheet its Menu button opens. */
+async function pagesNav(page: Page) {
+  if ((page.viewportSize()?.width ?? 1440) < 600) await page.getByRole("button", { name: "Menu" }).click();
+  return page.getByRole("navigation", { name: "Pages" });
+}
+
 const activeSlide = (page: Page) => page.locator("[data-slide].is-active");
 
 /** The page's scroll position once it has stopped moving (a glide included). */
@@ -569,13 +575,15 @@ test.describe("pages", () => {
     await page.goto("/projects");
     await expect(page.locator("h1")).toHaveText("All projects");
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toHaveAttribute("href", "/");
-    const nav = page.getByRole("navigation", { name: "Pages" });
+    let nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/projects/lucy");
+    nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/");
+    nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
   });
@@ -621,24 +629,57 @@ test.describe("pages", () => {
       await expect(robots).toHaveCount(0);
     }
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Pages" });
+    const nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
   });
 
-  test("the header's links fit beside the name on every page, down to a 320px phone", async ({ page }) => {
+  test("the header's links fit beside the name on every page; on a phone, a Menu button does, down to 320px", async ({ page }) => {
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 800 });
       for (const path of ["/", "/projects", "/journal", "/projects/lucy"]) {
         await page.goto(path);
-        const nav = page.getByRole("navigation", { name: "Pages" });
-        const links = nav.getByRole("link");
-        for (let i = 0; i < (await links.count()); i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
-        const box = await page.locator("header[data-header] .byline").boundingBox();
-        const first = await links.first().boundingBox();
-        expect(first!.x, `${path} at ${width}px`).toBeGreaterThan(box!.x + box!.width);
+        const at = `${path} at ${width}px`;
+        const byline = await page.locator("header[data-header] > .byline").boundingBox();
+        const beside = width < 600 ? page.getByRole("button", { name: "Menu" }) : page.getByRole("navigation", { name: "Pages" }).getByRole("link").first();
+        await expect(beside, at).toBeInViewport({ ratio: 1 });
+        expect((await beside.boundingBox())!.x, at).toBeGreaterThan(byline!.x + byline!.width);
+        const links = (await pagesNav(page)).getByRole("link");
+        await expect(links).toHaveCount(4);
+        for (let i = 0; i < 4; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
+        if (width < 600) await page.keyboard.press("Escape");
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
       }
     }
+  });
+
+  test("phones: the pages open in a sheet, which Esc or Close shuts, back on the Menu button", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/projects/lucy");
+    const open = page.getByRole("button", { name: "Menu" });
+    const sheet = page.getByRole("dialog", { name: "Menu" });
+    await expect(sheet).toBeHidden();
+    await open.click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Close" })).toBeFocused();
+    await expect(sheet.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
+    await expect(sheet.getByRole("link", { name: "Email" })).toHaveAttribute("href", /^mailto:/);
+    // The page behind stays put while the sheet is up.
+    expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).toBe("hidden");
+    const results = await new AxeBuilder({ page }).include(".menu").analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(open).toBeFocused();
+    await open.click();
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+    // Wider than a phone, the links are back in the bar and the sheet goes.
+    await open.click();
+    await page.setViewportSize({ width: 1024, height: 800 });
+    await expect(sheet).toBeHidden();
+    await expect(open).toBeHidden();
+    await expect(page.getByRole("navigation", { name: "Pages" }).getByRole("link", { name: "Journal" })).toBeVisible();
   });
 
   test("All projects: each art draws in whenever it comes into view, and again under the pointer", async ({ page, isMobile }) => {
@@ -697,7 +738,7 @@ test.describe("case studies", () => {
     await expect(page.locator("[data-case]")).not.toHaveClass(/is-past/);
   });
 
-  test("the header leaves while you scroll down, and comes back as you scroll up", async ({ page }) => {
+  test("the header leaves while you scroll down, and comes back as you scroll up", async ({ page, isMobile }) => {
     await page.goto("/projects/lucy");
     const header = page.locator("header[data-header]");
     await expect(header).toHaveAttribute("data-state", "top");
@@ -710,7 +751,8 @@ test.describe("case studies", () => {
     await page.evaluate(() => window.scrollTo({ top: 950, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "shown");
     await expect(header).toBeInViewport();
-    await expect(header.getByRole("link", { name: "All projects" })).toBeVisible();
+    // The way on to the other pages: the links, or on a phone the button that opens them.
+    await expect(isMobile ? header.getByRole("button", { name: "Menu" }) : header.getByRole("link", { name: "All projects" })).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "top");
   });
@@ -838,5 +880,14 @@ test.describe("without JavaScript", () => {
     await expect(page.locator("[data-run='shipped']")).toBeVisible();
     await expect(page.getByText(/COMET at Expedia, May–\u2060?Jul\s2026/)).toBeVisible();
     await expect(page.locator("#experience h3").first()).toHaveText("Expedia Group");
+  });
+
+  test("on a phone the header shows the links themselves, with no Menu button", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/projects/lucy");
+    await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
+    const links = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
+    await expect(links).toHaveCount(4);
+    for (let i = 0; i < 4; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
   });
 });

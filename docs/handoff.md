@@ -786,6 +786,33 @@ Same branch.
   - the carousel's centre art;
   - arts staying drawn under reduced motion.
 
+## Phase 2, round 11: the phone menu (17 Dec 2026)
+Branch `phase2/mobile-pass`. You weren't happy with the phone header after round 10, so this round replaces it.
+
+- **On phones the header is the name and a Menu button.** The links two by two beside the name read as a form, so on phones (under 600px) they wait behind a "Menu" pill instead. The header keeps its height (94px), so the hero below it doesn't move.
+- **Menu opens a sheet over the page.** The bar stays at the top with "Close" where "Menu" was. Under it, the four pages are in large type, low on the screen where a thumb reaches, with the current one underlined. Email, GitHub and LinkedIn sit under a hairline.
+  - It is a modal `<dialog>`: focus moves into it and stays there, Esc or Close shuts it, and focus comes back to Menu.
+  - The page behind doesn't scroll while it's open. It closes by itself if the screen widens past a phone's, or when you come back to the page with the back button.
+  - Opening it fades the sheet in and lifts the pages into place, together. Nothing moves under reduced motion.
+- **Back on a scroll up,** the phone's slim bar is the name and Menu (60px). It used to be the four links in a row.
+- **Without JavaScript,** the links stay two by two as before. An inline script in `<head>` sets `html.js` before the first paint, so neither version flashes for the other.
+- **A fix the old header hid:** the header's height is measured with a `ResizeObserver`, which watched only its content box. On a 320px phone the slim bar changes only its padding, so `--header-h` kept the full height and sticky elements cleared too much. It now watches the border box.
+- **Desktop and tablets are unchanged.**
+- **Blind critique (r60).** It found no template tells, and the empty top half of the sheet read as deliberate.
+  - **Applied:**
+    - The current page's underline broke into pieces under "All projects": at this size the line was cut wherever it met the descenders. It now sits below them, unbroken, and its thickness scales with the type.
+    - The slim bar's Menu pill looked pinned to the top of the screen, and at full height it outweighed the one-line name. The bar has more padding now (12px).
+    - Menu (44px) and the hero's pause button (36px) were two sizes, one above the other at the right edge. Menu and Close are now drawn at the pause button's 36px (a new token, `--control-h-sm`), and their tap area stays 44px.
+    - At 320px the GitHub mark sat as close to "Email" as to its own word. Each mark is closer to its word there now.
+  - **Declined, for you to decide:** on the home page, scrolling up brings back the slim bar and the dock together, about 140px of a short phone screen. You asked for the header to come back on any scroll up, and the dock is the home page's contents. If it bothers you on your phone, the options are to keep the dock hidden while the bar is back, or not to bring the bar back on the home page.
+  - **Second pass:** nothing material left in the header or the sheet. It spotted one phone issue outside them, now fixed: on a case study, "View it on GitHub" broke over two lines in its half of the facts, with its mark beside neither. On phones, Code now takes a row of its own, and so does Built with when a team shares When's row.
+- **Tests:**
+  - the Menu button fits beside the name at 320 and 390 on four pages, and the four links fit inside the sheet;
+  - the sheet: focus on Close, the current page marked, the page behind held still, no serious axe findings, Esc and Close each shut it with focus back on Menu, and it closes when the screen widens;
+  - without JavaScript, the links show in the header and Menu doesn't;
+  - the tests that read the page links on a phone now open the sheet first.
+- **Screens:** `.screens/r60` (the sheet and bars in `menu/`, the round-10 phone header in `before/`).
+
 ## Next steps
 1. **You:**
    - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
@@ -801,7 +828,13 @@ Same branch.
    - the solver showing more ML;
    - new cards for the proofs scene.
 4. **The copy pass together.** No cuts until then.
-5. **`phase2/round10` is up as a PR** for you to review and merge.
+5. **`phase2/mobile-pass` (round 11)** is ready for you to try on your phone: `make preview`, then open the preview URL on the phone. Push and a PR once you're happy with it.
+   - **Still open on phones:** the home page is about 10,300px tall at 390px, roughly 15 screens. Most of it is Experience's nine bullets and the pinned proofs scene. Both are content and structure calls, so they're left for you (see item 2 and the ideas below).
+   - **The hero video:** your reference look is approved. Next come the head-and-shoulders shots, then the scene stills, then the clips (`docs/hero-video-brief.md`, on `phase2/hero-video-prompts`).
+   - **Ideas to make the first three seconds memorable:**
+     - a signature hero built from the key-art videos, with you in them;
+     - wider, poster-scale hero type;
+     - cutting the proofs scene, or folding it into Projects.
 6. **The journal's first entries** (yours to write; the pages are built).
 7. **Phase 3 (polish):**
    - OG images per page (one default exists), RSS (once the journal has entries);

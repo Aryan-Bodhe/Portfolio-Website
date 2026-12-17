@@ -9,12 +9,17 @@
  * scroll up (or keyboard focus), so the other pages are never more than a flick away, and slides
  * out again while you read down. Back, it is a slim bar: the name alone, on less padding, so it
  * covers as little of the page as it can. Back at the top it is part of the page again.
+ *
+ * On a phone the links don't fit beside the name, so they wait behind a Menu button: a sheet over
+ * the page with the pages in large type, low on the screen where a thumb reaches, and the ways to
+ * get in touch under them. Without JavaScript there is no sheet, and the links stand two by two.
  */
+import Icon from "@/components/Icon.astro";
 import { site } from "@/config/site";
 
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isHome = path === "/";
-const pages = [
+const pages: { href: string; label: string }[] = [
   // The way back is a link like the others, not only the name: a visitor who arrived on a case
   // study shouldn't have to guess that the name goes home. It shows on the home page too, marked
   // as the current page like the others, so the set (and on phones its block) never changes.
@@ -25,6 +30,7 @@ const pages = [
   // Always there: until its first entry the page says the stories are on their way.
   { href: "/journal", label: "Journal" },
 ];
+const current = (href: string) => (path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" : undefined);
 ---
 
 <header class="header" data-header data-state="top">
@@ -43,12 +49,12 @@ const pages = [
       </a>
     )
   }
-  <nav aria-label="Pages">
+  <nav class="pages" aria-label="Pages">
     <ul>
       {
         pages.map((p) => (
           <li>
-            <a href={p.href} aria-current={path === p.href || (p.href !== "/" && path.startsWith(`${p.href}/`)) ? "page" : undefined}>
+            <a href={p.href} aria-current={current(p.href)}>
               {p.label}
             </a>
           </li>
@@ -57,6 +63,37 @@ const pages = [
       <li><a href={site.resumePath}>Résumé</a></li>
     </ul>
   </nav>
+  <button class="btn menu-open" type="button" aria-haspopup="dialog" aria-controls="menu" data-menu-open>Menu</button>
+  <!-- The sheet repeats the bar it opens from (the lockup is for the eye: the page behind still
+       names him), with Close where Menu was, so the button seems to turn over in place. -->
+  <dialog class="menu" id="menu" aria-label="Menu" data-menu>
+    <div class="menu-bar">
+      <span class="byline" aria-hidden="true">
+        <span class="name">{site.name}</span>
+        <span class="role">{site.role}</span>
+      </span>
+      <button class="btn" type="button" data-menu-close autofocus>Close</button>
+    </div>
+    <nav class="menu-pages" aria-label="Pages">
+      <ul role="list">
+        {
+          pages.map((p) => (
+            <li>
+              <a href={p.href} aria-current={current(p.href)}>
+                {p.label}
+              </a>
+            </li>
+          ))
+        }
+        <li><a href={site.resumePath}>Résumé</a></li>
+      </ul>
+    </nav>
+    <ul class="menu-elsewhere" role="list" aria-label="Elsewhere">
+      <li><a href={`mailto:${site.email}`}><Icon name="mail" />Email</a></li>
+      <li><a href={site.socials.github}><Icon name="github" />GitHub</a></li>
+      <li><a href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a></li>
+    </ul>
+  </dialog>
 </header>
 
 <script>
@@ -89,11 +126,31 @@ const pages = [
     };
     measure();
     update();
-    new ResizeObserver(measure).observe(header);
+    // The border box: on a narrow phone the slim bar changes only its padding, not its content.
+    new ResizeObserver(measure).observe(header, { box: "border-box" });
     window.addEventListener("scroll", update, { passive: true });
     header.addEventListener("focusin", () => {
       if (header.dataset.state === "hidden") set("shown");
     });
+
+    const menu = header.querySelector<HTMLDialogElement>("[data-menu]");
+    const open = header.querySelector<HTMLButtonElement>("[data-menu-open]");
+    if (menu && open && typeof menu.showModal === "function") {
+      open.addEventListener("click", () => menu.showModal());
+      menu.querySelector("[data-menu-close]")?.addEventListener("click", () => menu.close());
+      // Wider than a phone, the links are back in the bar, and the sheet would cover them.
+      const phone = window.matchMedia("(max-width: 599px)");
+      phone.addEventListener("change", () => {
+        if (!phone.matches && menu.open) menu.close();
+      });
+      // Back from a page the sheet led to, the page comes back as it was left: closed is how to find it.
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted && menu.open) menu.close();
+      });
+    } else if (open) {
+      // No <dialog> to open: the links stay in the bar, two by two, as they do without JavaScript.
+      root.classList.remove("js");
+    }
   }
 </script>
 
@@ -180,14 +237,14 @@ const pages = [
     letter-spacing: 0;
     color: var(--ink-3);
   }
-  ul {
+  .pages ul {
     display: flex;
     gap: var(--s-5);
     margin: 0;
     padding: 0;
     list-style: none;
   }
-  nav a {
+  .pages a {
     display: block;
     padding: var(--s-2) 0;
     font-size: var(--step-0);
@@ -198,56 +255,40 @@ const pages = [
     text-decoration-color: var(--underline);
     transition: text-decoration-color var(--dur-hover) var(--ease-out);
   }
-  nav a[aria-current="page"] {
+  .pages a[aria-current="page"] {
     text-decoration-color: var(--ink);
   }
   @media (hover: hover) {
-    nav a:hover {
+    .pages a:hover {
       text-decoration-color: var(--ink);
     }
   }
   .name {
     white-space: nowrap;
   }
-  /* Phones: the four links (Home, All projects, Journal and Résumé) can't sit in a row beside the
-     name, so they stack two by two, a block the height of the name over the role, and the header
-     keeps the height the hero is laid out under, down to a 320px screen. Back on a scroll
-     up, the bar is the links alone, in one row: it is there to reach the pages, and the name stays
-     in the page's words for a screen reader. */
+
+  /* Phones. Without JavaScript the four links (Home, All projects, Journal and Résumé) can't sit
+     in a row beside the name, so they stack two by two, a block the height of the name over the
+     role, and the header keeps the height the hero is laid out under, down to a 320px screen. */
   @media (max-width: 599px) {
-    ul {
+    .pages ul {
       display: grid;
       grid-template-columns: auto auto;
       gap: var(--s-2) var(--s-5);
     }
     /* No padding, so the block stays the lockup's height; each link's target reaches into the gaps
        instead (28px tall, the rows' pitch, and clear of its neighbours'). */
-    nav a {
+    .pages a {
       position: relative;
       padding-block: 0;
       font-size: var(--step--1);
       line-height: var(--step--1-lh);
       white-space: nowrap;
     }
-    nav a::after {
+    .pages a::after {
       content: "";
       position: absolute;
       inset: calc(-1 * var(--s-1)) calc(-1 * var(--s-2));
-    }
-    .header:not([data-state="top"]) ul {
-      display: flex;
-      gap: var(--s-5);
-    }
-    .header:not([data-state="top"]) nav a {
-      padding-block: var(--s-2);
-    }
-    .header:not([data-state="top"]) .byline {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
     }
   }
   @media (max-width: 359px) {
@@ -257,9 +298,148 @@ const pages = [
     .byline {
       font-size: var(--step-0);
     }
-    /* The slim bar's one row keeps inside the page margin. */
-    .header:not([data-state="top"]) ul {
-      gap: var(--s-4);
+  }
+
+  /* With JavaScript, a phone's bar is the name and a Menu button, drawn at the hero's pause
+     button's height so the two controls on the right of the screen match; its target is the full
+     44px. Back on a scroll up, the same two, on enough padding to clear the top of the screen. */
+  .menu-open,
+  .menu-bar .btn {
+    position: relative;
+    min-height: var(--control-h-sm);
+    padding-inline: var(--s-4);
+  }
+  .menu-open::after,
+  .menu-bar .btn::after {
+    content: "";
+    position: absolute;
+    inset: calc((var(--control-h-sm) - var(--control-h)) / 2) 0;
+  }
+  .menu-open {
+    display: none;
+  }
+  @media (max-width: 599px) {
+    :global(html.js) .pages {
+      display: none;
+    }
+    :global(html.js) .menu-open {
+      display: inline-flex;
+    }
+    :global(html.js) .header:not([data-state="top"]) {
+      padding-block: var(--s-3);
+    }
+  }
+
+  /* The sheet: the canvas over the whole screen, the bar it opened from at the top, the pages in
+     large type at the foot of the screen, where a thumb rests, then the ways to get in touch. */
+  .menu {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--canvas);
+    color: var(--ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .menu[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  .menu::backdrop {
+    background: var(--canvas);
+  }
+  /* The page behind stays where it was. */
+  :global(html:has(.menu[open])) {
+    overflow: hidden;
+  }
+  .menu-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-4);
+    padding: var(--s-5) var(--page-x);
+  }
+  .header:not([data-state="top"]) .menu-bar {
+    padding-block: var(--s-3);
+  }
+  .menu-pages {
+    margin-top: auto;
+    padding: var(--s-7) var(--page-x) var(--s-6);
+  }
+  .menu-pages ul,
+  .menu-elsewhere {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .menu-pages a {
+    display: block;
+    padding-block: var(--s-2);
+    font-size: var(--step-4);
+    line-height: var(--step-4-lh);
+    letter-spacing: var(--step-4-track);
+    font-weight: var(--w-display);
+    font-stretch: var(--wdth-h1);
+    text-decoration: none;
+  }
+  /* Where you are: underlined, the way the bar's links mark it, drawn to the type's size and
+     unbroken (skipping the descenders cut it into pieces at this size) below their tails. */
+  .menu-pages a[aria-current="page"] {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.24em;
+    text-decoration-skip-ink: none;
+  }
+  .menu-elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+    margin-inline: var(--page-x);
+    padding-block: var(--s-4) max(var(--s-6), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line-2);
+    font-weight: var(--w-control);
+  }
+  .menu-elsewhere a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding-block: var(--s-2);
+    color: var(--ink-2);
+  }
+  /* On a 320px phone the three still make one row, each mark kept closer to its word than to
+     the link before it. */
+  @media (max-width: 359px) {
+    .menu-elsewhere {
+      column-gap: var(--s-4);
+    }
+    .menu-elsewhere a {
+      gap: var(--s-1);
+    }
+  }
+  /* Opening answers the tap: the sheet fades up and the pages settle into place as it does. */
+  @media (prefers-reduced-motion: no-preference) {
+    .menu[open] {
+      animation: menu-in var(--dur-hover) var(--ease-out);
+    }
+    .menu[open] .menu-pages li {
+      animation: menu-rise var(--dur-reveal) var(--ease-out) both;
+    }
+  }
+  @keyframes menu-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes menu-rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--s-4));
     }
   }
 </style>
