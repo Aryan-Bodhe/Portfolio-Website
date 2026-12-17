@@ -5,28 +5,47 @@ import { site } from "@/config/site";
 import { awards, degree } from "@/data/education";
 import Header from "@/components/Header.astro";
 import Dock from "@/components/Dock.astro";
+import { abs, personId, personRef, websiteId } from "@/lib/schema";
 
 interface Props {
   title?: string;
   description?: string;
   /** Absolute path of a 1200 × 630 share image; the default is the home page's first screen. */
   ogImage?: string;
+  /** What the share image shows, for people who can't see it. */
+  ogImageAlt?: string;
+  /** "article" for a case study or a journal entry: one piece of writing rather than a section of the site. */
+  type?: "website" | "article";
+  /** A journal entry's date, for link previews and search. */
+  published?: Date;
+  /** Structured data saying what this page is (src/lib/schema.ts). The Person and the WebSite are on every page already. */
+  schema?: Record<string, unknown>[];
   /** The floating section dock. Only the home page has sections to move between, so only it sets this. */
   dock?: boolean;
   /** Keeps the page out of search results: one that is up before its content, like an empty journal. */
   noindex?: boolean;
 }
 
-const { title, description = site.description, ogImage = "/og.png", dock = false, noindex = false } = Astro.props;
+const {
+  title,
+  description = site.description,
+  ogImage = "/og.png",
+  ogImageAlt = `${site.name}, ${site.role}: I build AI agents that ask before they act.`,
+  type = "website",
+  published,
+  schema = [],
+  dock = false,
+  noindex = false,
+} = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
 
 const person = {
-  "@context": "https://schema.org",
   "@type": "Person",
+  "@id": personId,
   name: site.name,
   jobTitle: site.role,
-  url: site.url,
+  url: abs("/"),
   email: `mailto:${site.email}`,
   alumniOf: {
     "@type": "CollegeOrUniversity",
@@ -37,6 +56,16 @@ const person = {
   sameAs: [site.socials.github, site.socials.linkedin],
   knowsAbout: ["AI agents", "Large language models", "Data engineering", "Machine learning"],
 };
+const website = {
+  "@type": "WebSite",
+  "@id": websiteId,
+  url: abs("/"),
+  name: site.name,
+  description: site.description,
+  inLanguage: "en",
+  publisher: personRef,
+};
+const graph = { "@context": "https://schema.org", "@graph": [person, website, ...schema] };
 ---
 
 <!doctype html>
@@ -49,25 +78,38 @@ const person = {
     <script is:inline>document.documentElement.classList.add("js");</script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
-    {noindex && <meta name="robots" content="noindex" />}
+    {
+      noindex ? (
+        <meta name="robots" content="noindex" />
+      ) : (
+        <>
+          <link rel="canonical" href={canonical} />
+          <meta name="robots" content="max-image-preview:large" />
+        </>
+      )
+    }
     <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={type} />
+    <meta property="og:site_name" content={site.name} />
     <meta property="og:title" content={pageTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={new URL(ogImage, Astro.site ?? site.url).href} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${site.name}, ${site.role}: I build AI agents that ask before they act.`} />
+    <meta property="og:image:alt" content={ogImageAlt} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
     <meta name="twitter:card" content="summary_large_image" />
 
     <Font cssVariable="--font-mona" preload />
     <Font cssVariable="--font-monaspace" />
 
-    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    <script type="application/ld+json" set:html={JSON.stringify(graph)} />
   </head>
   <body>
     <a class="skip-link btn btn--solid" href="#main">Skip to content</a>

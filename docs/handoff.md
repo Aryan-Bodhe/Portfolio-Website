@@ -1,10 +1,81 @@
-# Handoff (16 Dec 2026)
+# Handoff (17 Dec 2026)
 
-Where the site stands (phase 1 accepted; phase 2 built, with eight rounds of changes on top), what the design reviews changed, and what is next. The plan is in `~/.claude/plans/wild-noodling-planet.md`, the design system in `docs/design.md`, and the hero video idea in `docs/hero-video-brief.md`.
+Where the site stands (phase 1 accepted; phase 2 built, with eight rounds of changes on top), what the design reviews changed, and what is next. The plan is in `local/plan.md` (gitignored, on Aryan's machine; see `CLAUDE.md`), the design system in `docs/design.md`, and the parked hero key-art in `docs/hero-video-brief.md`.
 
 **Repo:** `github.com/Aryan-Bodhe/Portfolio-Website`. Every change goes through a branch and a PR (see `CLAUDE.md`). `gh` is installed in `~/.local/bin`: once Aryan has logged it in (`! gh auth login`) and says to push, Claude opens the PR with it.
 - PR #1 (`chore/session-setup`) is merged as `50144e4`.
 - Branch `phase1/round5-fixes` finishes the round-5 critique items (below).
+
+## Where things stand (17 Dec 2026)
+This is the latest section: where "Next steps" further down disagrees, this one wins. Each branch below waits as its own PR, and the sections it adds to this file land when it merges.
+
+**Branches** (each passes check, build and Playwright; pushed on 17 Dec, one PR each, for Aryan to merge)
+- `phase2/mobile-pass`: the phone Menu button and sheet (its "round 11" section arrives with it).
+- `phase2/resume`: the phone-free `public/resume.pdf`, now Aryan's re-export of 17 Dec (Lucy Jul 2026–ongoing). It is titled "Résumé | Aryan Bodhe" for the browser tab, in both the Info dictionary and the XMP, with Canva's design IDs dropped from both. It renders pixel for pixel as his export.
+- `phase2/hero-video-prompts`: the hero key-art, tried and parked. `docs/hero-video-brief.md` records what was tried and why it stopped. The hero keeps its code-drawn art; a real photo in About and louder hero type take over the job the key-art was meant to do.
+- `phase2/cal-link`: "Book a 30-minute call" opens your Cal.com event, and the Ask console's approval reads "Approve and book". Both come from `calUrl` in `src/config/site.ts`; set it to `null` and they fall back to email.
+- `phase3/seo`: search and sharing (below).
+- `phase2/copy-answers`: Aryan's answers to the LinkedIn questions.
+  - **Rainbow Money:** his real title, "Founder’s Office Intern". The résumé's "Financial Data Analyst Intern" and LinkedIn's "Artificial Intelligence Intern" were descriptions; a title the company never gave would not survive a reference call. The résumé and LinkedIn are to change to match.
+  - **COMET:** described in his own public wording, "monitor, diagnose and safely remediate", wherever it is a sentence. The hero headline takes the short form, "COMET diagnoses and fixes 106 Airflow pipelines.", since the full one adds a line on laptops and two on phones. "Triage time" stays: it is the measured metric.
+  - **About:** his line on ownership ("Give me a problem and let me own it, and I’ll stay with it until it’s solved."), and one sentence on the E-Cell and TEDxIITHyderabad, kept because forward-deployed work is so much about talking to people outside the team.
+- `phase2/about-page`, on top of `phase2/copy-answers` (merge that first): About kept light on the home page (his portrait, two paragraphs, degree and IIT rank, "Read more about me") and a new `/about` with a second photo, the whole story and the education ledger (`docs/design.md`). Photos are his picks: the Atal Tunnel portrait on the home page ("better for my face") and the mountain ledge on `/about` ("the cool one"). They are crops of his own photos, retouched only to take a brand's print off his t-shirt, and saved without camera metadata. Both share one grade (`docs/design.md`): whites down to a soft grey, so the headline stays the brightest thing on the page.
+  - Three blind reviews (rounds 63–65). Applied:
+    - the deeper grade;
+    - a chest-up crop on phones and tablets;
+    - a tablet layout for `/about` (the photo and the facts in a row above the words);
+    - the degree and the rank side by side down to 1024px;
+    - results in white in the ledger, and no closing rule under it.
+  - Declined:
+    - the portrait nearing the dock at 1280×720: the dock floats over whatever scrolls under it, and that frame is one scroll position;
+    - `/about` repeating the home page's two paragraphs: the page has to stand alone for people who land on it from a link or a search, so the introduction leads it. If you'd rather, the second paragraph can go on `/about`;
+    - an edge fade on the photos (the media keep their rounded frames), and a few nits (a tighter crop, the flags' saturation, LinkedIn-style language labels): your photo and your words, so yours to call.
+- `chore/local-sources`: your request to keep outside files in the project. Everything I use from elsewhere on your PC is copied into `local/`, which is gitignored: the plan, both résumés, the HEIC originals, the photo sources and the grading script. `CLAUDE.md` points there.
+- `chore/astro-upgrade`: Node 22.24 (nvm's default now, and `.nvmrc`), Astro 7.5.2, and GSAP, satori and the two fontsource packages removed. The built CSS is byte-identical. What `npm audit` still reports is css-what inside Astro's svgo, which only reads our own SVGs at build time.
+- **Merge order:** any order works except `phase2/copy-answers` before `phase2/about-page`. Several branches edit this file and `docs/design.md`, so a later PR may show a conflict once an earlier one is merged: Claude rebases it.
+- **Licence:** stays "all rights reserved" (Aryan's decision, on Claude's advice). The site is not a reusable library, and an open licence would let anyone clone the design; the code is still public to read.
+
+**Search and sharing (`phase3/seo`)**
+- **Structured data** is one connected JSON-LD graph (`src/lib/schema.ts`):
+  - the Person and the WebSite on every page;
+  - the home page as his profile (`ProfilePage`);
+  - each case study as a `TechArticle` about its repository, and each journal entry as a `BlogPosting`;
+  - All projects as a list of the case studies;
+  - breadcrumbs on All projects, case studies and entries.
+- **Indexing:** the 404 and the empty journal carry `noindex` and no canonical, and the sitemap leaves the journal out until an entry is published (`astro.config.mjs`). Every other page names itself as canonical and allows large image previews.
+- **Share cards:** each case study has its own, `public/og/<project>.png`, in the default card's layout: the project's name and the first sentence of its line, with its art at the top right. `make og` re-renders all of them from a running preview.
+- **Icons:** `favicon.ico`, the iPhone touch icon, 192px and 512px app icons and `site.webmanifest`, all drawn from `favicon.svg` (`make icons`).
+- **Tests:** `tests/seo.spec.ts`, on desktop only, since the head is the same on phones. It checks:
+  - every sitemap page is indexable and names itself as canonical;
+  - the 404 is `noindex`;
+  - the Person is the same node across the graph;
+  - each case study's article type, card and breadcrumbs;
+  - the icons and the manifest are served.
+- **Verified:** `astro check` 0/0/0, the build, and Playwright (104 passed, 20 skipped).
+- **Once the domain is bought:**
+  - set `site.url` in `src/config/site.ts` and `site` in `astro.config.mjs`;
+  - add the site and its sitemap to Search Console;
+  - check the cards in LinkedIn's Post Inspector.
+
+**Your answers today**
+- **Calls:** 30 minutes, through Cal.com. Done, on `phase2/cal-link`.
+- **Journal:** stays on the coming-soon page until you write the first entry.
+- **Lucy's dates:** Jul 2026 to now is final. The site says so, and so does your re-exported résumé (on `phase2/resume`).
+- **Photos:** chosen and done, on `phase2/about-page`.
+- **Still with you:** the two `[brackets]` in the bio, and the domain.
+
+**Next steps**
+1. **You:** review and merge the PRs.
+2. **Me:**
+   - try hero type B (poster size, wide, with a black halo; two arts redrawn so the type doesn't cover their focal points) on its own branch, for Aryan to judge on screen and drop if he doesn't like it;
+   - once `phase2/mobile-pass` is merged, add About to the header (five links fit the phone's Menu sheet, not the 2×2 block);
+   - once `phase3/seo` and `phase2/about-page` are both merged, make `/about` the `ProfilePage` and give it a share card;
+   - a site-structure proposal: COMET is told four times, the proofs scene overlaps Projects, the phone page is about 15 screens, and hero slide 3;
+   - page transitions, small leftovers, and the art pass (Lucy, NovaPlay, the solver). (GSAP is removed on `chore/astro-upgrade`.)
+3. **You:**
+   - Rainbow Money as "Founder’s Office Intern" on the résumé in Canva and on LinkedIn. Your 17 Dec export still says "Financial Data Analyst Intern". Or tell me to put the site back to that.
+   - The two `[brackets]` in the bio.
+   - The domain.
 
 ## Phase 1: current state
 Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" scripted agent run.

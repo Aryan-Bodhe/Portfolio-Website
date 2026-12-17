@@ -14,6 +14,7 @@ import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { monthRange, toolList } from "@/lib/format";
+import { abs, breadcrumbs, personRef } from "@/lib/schema";
 
 export async function getStaticPaths() {
   const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
@@ -26,9 +27,35 @@ export async function getStaticPaths() {
 const { project, next } = Astro.props;
 const { title, summary, start, end, team, stack, repo, art, shots = [] } = project.data;
 const { Content } = await render(project);
+
+/* Its share card (scripts/og.mjs draws one per project) and what search engines read: an article
+   about the project, by Aryan, with the code it describes. */
+const ogImage = `/og/${project.id}.png`;
+const lede = summary.split(/(?<=\.)\s/)[0];
+const schema = [
+  {
+    "@type": "TechArticle",
+    url: abs(`/projects/${project.id}/`),
+    headline: title,
+    description: summary,
+    image: abs(ogImage),
+    author: personRef,
+    about: {
+      "@type": "SoftwareSourceCode",
+      name: title,
+      codeRepository: repo,
+      keywords: stack.join(", "),
+      dateCreated: start.toISOString().slice(0, 10),
+    },
+  },
+  breadcrumbs([
+    { name: "All projects", path: "/projects/" },
+    { name: title, path: `/projects/${project.id}/` },
+  ]),
+];
 ---
 
-<Base title={title} description={summary}>
+<Base title={title} description={summary} type="article" {ogImage} ogImageAlt={`${title}: ${lede}`} {schema}>
   <article class="case" data-case>
     <header class="page head">
       <a class="link back" href="/projects">See all projects</a>

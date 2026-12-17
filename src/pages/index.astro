@@ -8,9 +8,13 @@ import ProjectCarousel from "@/components/scenes/ProjectCarousel.astro";
 import About from "@/components/scenes/About.astro";
 import Contact from "@/components/scenes/Contact.astro";
 import Footer from "@/components/Footer.astro";
+import { abs, personRef, websiteId } from "@/lib/schema";
+
+/* The home page is Aryan's profile: search engines read it as a page about one person. */
+const profile = { "@type": "ProfilePage", url: abs("/"), mainEntity: personRef, isPartOf: { "@id": websiteId } };
 ---
 
-<Base dock>
+<Base dock schema={[profile]}>
   <HeroCarousel />
   <AgentTrace />
   <Proofs />
