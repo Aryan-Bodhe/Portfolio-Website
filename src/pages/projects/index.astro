@@ -25,7 +25,7 @@ const rows = (await getCollection("projects"))
     stack: p.data.stack,
     art: p.data.art,
     shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
-    caseStudy: `/projects/${p.id}`,
+    caseStudy: `/projects/${p.id}/`,
     repo: p.data.repo,
     soon: p.data.soon,
     featured: i === 0,
@@ -39,7 +39,7 @@ const schema = [
     name: "All projects",
     mainEntity: {
       "@type": "ItemList",
-      itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.title, url: abs(`${r.caseStudy}/`) })),
+      itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.title, url: abs(r.caseStudy) })),
     },
   },
   breadcrumbs([{ name: "All projects", path: "/projects/" }]),
