@@ -1,0 +1,238 @@
+---
+/**
+ * /about: the whole of About, which the home page keeps to two paragraphs, a portrait and a way
+ * here. Laid out like a case study: the title, then the Experience grid, with a photo and the
+ * facts (languages, links) on columns 1–4, the facts staying in view, and the words from column 6:
+ * the introduction the home page shows (src/data/about-intro.md), the rest of the story
+ * (src/data/about.md; the [brackets] are Aryan's to fill) and his education, the full ledger of
+ * entrance-exam ranks.
+ */
+import { Image } from "astro:assets";
+import Base from "@/layouts/Base.astro";
+import Footer from "@/components/Footer.astro";
+import Icon from "@/components/Icon.astro";
+import { Content as Intro } from "@/data/about-intro.md";
+import { Content as Story } from "@/data/about.md";
+import mountains from "@/assets/photos/mountains.jpg";
+import { site } from "@/config/site";
+import { degree, ranks } from "@/data/education";
+
+/** From the résumé. */
+const languages = "English (professional), Marathi (native), Hindi (fluent), Japanese (beginner)";
+---
+
+<Base title="About" description="Aryan Bodhe: what he builds, how he works, where he studied and where to find him.">
+  <article>
+    <header class="page head">
+      <h1 class="t-h1">About</h1>
+    </header>
+
+    <div class="page body">
+      {/* First in the source, so on a phone the introduction follows the title and the photo
+          comes after it. */}
+      <div class="prose lead">
+        <Intro />
+      </div>
+      <div class="side">
+        <Image
+          class="photo"
+          src={mountains}
+          alt="Aryan Bodhe in profile on a mountain ledge, prayer flags strung below him and clouds behind."
+          widths={[480, 960, 1440]}
+          sizes="(max-width: 767px) 92vw, 30vw"
+        />
+        <dl class="facts">
+          <div>
+            <dt>Languages</dt>
+            <dd>{languages}</dd>
+          </div>
+          <div>
+            <dt>Elsewhere</dt>
+            <dd class="elsewhere">
+              <a class="link has-icon" href={site.socials.github}><Icon name="github" />GitHub</a>
+              <a class="link has-icon" href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div class="story">
+        <div class="prose">
+          <Story />
+        </div>
+        {/* Its own id, so the Ask console's "See education" lands on it. */}
+        <section class="education" id="education" aria-labelledby="education-title">
+          <h2 class="t-h3" id="education-title">Education</h2>
+          <p class="degree">{degree.award} in {degree.programme}</p>
+          <p class="school">{degree.schoolFull}, {degree.years}</p>
+          <h3 class="ranks-title">Entrance exams</h3>
+          <dl class="ranks">
+            {
+              ranks.map((r) => (
+                <div class="rank">
+                  <dt>{r.exam}</dt>
+                  <dd class="result">{r.result}</dd>
+                  <dd class="what">{r.what}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--page-top);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: var(--gutter);
+    margin-top: var(--s-8);
+    margin-bottom: var(--scene-y);
+  }
+  .lead {
+    grid-column: 6 / -1;
+    grid-row: 1;
+    max-width: var(--measure);
+    margin-bottom: var(--s-4); /* the prose's own gap between paragraphs: the story reads on from it */
+    color: var(--ink-2);
+  }
+  /* The opening paragraph is the introduction, set a step larger and in full white. */
+  .lead :global(p:first-child) {
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .side {
+    grid-column: 1 / span 4;
+    grid-row: 1 / span 2;
+  }
+  .photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  /* The facts stay in view beside the story, as on a case study. */
+  .facts {
+    position: sticky;
+    top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
+    display: grid;
+    gap: var(--s-4);
+    margin-top: var(--s-6);
+    transition: top var(--dur-reveal) var(--ease-out);
+  }
+  dt {
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+  dd {
+    color: var(--ink);
+  }
+  /* Each link carries its mark, so they need space between them, not a comma. */
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+  .story {
+    grid-column: 6 / -1;
+    grid-row: 2;
+    min-width: 0;
+    max-width: var(--measure);
+    color: var(--ink-2);
+  }
+  .education {
+    margin-top: var(--s-8);
+  }
+  .education h2 {
+    color: var(--ink);
+  }
+  .degree {
+    margin-top: var(--s-5);
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .school {
+    margin-top: var(--s-1);
+    color: var(--ink-2);
+  }
+  .ranks-title {
+    margin-top: var(--s-6);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    font-weight: var(--w-meta);
+    color: var(--ink-3);
+  }
+  /* A ledger: each exam and its result on one line, what the exam is beneath, hairlines between. */
+  .ranks {
+    margin-top: var(--s-2);
+    border-bottom: 1px solid var(--line-2);
+  }
+  .rank {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--s-4);
+    row-gap: var(--s-1);
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  /* The rows are set at body weight in --ink-2, a step under the degree, so the degree leads
+     and the ranks back it up rather than outweigh it. */
+  .rank dt,
+  .result {
+    font-size: var(--step-0);
+    line-height: var(--step-0-lh);
+    color: var(--ink-2);
+  }
+  .result {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .what {
+    grid-column: 1 / -1;
+    color: var(--ink-3);
+  }
+
+  @media (max-width: 1023px) {
+    .lead,
+    .story {
+      grid-column: 5 / -1;
+    }
+  }
+  /* Phones: one column. The introduction, then the photo and the facts, then the story. */
+  @media (max-width: 767px) {
+    .body {
+      display: block;
+      margin-top: var(--s-5);
+    }
+    .lead {
+      margin-bottom: var(--s-6);
+    }
+    .facts {
+      position: static;
+      padding-bottom: var(--s-6);
+      margin-bottom: var(--s-6);
+      border-bottom: 1px solid var(--line-2);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .facts {
+      transition: none;
+    }
+  }
+</style>

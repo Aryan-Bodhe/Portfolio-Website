@@ -1,155 +1,93 @@
 ---
 /**
- * About: a short bio in Aryan's voice (src/data/about.md; the [brackets] are his to fill), then
- * his education (the degree and his entrance-exam ranks), languages and links. Laid out on the
- * Experience grid: title left, words right. The title stays at the side while the words scroll
- * past it and leaves with the section. The portrait goes in the left column once he sends one.
+ * About, on the home page: who Aryan is in two paragraphs (src/data/about-intro.md), his portrait,
+ * his degree and IIT rank in one row, and the way on to /about, which has the rest: the story,
+ * the full education ledger, languages and links. Kept light so the home page doesn't tell the
+ * Expedia and Rainbow Money story a second time under Experience. Laid out on the Experience grid:
+ * the title and portrait on columns 1–4, the words from column 6. On phones the portrait sits
+ * small at the end of the title's row.
  */
-import { Content as Bio } from "@/data/about.md";
-import Icon from "@/components/Icon.astro";
-import { site } from "@/config/site";
+import { Image } from "astro:assets";
+import { Content as Intro } from "@/data/about-intro.md";
+import portrait from "@/assets/photos/portrait.jpg";
 import { degree, ranks } from "@/data/education";
 
-/** From the résumé. */
-const languages = "English (professional), Marathi (native), Hindi (fluent), Japanese (beginner)";
+const iit = ranks[0]!;
 ---
 
 <section class="about scene" id="about" aria-labelledby="about-title">
   <div class="page grid">
-    <h2 class="t-h2 title" id="about-title">About</h2>
+    <div class="side">
+      <h2 class="t-h2" id="about-title">About</h2>
+      {/* sizes can't read CSS variables: 7.5rem is --portrait-w-sm (tokens.css), and the rest is the
+          4-column side, about a third of the page. */}
+      <Image
+        class="portrait"
+        src={portrait}
+        alt="Aryan Bodhe in a light blue jacket, smiling at the camera, at the entrance to the Atal Tunnel in the Himalayas."
+        widths={[240, 480, 960]}
+        sizes="(max-width: 767px) 7.5rem, 30vw"
+      />
+    </div>
     <div class="main">
-      <div class="prose bio">
-        <Bio />
+      <div class="prose intro">
+        <Intro />
       </div>
-      {/* Its own id, so the Ask console's "See education" still lands on it. */}
-      <section class="education" id="education" aria-labelledby="education-title">
-        <h3 class="t-h3" id="education-title">Education</h3>
-        <p class="degree">{degree.award} in {degree.programme}</p>
-        <p class="school">{degree.schoolFull}, {degree.years}</p>
-        <h4 class="ranks-title">Entrance exams</h4>
-        <dl class="ranks">
-          {
-            ranks.map((r) => (
-              <div class="rank">
-                <dt>{r.exam}</dt>
-                <dd class="result">{r.result}</dd>
-                <dd class="what">{r.what}</dd>
-              </div>
-            ))
-          }
-        </dl>
-      </section>
       <dl class="facts">
         <div>
-          <dt>Languages</dt>
-          <dd>{languages}</dd>
+          <dt>Degree</dt>
+          <dd>{degree.award} in {degree.programme}, {degree.school}, {degree.years}</dd>
         </div>
         <div>
-          <dt>Elsewhere</dt>
-          <dd class="elsewhere">
-            <a class="link has-icon" href={site.socials.github}><Icon name="github" />GitHub</a>
-            <a class="link has-icon" href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a>
-          </dd>
+          <dt>Entrance exam</dt>
+          <dd>{iit.exam}, {iit.result}</dd>
         </div>
       </dl>
+      <a class="btn more" href="/about">Read more about me</a>
     </div>
   </div>
 </section>
 
 <style>
-  /* Each link carries its mark, so they need space between them, not a comma. */
-  .elsewhere {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2) var(--s-5);
-  }
   .grid {
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
+    align-items: start;
   }
-  /* Held where it rests in the section's frame (the scene's top padding) while the words go by;
-     the grid's end carries it away with the section. */
-  .title {
+  .side {
     grid-column: 1 / span 4;
-    align-self: start;
-    position: sticky;
-    top: max(clamp(var(--s-8), 11svh, var(--s-9)), var(--header-clear));
-    transition: top var(--dur-reveal) var(--ease-out);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .title {
-      transition: none;
-    }
+  .portrait {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    margin-top: var(--s-6);
+    border-radius: var(--r-surface);
+    background: var(--surface);
   }
   .main {
     grid-column: 6 / -1;
     max-width: var(--measure);
   }
   /* The opening paragraph is the introduction, set a step larger and in full white. */
-  .bio {
+  .intro {
     color: var(--ink-2);
   }
-  .bio :global(p:first-child) {
+  .intro :global(p:first-child) {
     color: var(--ink);
     font-size: var(--step-1);
     line-height: var(--step-1-lh);
     letter-spacing: var(--step-1-track);
   }
-  .education {
-    margin-top: var(--s-8);
-  }
-  .degree {
-    margin-top: var(--s-5);
-    color: var(--ink);
-    font-size: var(--step-1);
-    line-height: var(--step-1-lh);
-    letter-spacing: var(--step-1-track);
-  }
-  .school {
-    margin-top: var(--s-1);
-    color: var(--ink-2);
-  }
-  .ranks-title {
-    margin-top: var(--s-6);
-    font-size: var(--step--1);
-    line-height: var(--step--1-lh);
-    font-weight: var(--w-meta);
-    color: var(--ink-3);
-  }
-  /* A ledger: each exam and its result on one line, what the exam is beneath. */
-  /* No closing rule: the facts' own rule, below, ends the list. */
-  .ranks {
-    margin-top: var(--s-2);
-  }
-  .rank {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) max-content;
-    column-gap: var(--s-4);
-    row-gap: var(--s-1);
-    align-items: baseline;
-    padding-block: var(--s-4);
-    border-top: 1px solid var(--line-2);
-  }
-  /* The rows are set at body weight in --ink-2, a step under the degree, so the degree leads
-     and the ranks back it up rather than outweigh it. */
-  .rank dt,
-  .result {
-    font-size: var(--step-0);
-    line-height: var(--step-0-lh);
-    color: var(--ink-2);
-  }
-  .result {
-    text-align: right;
-    white-space: nowrap;
-  }
-  .what {
-    grid-column: 1 / -1;
-    color: var(--ink-3);
-  }
+  /* The degree and the IIT rank, side by side under a hairline: the pedigree a recruiter looks for,
+     without the whole ledger (that is on /about). */
   .facts {
     display: grid;
-    gap: var(--s-4);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4) var(--gutter);
     margin-top: var(--s-7);
     padding-top: var(--s-5);
     border-top: 1px solid var(--line-2);
@@ -158,6 +96,12 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
     font-size: var(--step--1);
     line-height: var(--step--1-lh);
     color: var(--ink-3);
+  }
+  dd {
+    color: var(--ink);
+  }
+  .more {
+    margin-top: var(--s-7);
   }
 
   @media (max-width: 1023px) {
@@ -169,11 +113,25 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
     .grid {
       display: block;
     }
+    /* The title and a small portrait share a row: the photo at the margin, its foot on the
+       title's last line. */
+    .side {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: var(--s-5);
+    }
+    .portrait {
+      width: var(--portrait-w-sm);
+      margin-top: 0;
+    }
     .main {
       margin-top: var(--s-6);
     }
-    .title {
-      position: static;
+  }
+  @media (max-width: 560px) {
+    .facts {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

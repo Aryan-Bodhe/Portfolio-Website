@@ -12,7 +12,8 @@ The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a 
 - **Projects:** a carousel of five projects, each opening a case study at `/projects/<slug>`, written from the résumé and the project's public README; some end with real screens from the project. A case study keeps the project's name pinned in its side column as you read.
 - **All projects** (`/projects`): every project with a write-up in one format, Lucy first and marked as featured; each art draws itself in whenever it comes into view, and again under the pointer.
 - **Journal** (`/journal`): Aryan's writing about life, in dated entries. Until the first entry is published it is a coming-soon page, kept out of search results.
-- **About and “Let’s talk”:** a short bio (with brackets left for Aryan to fill) and, inside About, Education: the degree, then the entrance exams, each explained for readers outside India. Then how a freelance agent build goes in four steps, with ways to get in touch.
+- **About and “Let’s talk”:** on the home page, his portrait, two paragraphs, his degree and IIT rank, and a way on to `/about`. Then how a freelance agent build goes in four steps, with ways to get in touch.
+- **About** (`/about`): a second photo, the whole bio (with brackets left for Aryan to fill), languages and links, and Education: the degree, then the entrance exams, each explained for readers outside India.
 - **Accessibility and robustness:** reduced motion respected, readable without JavaScript, keyboard and screen-reader support, tested with axe.
 
 ## Stack
@@ -71,7 +72,8 @@ docs/hero-video-brief.md  the hero key-art we tried, and why it is parked
 - **A role:** add a Markdown file to `src/content/experience/`. Frontmatter: `org`, `role`, `start` and `end` (first of the month, as `2026-05-01`; leave `end` out for a current role) and `summary`, the one sentence set large. The body is the list of what you did; link a repo where you name it. Roles sort themselves newest first.
 - **A project:** add a Markdown file to `src/content/projects/`; its name becomes `/projects/<name>`. Frontmatter: `title`, `summary` (one line), `order` (its place in the carousel), `start`, `end` (leave it out while the work is ongoing: it reads "–now"), `team` (leave out for solo work), `stack`, `repo`, `art` (one of the code-drawn arts in `src/config/site.ts`), and optional `shots` (real screens: `src`, `alt`, `caption`, with the image in `src/assets/shots/`). The body is the case study, in Markdown: `##` headings, lists, tables and code blocks are styled.
 - **Education and ranks:** edit `src/data/education.ts`. A project's prize is told in its `summary`, and listed in `awards` there for search engines.
-- **Bio:** edit `src/data/about.md` (Markdown). Replace the `[brackets]` before launch.
+- **Bio:** the two paragraphs the home page shows are `src/data/about-intro.md`; the rest of the story, on `/about` after them, is `src/data/about.md` (both Markdown). Replace the `[brackets]` before launch.
+- **Photos:** `src/assets/photos/` (`portrait.jpg` on the home page, `mountains.jpg` on `/about`), 4:5 crops at least 1000px wide. Strip a phone photo's metadata before adding it: it records where it was taken.
 - **Booking:** set `calUrl` in `src/config/site.ts`; every "book a call" button switches from email to Cal.com.
 - **Design:** read `docs/design.md` first. Use tokens only, and check its banned list before adding anything new.
 - **A journal entry:** copy `src/content/journal/how-to-write-an-entry.md` (a draft that explains the format), rename it and write. `draft: true` keeps it off the live site; `make dev` or `make drafts` shows drafts. The first published entry replaces the coming-soon page by itself.
