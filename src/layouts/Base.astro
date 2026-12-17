@@ -44,6 +44,9 @@ const person = {
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Before anything paints: what JavaScript will build (the phone menu) shows from the first
+         frame, and what stands in for it without JavaScript never flashes. -->
+    <script is:inline>document.documentElement.classList.add("js");</script>
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />

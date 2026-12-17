@@ -195,7 +195,7 @@ const total = heroSlides.length;
   /* Desktop: caption and controls sit bottom-right, the controls on the dock's centre line.
      The caption takes the controls' exact width, so the two share a left edge. */
   .hero {
-    --controls-h: 36px;
+    --controls-h: var(--control-h-sm);
     --bar-w: 64px;
     --controls-w: calc(var(--bars) * var(--bar-w) + (var(--bars) - 1) * var(--s-2) + var(--s-4) + var(--controls-h));
   }
