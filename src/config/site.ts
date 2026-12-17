@@ -11,7 +11,7 @@ const WJ = "⁠";
 export const site = {
   name: "Aryan Bodhe",
   role: "AI engineer",
-  url: "https://aryanbodhe.com", // placeholder until the domain is bought (also astro.config.mjs)
+  url: "https://aryanbodhe.com", // bought 17 Dec 2026, on Cloudflare (also astro.config.mjs)
   description:
     "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET at Expedia, an agent that monitors, diagnoses and safely remediates Airflow pipelines, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",

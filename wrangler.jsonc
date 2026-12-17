@@ -1,0 +1,12 @@
+// Cloudflare Workers serves the built site (dist/, from `npm run build`) as static files: no
+// server code. Workers Builds rebuilds and deploys it on every push to main. The Worker's name in
+// the Cloudflare dashboard must match "name" here, or the build fails.
+{
+  "name": "portfolio-website",
+  "compatibility_date": "2026-12-17",
+  "assets": {
+    "directory": "./dist",
+    // A missing page gets the site's own 404 (src/pages/404.astro), with a 404 status.
+    "not_found_handling": "404-page"
+  }
+}
