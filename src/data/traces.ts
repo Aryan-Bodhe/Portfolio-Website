@@ -114,7 +114,7 @@ export const runs: TraceRun[] = [
       },
     ],
     answer: "Yes. He has shipped this kind of agent.",
-    gate: { tool: "book_call", args: "minutes=20" },
+    gate: { tool: "book_call", args: "minutes=30" },
     actions: [
       { kind: "book" },
       { kind: "copy-email", label: "Copy email" },

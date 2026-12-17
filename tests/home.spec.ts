@@ -339,7 +339,7 @@ test.describe("home", () => {
     for (const id of ["experience", "projects", "about", "contact"]) await expect(page.locator(`#${id}`)).toBeAttached();
     const contact = page.locator("#contact");
     await expect(contact.locator("h3")).toHaveText(["Scope", "Prototype", "Harden", "Hand over"]);
-    await expect(contact.getByRole("link", { name: /^(Book a 20-minute call|Email me about a project)$/ })).toHaveAttribute(
+    await expect(contact.getByRole("link", { name: /^(Book a 30-minute call|Email me about a project)$/ })).toHaveAttribute(
       "href",
       /^(mailto:|https:\/\/cal\.com\/)/,
     );

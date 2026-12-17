@@ -1,10 +1,9 @@
 ---
 import { runs } from "@/data/traces";
-import { site } from "@/config/site";
+import { booking, site } from "@/config/site";
 import ToolGraph from "./ToolGraph.astro";
 
-const bookHref = site.calUrl ?? `mailto:${site.email}?subject=${encodeURIComponent("Agent project")}`;
-const approveLabel = site.calUrl ? "Approve and book" : "Approve and email";
+const approveLabel = booking.isCal ? "Approve and book" : "Approve and email";
 const toolCount = (n: number) => `${n} tool ${n === 1 ? "call" : "calls"}`;
 const callsIn = (run: (typeof runs)[number]) => run.steps.length + (run.gate ? 1 : 0);
 
@@ -109,7 +108,7 @@ const GATE_MS = 400;
                     <div class="actions">
                       {run.actions.map((a) =>
                         a.kind === "book" ? (
-                          <a class="btn btn--solid" href={bookHref}>
+                          <a class="btn btn--solid" href={booking.href}>
                             {approveLabel}
                           </a>
                         ) : a.kind === "copy-email" ? (
