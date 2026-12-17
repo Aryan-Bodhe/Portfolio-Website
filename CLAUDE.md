@@ -50,7 +50,7 @@ Sources of truth:
 - **Outward-facing steps** (pushing, GitHub settings, Cloudflare, buying the domain): confirm each one with Aryan first.
 
 ## Environment quirks
-- Node is 22.23.3, so Astro is pinned to 7.4.1. Astro 7.4.2 and later need Node 22.23.4 or newer. The handoff has the upgrade plan.
+- Node is 22.24 (nvm's default, and `.nvmrc`). Astro 7.5 needs Node 22.23.4 or newer, and `engines` in `package.json` says so. A shell started before the upgrade may still have 22.23.3 on its PATH: run `nvm use` first.
 - Mona Sans: `tnum` gives a dotted zero, so don't use tabular figures in labels. It has no U+2011 or U+2010 glyph, so put a word joiner (`WJ` in `src/lib/format.ts`) after a hyphen.
 - Lightning CSS collapses a prefixed and unprefixed `backdrop-filter` pair into the `-webkit-` one only, which Chrome ignores.
 - Lightning CSS also folds `animation-timeline` into an `animation` shorthand in the same rule, which browsers reject. Set the timeline in a separate rule (see `Proofs.astro`).

@@ -76,7 +76,7 @@ items move to the bottom with the branch that fixed them, so this file stays the
   - `hero.ts` and `carousel.ts` each re-implement the same hold and autoplay machinery;
   - the site URL lives in both `astro.config.mjs` and `site.ts`;
   - the proofs cards hard-code project names instead of reading the collection.
-- **Dead code:** `degree.years` is unused. Unused dependencies: GSAP, satori, sharp, `@astrojs/rss`, `@astrojs/mdx` (there are no .mdx files) and both `@fontsource` packages.
+- **Dead code:** `degree.years` is unused. GSAP, satori and the two `@fontsource` packages are removed (17 Dec). `sharp` stays: it is the image service behind `astro:assets`. `@astrojs/rss` waits for the journal's first entry, and `@astrojs/mdx` for a first `.mdx` file.
 - **Fragile parsing:**
   - `hero.ts` reads `--art-top` with `parseFloat`;
   - `glide.ts` regex-parses `--ease-glide`;
