@@ -10,6 +10,7 @@ const types = {
   ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".svg": "image/svg+xml",
   ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".avif": "image/avif", ".woff2": "font/woff2",
   ".xml": "application/xml", ".txt": "text/plain", ".pdf": "application/pdf", ".mp4": "video/mp4", ".webm": "video/webm",
+  ".ico": "image/x-icon", ".webmanifest": "application/manifest+json",
 };
 
 createServer(async (req, res) => {

@@ -13,6 +13,7 @@ import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
 import { monthRange, toolList } from "@/lib/format";
+import { abs, breadcrumbs } from "@/lib/schema";
 
 const rows = (await getCollection("projects"))
   .sort((a, b) => a.data.order - b.data.order)
@@ -27,9 +28,24 @@ const rows = (await getCollection("projects"))
     repo: p.data.repo,
     featured: i === 0,
   }));
+
+/* For search engines: the page is a list of the case studies, in the order shown. */
+const schema = [
+  {
+    "@type": "CollectionPage",
+    url: abs("/projects/"),
+    name: "All projects",
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: rows.map((r, i) => ({ "@type": "ListItem", position: i + 1, name: r.title, url: abs(`${r.caseStudy}/`) })),
+    },
+  },
+  breadcrumbs([{ name: "All projects", path: "/projects/" }]),
+];
 ---
 
 <Base
+  {schema}
   title="All projects"
   description="Aryan Bodhe’s projects: Lucy, a modular coding agent harness; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
 >

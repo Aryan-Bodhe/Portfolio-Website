@@ -56,7 +56,9 @@ src/lib/format.ts         shared text helpers: date ranges, no-break space, word
 src/scripts/              client behaviour: carousel, agent run, pacing
 src/styles/tokens.css     design tokens (colour, type scale, space, radius, motion)
 scripts/gen-art.mjs       draws the backdrops from scripts/data/
-scripts/og.mjs            renders the share image (public/og.png) from the hero
+scripts/og.mjs            renders the share cards: public/og.png from the hero, public/og/<project>.png from each case study
+scripts/icons.mjs         draws favicon.ico and the touch and app icons from public/favicon.svg
+src/lib/schema.ts         structured data (JSON-LD) shared by the pages
 docs/design.md            the design system and its rules
 docs/handoff.md           current state and next steps
 docs/hero-video-brief.md  plan for the hero video loops
