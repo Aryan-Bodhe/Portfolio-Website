@@ -9,12 +9,20 @@ Where the site stands (phase 1 accepted; phase 2 built, with eight rounds of cha
 ## Where things stand (17 Dec 2026)
 This is the latest section: where "Next steps" further down disagrees, this one wins. Each branch below waits as its own PR, and the sections it adds to this file land when it merges.
 
-**Branches waiting** (each passes check, build and Playwright; none is pushed yet)
+**Branches** (each passes check, build and Playwright; pushed on 17 Dec, one PR each, for Aryan to merge)
 - `phase2/mobile-pass`: the phone Menu button and sheet (its "round 11" section arrives with it).
 - `phase2/resume`: the phone-free `public/resume.pdf`, titled "Résumé | Aryan Bodhe" for the browser tab.
 - `phase2/hero-video-prompts`: the hero key-art, tried and parked. `docs/hero-video-brief.md` records what was tried and why it stopped. The hero keeps its code-drawn art; a real photo in About and louder hero type take over the job the key-art was meant to do.
 - `phase2/cal-link`: "Book a 30-minute call" opens your Cal.com event, and the Ask console's approval reads "Approve and book". Both come from `calUrl` in `src/config/site.ts`; set it to `null` and they fall back to email.
 - `phase3/seo`: search and sharing (below).
+- `phase2/copy-answers`: Aryan's answers to the LinkedIn questions.
+  - **Rainbow Money:** his real title, "Founder’s Office Intern". The résumé's "Financial Data Analyst Intern" and LinkedIn's "Artificial Intelligence Intern" were descriptions; a title the company never gave would not survive a reference call. The résumé and LinkedIn are to change to match.
+  - **COMET:** described in his own public wording, "monitor, diagnose and safely remediate", wherever it is a sentence. The hero headline takes the short form, "COMET diagnoses and fixes 106 Airflow pipelines.", since the full one adds a line on laptops and two on phones. "Triage time" stays: it is the measured metric.
+  - **About:** his line on ownership ("Give me a problem and let me own it, and I’ll stay with it until it’s solved."), and one sentence on the E-Cell and TEDxIITHyderabad, kept because forward-deployed work is so much about talking to people outside the team.
+- `phase2/about-page`, on top of `phase2/copy-answers` (merge that first): About kept light on the home page (his portrait, two paragraphs, degree and IIT rank, "Read more about me") and a new `/about` with a second photo, the whole story and the education ledger (`docs/design.md`). Photos are crops of his own, retouched only to take a brand's print off his t-shirt and someone else's hair off an edge, and saved without camera metadata.
+- `chore/astro-upgrade`: Node 22.24 (nvm's default now, and `.nvmrc`), Astro 7.5.2, and GSAP, satori and the two fontsource packages removed. The built CSS is byte-identical. What `npm audit` still reports is css-what inside Astro's svgo, which only reads our own SVGs at build time.
+- **Merge order:** any order works except `phase2/copy-answers` before `phase2/about-page`. Several branches edit this file and `docs/design.md`, so a later PR may show a conflict once an earlier one is merged: Claude rebases it.
+- **Licence:** stays "all rights reserved" (Aryan's decision, on Claude's advice). The site is not a reusable library, and an open licence would let anyone clone the design; the code is still public to read.
 
 **Search and sharing (`phase3/seo`)**
 - **Structured data** is one connected JSON-LD graph (`src/lib/schema.ts`):
@@ -45,14 +53,14 @@ This is the latest section: where "Next steps" further down disagrees, this one 
 - **Still with you:** photos, About, the domain.
 
 **Next steps**
-1. **You:**
-   - choose the hero type: A, wide at today's size, or B, poster size, with two arts redrawn so the type doesn't cover what they show;
-   - say which branches to push and open as PRs.
-2. **Me, after that:**
-   - the hero type;
+1. **You:** review and merge the PRs.
+2. **Me:**
+   - try hero type B (poster size, wide, with a black halo; two arts redrawn so the type doesn't cover their focal points) on its own branch, for Aryan to judge on screen and drop if he doesn't like it;
+   - once `phase2/mobile-pass` is merged, add About to the header (five links fit the phone's Menu sheet, not the 2×2 block);
+   - once `phase3/seo` and `phase2/about-page` are both merged, make `/about` the `ProfilePage` and give it a share card;
    - a site-structure proposal: COMET is told four times, the proofs scene overlaps Projects, the phone page is about 15 screens, and hero slide 3;
-   - remove the unused GSAP, page transitions, small leftovers, and the art pass (Lucy, NovaPlay, the solver).
-3. **You:** the LinkedIn questions, your photos, About, Lucy's dates on the résumé, and the domain.
+   - page transitions, small leftovers, and the art pass (Lucy, NovaPlay, the solver). (GSAP is removed on `chore/astro-upgrade`.)
+3. **You:** the résumé in Canva (Lucy Jul 2026–now, Rainbow Money as Founder’s Office Intern) and LinkedIn to match, the two `[brackets]` in the bio, the domain.
 
 ## Phase 1: current state
 Phase 1 covers the scaffold, the hero carousel and the "Ask my portfolio" scripted agent run.
