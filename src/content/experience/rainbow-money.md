@@ -1,6 +1,6 @@
 ---
 org: Rainbow Money
-role: Financial Data Analyst Intern
+role: Founder’s Office Intern
 start: 2025-05-01
 end: 2025-08-01
 summary: "I built three financial planning tools that thousands of people use, across more than $10M in managed assets."

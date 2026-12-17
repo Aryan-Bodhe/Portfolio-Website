@@ -78,7 +78,7 @@ export const runs: TraceRun[] = [
         args: 'query="production"',
         ms: 212,
         node: "experience",
-        result: `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack agent over 106 Airflow pipelines. Triage time down${NBSP}20%.`,
+        result: `COMET at Expedia, May–${WJ}Jul${NBSP}2026: a Slack agent that monitors, diagnoses and safely remediates 106 Airflow pipelines. Triage time down${NBSP}20%.`,
       },
       {
         tool: "list_projects",
@@ -104,7 +104,7 @@ export const runs: TraceRun[] = [
         args: 'query="agents for teams"',
         ms: 187,
         node: "experience",
-        result: "COMET: Expedia’s on-call engineers triage incidents from Slack.",
+        result: "COMET: Expedia’s on-call engineers monitor, diagnose and safely remediate pipelines from Slack.",
       },
       {
         tool: "get_services",

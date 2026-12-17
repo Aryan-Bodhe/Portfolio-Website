@@ -3,7 +3,7 @@ org: Expedia Group
 role: Data Engineering Intern
 start: 2026-05-01
 end: 2026-07-01
-summary: "I built and shipped COMET, an AI agent that on-call engineers use to triage pipeline incidents from Slack."
+summary: "I built and shipped COMET, an AI agent that on-call engineers use to monitor, diagnose and safely remediate data pipelines from Slack."
 ---
 
 - It handles **106** Airflow pipelines at about **$0.10** a request, and answers in **15&nbsp;s** at the median and **24&nbsp;s** at the 99th&nbsp;percentile, as measured in LangSmith.

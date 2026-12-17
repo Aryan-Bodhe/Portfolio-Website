@@ -13,7 +13,7 @@ export const site = {
   role: "AI engineer",
   url: "https://aryanbodhe.com", // placeholder until the domain is bought (also astro.config.mjs)
   description:
-    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET, an incident-triage agent for Airflow pipelines, at Expedia, and graduates from IIT Hyderabad in 2027.",
+    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET at Expedia, an agent that monitors, diagnoses and safely remediates Airflow pipelines, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
   /** Cal.com booking link. Null until Aryan creates the event; the UI falls back to email. */
   calUrl: null as string | null,
@@ -61,11 +61,11 @@ export const heroSlides: HeroSlide[] = [
   },
   {
     id: "comet",
-    headline: `COMET triages 106 Airflow pipelines from${NBSP}Slack.`,
+    headline: `COMET diagnoses and fixes 106 Airflow${NBSP}pipelines.`,
     sub: `I led its build at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
     cta: { label: "Read about COMET", href: "#experience" },
     art: "pipelines",
-    caption: "COMET’s 106 pipelines as a field of graphs: one has failed and is in triage.",
+    caption: "COMET’s 106 pipelines as a field of graphs: one has failed, and COMET is diagnosing it.",
   },
   {
     id: "people",
