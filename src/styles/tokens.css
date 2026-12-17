@@ -79,6 +79,7 @@
   --narrow: 56rem; /* a centred block narrower than the grid: the education ledger */
   --slide-max: 68rem; /* a project slide's widest */
   --portrait-w-sm: 7.5rem; /* About's portrait on phones, small at the end of the title's row */
+  --role-photo-w: 20rem; /* a role's photo in Experience, under who and when (Experience.astro) */
   --gutter: clamp(16px, 2vw, 24px);
   --scene-y: clamp(88px, 11vw, 160px);
   --page-top: var(--s-10); /* a page's first words, clear of the header over it */

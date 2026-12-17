@@ -623,8 +623,10 @@ test.describe("home", () => {
     expect(path.curve).toBe(true);
     expect(path.start[0]).toBeGreaterThan(0);
     expect(path.end).toBeLessThan(0);
-    // It never covers a word: behind the section's text, and it lets clicks through.
-    expect(await comet.evaluate((el) => [getComputedStyle(el).zIndex, getComputedStyle(el).pointerEvents])).toEqual(["-1", "none"]);
+    // It flies in front of the words for a moment, but never takes a click.
+    for (const part of [".comet", ".comet-head"]) {
+      expect(await page.locator(part).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+    }
     await landed();
     // Back to the top and down again: another one.
     await to(0);

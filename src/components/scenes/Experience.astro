@@ -1,18 +1,21 @@
 ---
 /**
  * Experience: a timeline of roles, newest first, from src/content/experience/.
- * Each row pairs who and when (left) with one large sentence and the list of what was done (right).
+ * Each row pairs who and when (left), with a photo of Aryan at the job under it, with one large
+ * sentence and the list of what was done (right).
  * The content is a sequence, so rows are divided by hairlines; no cards, no logos.
  *
  * The proofs scene's night sky carries on behind the roles (Sky.astro) and fades out into
  * Projects. Each time the page comes down onto the first row (Expedia, where Aryan built COMET), a
- * comet flies through that sky behind the words, on a boomerang's path: it lights up small and far
- * off, mid-screen, swings out to the right and round, then sweeps back across, growing and
- * speeding up as it comes nearer, and leaves the screen on the left. It is fixed to the screen, not
+ * comet streaks across the screen, in front of the words for that second or two: it lights up small
+ * and far off near the top right, bows a little to the right, then sweeps down and across in one
+ * wide arc, growing and speeding up as it comes at you, and leaves past the foot of the left edge.
+ * It comes out from behind the COMET card above. It is fixed to the screen, not
  * the page, so a glide onto the section (glide.ts) doesn't carry it along mid-flight. Coming back
  * up onto the row doesn't send one. Not under reduced motion: the sky is still then.
  */
 import { getCollection, render } from "astro:content";
+import { Image } from "astro:assets";
 import { monthRange } from "@/lib/format";
 import Sky from "@/components/Sky.astro";
 
@@ -23,28 +26,37 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
 <section class="experience scene" id="experience" aria-labelledby="experience-title" data-experience>
   <Sky seed={23} rows={14} class="experience-sky" />
   <svg class="comet" aria-hidden="true" focusable="false">
-    <path pathLength="1000" style="--l:220;--w0:0.36px;--w1:1.2px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:172;--w0:0.58px;--w1:1.95px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:134;--w0:0.81px;--w1:2.7px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:104;--w0:1.03px;--w1:3.45px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:81;--w0:1.26px;--w1:4.2px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:64;--w0:1.49px;--w1:4.95px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:50;--w0:1.71px;--w1:5.7px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:39;--w0:1.94px;--w1:6.45px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:30;--w0:2.16px;--w1:7.2px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:24;--w0:2.38px;--w1:7.95px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:300;--w0:0.22px;--w1:1.5px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:240;--w0:0.46px;--w1:3.1px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:192;--w0:0.7px;--w1:4.7px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:154;--w0:0.94px;--w1:6.3px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:123;--w0:1.19px;--w1:7.9px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:98;--w0:1.43px;--w1:9.5px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:79;--w0:1.66px;--w1:11.1px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:63;--w0:1.9px;--w1:12.7px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:50;--w0:2.15px;--w1:14.3px;--a:0.17"></path>
+    <path pathLength="1000" style="--l:40;--w0:2.38px;--w1:15.9px;--a:0.17"></path>
   </svg>
   <span class="comet-head" aria-hidden="true"></span>
   <div class="page">
     <h2 class="t-h2" id="experience-title">Experience</h2>
     <ol role="list" class="roles">
       {
-        entries.map(({ org, role, start, end, summary, Content }) => (
+        entries.map(({ org, role, start, end, summary, photo, Content }) => (
           <li class="role">
             <div class="who">
               <h3 class="org">{org}</h3>
               <p class="title">{role}</p>
               <p class="when t-meta">{monthRange(start, end)}</p>
+              {photo && (
+                <Image
+                  class="photo"
+                  src={photo.src}
+                  alt={photo.alt}
+                  widths={[240, 420]}
+                  sizes="(max-width: 767px) 7.5rem, 20rem"
+                />
+              )}
             </div>
             <div class="what">
               <p class="summary t-h3">{summary}</p>
@@ -68,15 +80,12 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   if (section && first && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
     const comet = section.querySelector<SVGSVGElement>(".comet")!;
     const head = section.querySelector<HTMLElement>(".comet-head")!;
-    // The path, in this screen's pixels: out from the middle, round to the right, back across and
-    // off the left edge. It keeps to the open sky in the upper half of the screen, above the heading
-    // as the row comes up; on a tall, narrow screen, to a band a little shorter than the screen is wide.
+    // The path, in this screen's pixels: one wide, gentle arc from near the top right corner, bowing
+    // a little to the right, down and across to past the foot of the left edge.
     const draw = () => {
       const { width: w, height: h } = comet.getBoundingClientRect();
-      const band = Math.min(h * 0.55, w * 0.8);
-      const top = h * 0.06;
-      const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(top + y * band)}`;
-      const d = `M${at(0.52, 0.36)}C${at(0.66, 0.16)} ${at(0.92, 0.18)} ${at(0.87, 0.38)}C${at(0.82, 0.56)} ${at(0.42, 0.66)} ${at(-0.3, 0.56)}`;
+      const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(y * h)}`;
+      const d = `M${at(0.78, 0.07)}C${at(0.95, 0.4)} ${at(0.6, 0.8)} ${at(-0.2, 0.9)}`;
       comet.setAttribute("viewBox", `0 0 ${Math.round(w)} ${Math.round(h)}`);
       for (const layer of comet.querySelectorAll("path")) layer.setAttribute("d", d);
       head.style.offsetPath = `path("${d}")`;
@@ -97,8 +106,8 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
 </script>
 
 <style>
-  /* The sky and the comet sit behind the words: the section's own stacking context keeps them
-     above the page's black. */
+  /* The sky sits behind the words, the comet in front of them: the section's own stacking context
+     keeps both above the page's black, and under the proofs cards above and the dock. */
   .experience {
     --comet-scale: 1; /* its widths */
     position: relative; /* the sky's frame */
@@ -110,8 +119,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
     mask-image: linear-gradient(to bottom, #000 calc(100% - 50svh), transparent);
   }
   /* No star inside the words, where a dot would read as a mark on a letter: each block of text sits
-     on a plate of the page's black with a soft edge, so the stars thin out around it. The plates are
-     under the comet, which still crosses behind the letters themselves. */
+     on a plate of the page's black with a soft edge, so the stars thin out around it. */
   .experience h2,
   .who,
   .summary,
@@ -138,7 +146,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
      same pace, and swells as it comes. */
   .comet {
     position: fixed;
-    z-index: -1;
+    z-index: 1;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -156,11 +164,11 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   }
   .comet-head {
     position: fixed;
-    z-index: -1;
+    z-index: 1;
     left: 0;
     top: 0;
-    width: calc(var(--s-8) * var(--comet-scale));
-    height: calc(var(--s-8) * var(--comet-scale));
+    width: calc(var(--s-9) * var(--comet-scale));
+    height: calc(var(--s-9) * var(--comet-scale));
     offset-rotate: 0deg;
     opacity: 0;
     pointer-events: none;
@@ -179,7 +187,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
       color-mix(in srgb, var(--ink) 10%, transparent) 38%,
       transparent 70%
     );
-    scale: 0.3;
+    scale: 0.15;
   }
   .comet-on .comet path {
     animation: comet var(--dur-comet) var(--ease-approach) both;
@@ -190,18 +198,22 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   .comet-on .comet-head::before {
     animation: comet-swell var(--dur-comet) var(--ease-approach) both;
   }
-  /* From just before the curve's start to past its end, tail and all (the longest layer is 220). */
+  /* From just before the curve's start to past its end, tail and all (the longest layer is 300).
+     The head leaves the screen about 70% of the way through, so it is at its broadest by then. */
   @keyframes comet {
     from {
       stroke-dashoffset: calc(var(--l) * 1px);
       stroke-width: calc(var(--w0) * var(--comet-scale));
     }
+    70% {
+      stroke-width: calc(var(--w1) * var(--comet-scale));
+    }
     to {
-      stroke-dashoffset: calc((var(--l) - 1220) * 1px);
+      stroke-dashoffset: calc((var(--l) - 1300) * 1px);
       stroke-width: calc(var(--w1) * var(--comet-scale));
     }
   }
-  /* In step with the dashes: 122% of the way is where they end, and past 100% the head waits at the
+  /* In step with the dashes: 130% of the way is where they end, and past 100% the head waits at the
      curve's end, off the screen. */
   @keyframes comet-head {
     from {
@@ -212,16 +224,24 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
       opacity: 1;
     }
     to {
-      offset-distance: 122%;
+      offset-distance: 130%;
       opacity: 1;
     }
   }
+  /* Far off it barely grows; close, it grows fast, as a thing coming at you does. */
   @keyframes comet-swell {
     from {
-      scale: 0.3;
+      scale: 0.15;
     }
+    35% {
+      scale: 0.4;
+    }
+    55% {
+      scale: 0.9;
+    }
+    70%,
     to {
-      scale: 1.15;
+      scale: 1.6;
     }
   }
   .roles {
@@ -253,6 +273,18 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   .when {
     margin-top: var(--s-1);
   }
+  /* Aryan at the job: as About's portrait, 4:5 and graded to the site's look, three columns or so
+     wide under who and when. */
+  .photo {
+    display: block;
+    width: min(100%, var(--role-photo-w));
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    margin-top: var(--s-6);
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
   .summary {
     max-width: 28ch;
     text-wrap: balance;
@@ -272,11 +304,28 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   @media (max-width: 767px) {
     /* A smaller comet on a small screen. */
     .experience {
-      --comet-scale: 0.7;
+      --comet-scale: 0.75;
     }
     .role {
       display: block;
       padding-block: var(--s-5) var(--s-6);
+    }
+    /* Who and when share a row with a small photo at the margin, its foot on the dates' line, as
+       About's title does with the portrait. */
+    .who {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      column-gap: var(--s-5);
+      align-items: end;
+    }
+    .who > :not(.photo) {
+      grid-column: 1;
+    }
+    .photo {
+      grid-column: 2;
+      grid-row: 1 / span 3;
+      width: var(--portrait-w-sm);
+      margin-top: 0;
     }
     .what {
       margin-top: var(--s-5);
