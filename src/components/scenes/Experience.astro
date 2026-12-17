@@ -7,7 +7,7 @@
  *
  * The proofs scene's night sky carries on behind the roles (Sky.astro) and fades out into
  * Projects. Each time the page comes down onto the first row (Expedia, where Aryan built COMET), a
- * comet streaks across the screen, behind the words and the photos: it lights up small and far off
+ * comet streaks across the screen, in front of everything in the section: it lights up small and far off
  * a little left of centre, high up, runs right while it drops a little, through the open sky above
  * the row's sentence, rounds a wide bend near the right edge, slowing through it, then swooshes left
  * across the screen, growing, thickening and gathering speed as it comes at you, and leaves past the
@@ -177,9 +177,9 @@ const tail = Array.from({ length: 16 }, (_, i) => {
 </script>
 
 <style>
-  /* Back to front: the sky, the text's plates, the comet, then the words and photos. The section's
-     own stacking context keeps all of it above the page's black, and under the proofs cards above
-     and the dock. */
+  /* Back to front: the sky, the text's plates, the words and photos, then the comet over all of
+     them. The section's own stacking context keeps all of it above the page's black, and under the
+     proofs cards above and the dock. */
   .experience {
     --comet-scale: 1; /* its widths */
     position: relative; /* the sky's frame */
@@ -191,8 +191,7 @@ const tail = Array.from({ length: 16 }, (_, i) => {
     mask-image: linear-gradient(to bottom, #000 calc(100% - 50svh), transparent);
   }
   /* No star inside the words, where a dot would read as a mark on a letter: each block of text sits
-     on a plate of the page's black with a soft edge, so the stars thin out around it. The comet
-     flies over the plates, so it stays in sight as it passes behind the letters. */
+     on a plate of the page's black with a soft edge, so the stars thin out around it. */
   .experience h2,
   .who,
   .summary,
@@ -220,7 +219,7 @@ const tail = Array.from({ length: 16 }, (_, i) => {
   .comet {
     --a: 0.11; /* each layer's share of the light: sixteen stack to about 0.85 near the head */
     position: fixed;
-    z-index: -1;
+    z-index: 1;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -238,7 +237,7 @@ const tail = Array.from({ length: 16 }, (_, i) => {
   }
   .comet-head {
     position: fixed;
-    z-index: -1;
+    z-index: 1;
     left: 0;
     top: 0;
     width: calc(var(--s-9) * var(--comet-scale));
