@@ -100,6 +100,10 @@ const schema = [
 </Base>
 
 <script>
+  // On a desktop, one wheel notch or key press brings the next project wholly into view (glide.ts).
+  import { initGlide } from "@/scripts/glide";
+  initGlide(".rows > li");
+
   // Each project's art draws itself in whenever it comes into view, as on the home page, and again
   // when a pointer comes onto it once its draw has finished.
   import { isDrawing, playArt, playOnView } from "@/scripts/art-play";

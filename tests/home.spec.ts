@@ -667,6 +667,36 @@ test.describe("missing pages", () => {
 });
 
 test.describe("pages", () => {
+  test("desktop: on All projects, each wheel notch or key press brings the next project in whole", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    await page.goto("/projects");
+    await page.mouse.move(720, 450);
+    const rows = page.locator(".rows > li");
+    const count = await rows.count();
+    const cut = (edge: "top" | "foot") =>
+      rows.evaluateAll(
+        (els, edge) =>
+          els.some((el) => {
+            const r = el.getBoundingClientRect();
+            return edge === "foot" ? r.top < innerHeight && r.bottom > innerHeight : r.top < 0 && r.bottom > 0;
+          }),
+        edge,
+      );
+    // Down, a notch at a time: the next project comes in whole, and none is left half in at the foot.
+    for (let i = 1; i < count; i++) {
+      await page.mouse.wheel(0, 100);
+      await restingY(page);
+      const box = await rows.nth(i).evaluate((el) => el.getBoundingClientRect().toJSON());
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(900);
+      expect(await cut("foot")).toBe(false);
+    }
+    // Up, by key: the project above comes back whole under the header, none half in at the top.
+    await page.keyboard.press("ArrowUp");
+    await restingY(page);
+    expect(await cut("top")).toBe(false);
+  });
+
   test("the header says who this is on every page, and links home from each", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.locator("h1")).toHaveText("All projects");
