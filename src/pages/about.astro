@@ -17,8 +17,8 @@ import mountains from "@/assets/photos/mountains.jpg";
 import { site } from "@/config/site";
 import { degree, ranks } from "@/data/education";
 
-/** From the résumé. */
-const languages = "English (professional), Marathi (native), Hindi (fluent), Japanese (beginner)";
+/** From the résumé, one to a line: as a run-on list it wrapped raggedly in a narrow column. */
+const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)", "Japanese (beginner)"];
 ---
 
 <Base title="About" description="Aryan Bodhe: what he builds, how he works, where he studied and where to find him.">
@@ -28,8 +28,8 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
     </header>
 
     <div class="page body">
-      {/* First in the source, so on a phone the introduction follows the title and the photo
-          comes after it. */}
+      {/* On a phone the photo comes first, under the title, then these words, the story, and the
+          facts last (see the phone styles). */}
       <div class="prose lead">
         <Intro />
       </div>
@@ -44,7 +44,7 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
         <dl class="facts">
           <div>
             <dt>Languages</dt>
-            <dd>{languages}</dd>
+            <dd>{languages.map((l) => <span class="language">{l}</span>)}</dd>
           </div>
           <div>
             <dt>Elsewhere</dt>
@@ -140,6 +140,9 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
   dd {
     color: var(--ink);
   }
+  .language {
+    display: block;
+  }
   /* Each link carries its mark, so they need space between them, not a comma. */
   .elsewhere {
     display: flex;
@@ -203,31 +206,50 @@ const languages = "English (professional), Marathi (native), Hindi (fluent), Jap
     text-align: right;
     white-space: nowrap;
   }
+  /* What the exam is, in meta type under it: a step down, so each row reads as one entry rather
+     than two equal grey lines. */
   .what {
     grid-column: 1 / -1;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
     color: var(--ink-3);
   }
 
+  /* Below 1024 the words start on column 5, so the side gives up a column: one gutter between the
+     photo's edge and the text crowded it. */
   @media (max-width: 1023px) {
+    .side {
+      grid-column: 1 / span 3;
+    }
     .lead,
     .story {
       grid-column: 5 / -1;
     }
   }
-  /* Phones: one column. The introduction, then the photo and the facts, then the story. */
+  /* Phones: one column. The photo under the title, then the introduction and the story without a
+     break, then languages and links under a hairline. Between the introduction and the story the
+     facts split the reading in two. */
   @media (max-width: 767px) {
     .body {
-      display: block;
+      display: flex;
+      flex-direction: column;
       margin-top: var(--s-5);
     }
-    .lead {
+    .side {
+      display: contents;
+    }
+    .photo {
+      order: -1;
+      aspect-ratio: 1;
+      object-position: 60% 50%;
       margin-bottom: var(--s-6);
     }
     .facts {
+      order: 1;
       position: static;
-      padding-bottom: var(--s-6);
-      margin-bottom: var(--s-6);
-      border-bottom: 1px solid var(--line-2);
+      margin-top: var(--s-7);
+      padding-top: var(--s-5);
+      border-top: 1px solid var(--line-2);
     }
   }
   @media (prefers-reduced-motion: reduce) {

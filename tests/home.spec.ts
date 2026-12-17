@@ -216,7 +216,7 @@ test.describe("home", () => {
     const about = page.locator("#about");
     await expect(about.locator(".intro p")).toHaveCount(2);
     await expect(about.locator("img.portrait")).toHaveAttribute("alt", /Aryan Bodhe/);
-    await expect(about.locator("dd")).toHaveText([/B\.Tech in Mathematics and\sComputing, IIT\sHyderabad/, /JEE\sAdvanced, All-\u2060?India rank 2,415/]);
+    await expect(about.locator("dd")).toHaveText([/B\.Tech in Mathematics and\sComputing\s*IIT\sHyderabad/, /JEE\sAdvanced\s*All-\u2060?India rank 2,415/]);
     // The story and the full ledger are on /about, not here.
     await expect(about).not.toContainText("Expedia");
     await expect(about.locator("#education")).toHaveCount(0);

@@ -7,12 +7,16 @@
  * the title and portrait on columns 1–4, the words from column 6. On phones the portrait sits
  * small at the end of the title's row.
  */
-import { Image } from "astro:assets";
+import { getImage, Image } from "astro:assets";
 import { Content as Intro } from "@/data/about-intro.md";
 import portrait from "@/assets/photos/portrait.jpg";
+import face from "@/assets/photos/portrait-face.jpg";
 import { degree, ranks } from "@/data/education";
 
 const iit = ranks[0]!;
+/* On phones the portrait is small, so it gets its own chest-up crop: the full-length one left
+   his face about 20px tall. */
+const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
 ---
 
 <section class="about scene" id="about" aria-labelledby="about-title">
@@ -20,14 +24,17 @@ const iit = ranks[0]!;
     <div class="side">
       <h2 class="t-h2" id="about-title">About</h2>
       {/* sizes can't read CSS variables: 7.5rem is --portrait-w-sm (tokens.css), and the rest is the
-          4-column side, about a third of the page. */}
-      <Image
-        class="portrait"
-        src={portrait}
-        alt="Aryan Bodhe in a light blue jacket, smiling at the camera, at the entrance to the Atal Tunnel in the Himalayas."
-        widths={[240, 480, 960]}
-        sizes="(max-width: 767px) 7.5rem, 30vw"
-      />
+          side column, about a third of the page. */}
+      <picture>
+        <source media="(max-width: 767px)" srcset={small.srcSet.attribute} sizes="7.5rem" />
+        <Image
+          class="portrait"
+          src={portrait}
+          alt="Aryan Bodhe in a light blue jacket, smiling at the camera, at the entrance to the Atal Tunnel in the Himalayas."
+          widths={[480, 960]}
+          sizes="30vw"
+        />
+      </picture>
     </div>
     <div class="main">
       <div class="prose intro">
@@ -36,11 +43,11 @@ const iit = ranks[0]!;
       <dl class="facts">
         <div>
           <dt>Degree</dt>
-          <dd>{degree.award} in {degree.programme}, {degree.school}, {degree.years}</dd>
+          <dd>{degree.award} in {degree.programme}<span class="detail">{degree.school}, {degree.years}</span></dd>
         </div>
         <div>
           <dt>Entrance exam</dt>
-          <dd>{iit.exam}, {iit.result}</dd>
+          <dd>{iit.exam}<span class="detail">{iit.result}</span></dd>
         </div>
       </dl>
       <a class="btn more" href="/about">Read more about me</a>
@@ -57,6 +64,9 @@ const iit = ranks[0]!;
   }
   .side {
     grid-column: 1 / span 4;
+  }
+  picture {
+    display: block;
   }
   .portrait {
     display: block;
@@ -84,9 +94,12 @@ const iit = ranks[0]!;
   }
   /* The degree and the IIT rank, side by side under a hairline: the pedigree a recruiter looks for,
      without the whole ledger (that is on /about). */
+  /* Each fact is its name, then its detail on a line of its own, so "All-India rank 2,415" never
+     breaks from its number. Two side by side where the column has room for both, else stacked. */
   .facts {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* 18rem holds the longest line, "B.Tech in Mathematics and Computing", at body size. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
     gap: var(--s-4) var(--gutter);
     margin-top: var(--s-7);
     padding-top: var(--s-5);
@@ -100,11 +113,21 @@ const iit = ranks[0]!;
   dd {
     color: var(--ink);
   }
+  .detail {
+    display: block;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
   .more {
     margin-top: var(--s-7);
   }
 
+  /* Below 1024 the words start on column 5, so the portrait gives up a column: one gutter between
+     a photo's edge and the text crowded it. */
   @media (max-width: 1023px) {
+    .side {
+      grid-column: 1 / span 3;
+    }
     .main {
       grid-column: 5 / -1;
     }
@@ -123,15 +146,11 @@ const iit = ranks[0]!;
     }
     .portrait {
       width: var(--portrait-w-sm);
+      aspect-ratio: 1;
       margin-top: 0;
     }
     .main {
       margin-top: var(--s-6);
-    }
-  }
-  @media (max-width: 560px) {
-    .facts {
-      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>
