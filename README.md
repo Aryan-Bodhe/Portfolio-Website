@@ -19,7 +19,7 @@ The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a 
 [Astro](https://astro.build) 7 with static output, TypeScript, and plain CSS with design tokens. Mona Sans is self-hosted. There's no UI kit. Tests use Playwright and axe.
 
 ## Getting started
-Needs Node 22.23 or newer and Google Chrome (the tests and screenshots drive the system Chrome).
+Needs Node 22.23.4 or newer (`nvm use` reads `.nvmrc`) and Google Chrome (the tests and screenshots drive the system Chrome).
 
 ```sh
 npm install
