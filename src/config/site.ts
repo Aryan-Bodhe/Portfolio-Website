@@ -40,11 +40,11 @@ export interface HeroSlide {
   headline: string;
   sub: string;
   cta: { label: string; href: string };
-  /** Code-drawn artwork from Aryan's own projects; shown until a video exists. */
+  /** Code-drawn artwork from Aryan’s own projects. */
   art: HeroArt;
   /** Visible caption that says what the backdrop is (also its accessible description). */
   caption: string;
-  /** Key-art loop (see docs/hero-video-brief.md). Leave undefined until encoded. */
+  /** Optional video loop in place of the art. None is planned (docs/hero-video-brief.md). */
   video?: { mp4: string; webm?: string; poster: string };
 }
 

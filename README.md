@@ -59,7 +59,7 @@ scripts/gen-art.mjs       draws the backdrops from scripts/data/
 scripts/og.mjs            renders the share image (public/og.png) from the hero
 docs/design.md            the design system and its rules
 docs/handoff.md           current state and next steps
-docs/hero-video-brief.md  plan for the hero video loops
+docs/hero-video-brief.md  the hero key-art we tried, and why it is parked
 ```
 
 ## Editing content

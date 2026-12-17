@@ -1,27 +1,39 @@
-# Hero key-art videos (deferred)
+# Hero key-art (parked)
 
-Status: **parked until the site is built.** Claude writes the final prompts; Aryan generates the clips himself; Claude encodes and wires them in.
+Status: **parked on 17 Dec 2026.** The hero keeps its code-drawn art: the agent trace, the field of 106 pipelines and the flight routes, each drawn from Aryan's own work.
 
-## What we're making
-The home page opens on a three-slide story carousel. Each slide's backdrop becomes a short cinematic loop in the style of jobs.uber.com's hero: a real person, photographed and almost still, inside a surreal scene that moves around him. Ours are about Aryan's own story, use his own photo, and carry no brand logos.
+## What we tried
+The plan deferred a set of AI key-art loops for the hero, in the style of jobs.uber.com's carousel: a real person, nearly still, inside a surreal scene. On 17 Dec we got as far as the stills:
+1. A reference set of Aryan (front, three-quarter, profile, seated and back views, in a black t-shirt with the site's mark), made from his photos with an image model.
+2. Three scene stills, one per slide, made in Gemini:
+   - paper planes waiting in his room for his signal;
+   - a field of sky lanterns over a city at dusk, one of them in his hands;
+   - a paper robot stepping off a sketch at a café table.
+3. Each was to become a 7-second clip, in Google Flow, made from first and last frames.
 
-| Slide | Headline (as built; `src/config/site.ts` is the source) | Scene concept |
-|---|---|---|
-| 1 | I build AI agents that ask before they act. | Aryan seated in a dark room. Through a wall that opens to a night sky, small glowing points (tool calls) travel along the edges of a large graph that forms across the sky, like a slow migration of lights; one point pauses at a gate before moving on. |
-| 2 | COMET triages 106 Airflow pipelines from Slack. | Aryan at a desk on a rooftop at dusk. Thin flight paths thread across the sky and merge into tidy parallel lines (pipelines), with one being rerouted. No airline or Expedia branding. |
-| 3 | I build with the people who'll use it. | Aryan at a long table with two or three people, mid-conversation, one of them pointing at something on a laptop. Around them, the room's walls dissolve into the shapes of their day (a pager going off, a calendar, a stack of letters) that slowly settle into one simple, working tool on the table. Warm, human, unhurried. A real candid photo works as well as a video here. |
+## Why it's parked
+- **The art is true; the scenes were invented.** Every art slide is drawn from his real work. The scenes were made-up pictures of him. On a site that replaces LinkedIn, being believable counts for more than spectacle.
+- **They read as AI-made.** The design bar is that nothing looks generated. Small tells, such as garbled text on a screen or a face that shifts slightly from scene to scene, are exactly what this audience notices: recruiters and people buying AI agents.
+- **The idea was the reference's, not ours.** The plan asks for a copy of neither reference, and these scenes were the careers site's concept with a different face.
+- **The cost:**
+  - phone versions of every scene;
+  - clips of 2–3 MB each;
+  - a disclosure caption;
+  - in return, little that visitors would see. iPhones in Low Power Mode don't autoplay video, and reduced-motion and Save-Data visitors get the still anyway.
 
-## Specs for every clip
-- Length about 5 s, **seamless loop** (the first and last frames match), 24 fps.
-- **Static camera.** The subject is nearly still (breathing, blinking, maybe a small head turn); only the environment moves.
-- Two cuts: **16:9 at 1920×1080** for desktop and **9:16 at 1080×1920** for mobile, with the subject framed so the headline area (bottom-left on desktop, bottom on mobile) stays dark and uncluttered.
-- Grade: deep blacks that blend into the site's `#000` canvas at the edges; no visible vignette ring.
-- No text, logos or watermarks in the frame.
+What the art lacks is better solved another way:
+- **Aryan isn't visible.** A real photo in About shows him better than a generated one.
+- **The first three seconds are quiet.** Louder hero type gives the hero a signature moment in the site's own language.
 
-## Encoding and integration (Claude does this)
-1. Drop the source clips in `src/assets/hero/raw/` (git-ignored).
-2. Run `scripts/encode-hero.sh <slide-number> <file>`, which produces an H.264 MP4 and an AV1 WebM (about 2–3 MB each at 1080p) plus an AVIF poster taken from frame 0.
-3. Set `video` and `poster` on the matching entry in `heroSlides` (`src/config/site.ts`). No component changes are needed.
-4. Run the Lighthouse check again: the poster must stay the LCP image and mobile Performance must stay at 90 or above.
+## What we learned, if media ever goes in the hero
+- **What made the reference frames work wasn't brightness or saturation.** Measured, they were no brighter or more colourful than our stills. What they had:
+  - one impossible thing close to the person, which is also the light that falls on them;
+  - a warm light and a cool light meeting on the person;
+  - haze in the air;
+  - the person large and facing the camera;
+  - a colour mood of its own on each slide.
+- **The layout leaves media a small safe area.** At 1440×900 the headline covers the left half and the dock band the bottom third. A subject has to sit in the right half, above the bottom third.
+- **The scrim is set for dark art.** `.scrim` in `HeroCarousel.astro` darkens the left 62% and the bottom 58%, which drains colourful media. A photo or video would need a lighter one, checked again for text contrast.
+- **The carousel still supports a video.** Give a slide a `video` in `heroSlides` in place of its art.
 
-The playback rules are already built into the carousel. Only slide 1 preloads, playback pauses off-screen, and the poster shows alone under `prefers-reduced-motion` or Save-Data.
+The reference set and stills are kept outside the repo.
