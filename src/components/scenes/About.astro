@@ -14,8 +14,8 @@ import face from "@/assets/photos/portrait-face.jpg";
 import { degree, ranks } from "@/data/education";
 
 const iit = ranks[0]!;
-/* On phones the portrait is small, so it gets its own chest-up crop: the full-length one left
-   his face about 20px tall. */
+/* On phones and tablets the portrait is small, so it gets its own chest-up crop: the full-length
+   one left his face about 20px tall. */
 const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
 ---
 
@@ -23,10 +23,14 @@ const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
   <div class="page grid">
     <div class="side">
       <h2 class="t-h2" id="about-title">About</h2>
-      {/* sizes can't read CSS variables: 7.5rem is --portrait-w-sm (tokens.css), and the rest is the
-          side column, about a third of the page. */}
+      {/* sizes can't read CSS variables: 7.5rem is --portrait-w-sm (tokens.css); on tablets the
+          side column is about a quarter of the page, and above that about a third. */}
       <picture>
-        <source media="(max-width: 767px)" srcset={small.srcSet.attribute} sizes="7.5rem" />
+        <source
+          media="(max-width: 1023px)"
+          srcset={small.srcSet.attribute}
+          sizes="(max-width: 767px) 7.5rem, 23vw"
+        />
         <Image
           class="portrait"
           src={portrait}
@@ -128,6 +132,10 @@ const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
   @media (max-width: 1023px) {
     .side {
       grid-column: 1 / span 3;
+    }
+    /* The chest-up crop (see the picture's source), so his face isn't a thumbnail's speck. */
+    .portrait {
+      aspect-ratio: 1;
     }
     .main {
       grid-column: 5 / -1;

@@ -181,10 +181,10 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     font-weight: var(--w-meta);
     color: var(--ink-3);
   }
-  /* A ledger: each exam and its result on one line, what the exam is beneath, hairlines between. */
+  /* A ledger: each exam and its result on one line, what the exam is beneath, a hairline above each. */
+  /* No closing rule: with the footer's rule after it, the space between read as a blank row. */
   .ranks {
     margin-top: var(--s-2);
-    border-bottom: 1px solid var(--line-2);
   }
   .rank {
     display: grid;
@@ -266,7 +266,7 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
       object-position: 60% 50%;
       margin-bottom: var(--s-6);
     }
-    /* No rule of their own: the ledger's last hairline already closes the story above them. */
+    /* No rule of their own: the space and the Languages label start them, as on a case study. */
     .facts {
       order: 1;
       position: static;
