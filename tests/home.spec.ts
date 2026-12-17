@@ -564,6 +564,86 @@ test.describe("home", () => {
     }
   });
 
+  test("the proofs scene and Experience sit in a twinkling sky, hidden from screen readers", async ({ page }) => {
+    await page.goto("/");
+    for (const where of [".proofs", "#experience"]) {
+      const sky = page.locator(`${where} .sky`);
+      await expect(sky).toHaveAttribute("aria-hidden", "true");
+      expect(await sky.locator(".star").count()).toBeGreaterThan(30);
+      // Every star on show blinks.
+      const [shown, alive] = await sky.locator(".star").evaluateAll((els) => {
+        const on = els.filter((el) => getComputedStyle(el).display !== "none");
+        return [on.length, on.filter((el) => el.getAnimations().length > 0).length];
+      });
+      expect(shown).toBeGreaterThan(15);
+      expect(alive).toBe(shown);
+    }
+    // Experience's sky covers the whole section, not one screen at the top of the page.
+    const [sky, section] = await page.evaluate(() =>
+      ["#experience .sky", "#experience"].map((q) => {
+        const r = document.querySelector(q)!.getBoundingClientRect();
+        return [Math.round(r.top), Math.round(r.height)];
+      }),
+    );
+    expect(sky).toEqual(section);
+    // Three kinds: solid circles, soft glows, and sharp four-limbed spikes.
+    for (const kind of [".disc", ".glow", ".spike"]) expect(await page.locator(`.proofs ${kind}`).count()).toBeGreaterThan(0);
+  });
+
+  test("a comet crosses each time the page comes down onto the Expedia row, not on the way up", async ({ page }) => {
+    await page.goto("/");
+    const section = page.locator("[data-experience]");
+    const comet = page.locator(".comet");
+    await expect(section).not.toHaveClass(/comet-on/);
+    const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const h = await page.evaluate(() => window.innerHeight);
+    const to = (y: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(y));
+    // The tail's layers and the head fly together: one state for all of them.
+    const states = () =>
+      page.evaluate(() => [
+        ...new Set(
+          [...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.playState),
+        ),
+      ]);
+    const landed = () =>
+      page.evaluate(() =>
+        Promise.all(
+          [...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.finished),
+        ).then(() => true),
+      );
+    await to(row - h * 0.5);
+    await expect(section).toHaveClass(/comet-on/);
+    expect(await states()).toEqual(["running"]);
+    // A curve that starts on screen and ends past the left edge.
+    const path = await comet.locator("path").first().evaluate((el) => {
+      const p = el as SVGPathElement;
+      const [a, b] = [p.getPointAtLength(0), p.getPointAtLength(p.getTotalLength())];
+      return { curve: /C/.test(p.getAttribute("d") ?? ""), start: [a.x, a.y], end: b.x };
+    });
+    expect(path.curve).toBe(true);
+    expect(path.start[0]).toBeGreaterThan(0);
+    expect(path.end).toBeLessThan(0);
+    // It flies in front of the words for a moment, but never takes a click.
+    for (const part of [".comet", ".comet-head"]) {
+      expect(await page.locator(part).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
+    }
+    await landed();
+    // Back to the top and down again: another one.
+    await to(0);
+    await page.waitForTimeout(200);
+    await to(row - h * 0.5);
+    await expect.poll(states).toEqual(["running"]);
+    await landed();
+    // From below, coming back up onto the row: none.
+    await to(row + h * 3);
+    await page.waitForTimeout(200);
+    await to(row + 50);
+    await page.waitForTimeout(200);
+    await to(row - h * 0.3);
+    await page.waitForTimeout(300);
+    expect(await states()).toEqual(["finished"]);
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
     const results = await new AxeBuilder({ page }).analyze();
@@ -587,6 +667,36 @@ test.describe("missing pages", () => {
 });
 
 test.describe("pages", () => {
+  test("desktop: on All projects, each wheel notch or key press brings the next project in whole", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    await page.goto("/projects");
+    await page.mouse.move(720, 450);
+    const rows = page.locator(".rows > li");
+    const count = await rows.count();
+    const cut = (edge: "top" | "foot") =>
+      rows.evaluateAll(
+        (els, edge) =>
+          els.some((el) => {
+            const r = el.getBoundingClientRect();
+            return edge === "foot" ? r.top < innerHeight && r.bottom > innerHeight : r.top < 0 && r.bottom > 0;
+          }),
+        edge,
+      );
+    // Down, a notch at a time: the next project comes in whole, and none is left half in at the foot.
+    for (let i = 1; i < count; i++) {
+      await page.mouse.wheel(0, 100);
+      await restingY(page);
+      const box = await rows.nth(i).evaluate((el) => el.getBoundingClientRect().toJSON());
+      expect(box.top).toBeGreaterThanOrEqual(0);
+      expect(box.bottom).toBeLessThanOrEqual(900);
+      expect(await cut("foot")).toBe(false);
+    }
+    // Up, by key: the project above comes back whole under the header, none half in at the top.
+    await page.keyboard.press("ArrowUp");
+    await restingY(page);
+    expect(await cut("top")).toBe(false);
+  });
+
   test("the header says who this is on every page, and links home from each", async ({ page }) => {
     await page.goto("/projects");
     await expect(page.locator("h1")).toHaveText("All projects");
@@ -604,7 +714,7 @@ test.describe("pages", () => {
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("/projects: the five case studies in the carousel's order, each with its code", async ({ page }) => {
+  test("/projects: the five case studies in the carousel's order, each with its code, then the one to come", async ({ page }) => {
     await page.goto("/projects");
     const titles = page.locator("main h2 a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
@@ -613,9 +723,15 @@ test.describe("pages", () => {
       "/projects/novaplay",
       "/projects/equation-solver",
       "/projects/ball-tree",
+      "/projects/card-servicing-agent",
     ]);
     await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
     await expect(page.getByRole("link", { name: /^Read the case study: / })).toHaveCount(5);
+    // The card servicing agent's write-up is still to come: it says so, and has no code link.
+    const soon = page.locator(".row").last();
+    await expect(soon.locator(".tag")).toHaveText("Coming soon");
+    await expect(soon.getByRole("link", { name: "Read the preview: Card servicing agent" })).toHaveAttribute("href", "/projects/card-servicing-agent");
+    await expect(soon.getByRole("link", { name: /^Code for / })).toHaveCount(0);
     // Lucy's row, and only hers, is the featured one.
     await expect(page.locator(".row--featured")).toHaveCount(1);
     await expect(page.locator(".row--featured h2")).toHaveText("Lucy");
@@ -736,8 +852,8 @@ test.describe("pages", () => {
 });
 
 test.describe("case studies", () => {
-  const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
-  for (const slug of slugs) {
+  const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree", "card-servicing-agent"];
+  for (const slug of slugs.slice(0, -1)) {
     test(`/projects/${slug} renders with its repo link and the next project`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -750,6 +866,16 @@ test.describe("case studies", () => {
       expect(errors).toEqual([]);
     });
   }
+
+  test("/projects/card-servicing-agent says its write-up is coming, with no code link, and leads back to Lucy", async ({ page }) => {
+    const res = await page.goto("/projects/card-servicing-agent");
+    expect(res?.status()).toBe(200);
+    await expect(page.locator("h1")).toHaveText("Card servicing agent");
+    await expect(page.getByRole("heading", { name: "Coming soon" })).toBeVisible();
+    await expect(page.locator(".facts")).toContainText("Planned stack");
+    await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", "/projects/lucy");
+  });
 
   test("the project's name stays in view once its title scrolls away", async ({ page }) => {
     await page.goto("/projects/novaplay");
@@ -885,6 +1011,15 @@ test.describe("reduced motion", () => {
     await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-state");
     const colours = await page.locator("#contact h3").evaluateAll((hs) => hs.map((h) => getComputedStyle(h).color));
     expect(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
+  });
+
+  test("the sky is still, and no comet crosses", async ({ page }) => {
+    await page.goto("/");
+    expect(await page.locator(".proofs .star").evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length)).toBe(0);
+    const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo({ top: y - 200, behavior: "instant" }), row);
+    await page.waitForTimeout(500);
+    await expect(page.locator("[data-experience]")).not.toHaveClass(/comet-on/);
   });
 
   test("the sliding line stands still and wraps", async ({ page }) => {

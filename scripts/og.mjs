@@ -46,7 +46,7 @@ for (const slug of projects) {
   await page.goto(`${base}/projects/${slug}/`, { waitUntil: "networkidle" });
   await page.addStyleTag({
     content: `${byline}
-      .back, .pin, .story, .next, footer, [data-case] ~ * { display: none !important; }
+      .back, .pin > :not(.thumb), .story, .next, footer, [data-case] ~ * { display: none !important; }
       /* The words, one block at the bottom left: the name, then the first sentence of the summary.
          A black halo keeps the letters clean where the drawing reaches behind them. */
       .case .head { position: absolute !important; left: 64px; bottom: 64px; width: 760px; margin: 0 !important;
@@ -56,7 +56,9 @@ for (const slug of projects) {
       /* The drawing, whole, in the card's upper right, fading out toward the words. */
       .case .body { position: static !important; }
       .case .side { position: absolute !important; top: 0; right: 0; width: 66%; height: 80%; margin: 0 !important; }
+      .case .pin { position: static !important; }
       .case .thumb { position: absolute !important; inset: 0 !important; width: auto !important; height: auto !important;
+        max-width: none !important; margin: 0 !important;
         aspect-ratio: auto !important; background: none !important; border: 0 !important; border-radius: 0 !important;
         mask-image: linear-gradient(to right, transparent 0, #000 35%), linear-gradient(to top, transparent 0, #000 35%);
         mask-composite: intersect; }

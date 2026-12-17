@@ -1,10 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 
 // What search engines and link previews read. The head is the same on every screen, so this runs once.
 const projects = readdirSync("src/content/projects")
   .filter((f) => f.endsWith(".md"))
   .map((f) => f.replace(/\.md$/, ""));
+/** Projects whose write-up is still to come: no public code yet. */
+const soon = new Set(projects.filter((slug) => /^soon: true$/m.test(readFileSync(`src/content/projects/${slug}.md`, "utf8"))));
 
 const locs = (xml: string) => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
 const meta = (page: Page, property: string) => page.locator(`meta[property="${property}"]`);
@@ -61,7 +63,8 @@ test.describe("search and sharing", () => {
       const nodes = await graph(page);
       const article = nodes.find((n) => n["@type"] === "TechArticle");
       expect(article?.author).toEqual({ "@id": nodes.find((n) => n["@type"] === "Person")?.["@id"] });
-      expect(article?.about?.codeRepository).toMatch(/^https:\/\/github\.com\/Aryan-Bodhe\//);
+      if (soon.has(slug)) expect(article?.about?.codeRepository).toBeUndefined();
+      else expect(article?.about?.codeRepository).toMatch(/^https:\/\/github\.com\/Aryan-Bodhe\//);
       const crumbs = nodes.find((n) => n["@type"] === "BreadcrumbList")?.itemListElement ?? [];
       expect(crumbs.map((c: { name: string }) => c.name)).toEqual(["Home", "All projects", expect.any(String)]);
     });

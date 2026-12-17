@@ -8,11 +8,16 @@
  * ball tree, smallest, is furthest and slowest. The line stays in front of every card, so a card
  * never covers a word. Then the section releases into Experience.
  *
+ * Behind it all is a night sky (Sky.astro), twinkling, that drifts up slower than the furthest
+ * card, so the scene reads as deep space; COMET, its brightest card, is the one Experience then
+ * opens on, and a comet crosses there (Experience.astro).
+ *
  * Pure CSS scroll-driven animation, plus a small script that measures the words so the line starts
  * and ends on a word boundary (no stray letters at either edge). Where scroll-driven animation isn't
  * supported, or motion is reduced, it is one still screen: the line wraps, the cards sit under it.
  */
 import HeroArt from "@/components/hero/HeroArt.astro";
+import Sky from "@/components/Sky.astro";
 import type { HeroArt as Art } from "@/config/site";
 
 /** Where a card that stays comes to rest: just above the line or just below it (see the CSS). */
@@ -71,6 +76,7 @@ const words = ["From", "projects", "to", "production"];
 
 <section class="proofs" aria-labelledby="proofs-title">
   <div class="stage" data-proofs>
+    <Sky seed={11} />
     <h2 class="sweep" id="proofs-title">
       {words.map((word, i) => <><span>{word}</span>{i < words.length - 1 && " "}</>)}
     </h2>
@@ -129,12 +135,18 @@ const words = ["From", "projects", "to", "production"];
 </script>
 
 <style>
+  /* Above Experience, which follows it: the comet that crosses there (Experience.astro) is fixed to
+     the screen, and passes behind these cards and the line while they are still in view, as part
+     of the same sky. */
   .proofs {
+    position: relative;
+    z-index: 1;
     view-timeline: --proofs block;
     view-timeline-inset: 0; /* its default follows the page's scroll-padding (the dock's clearance) */
   }
   /* Still by default: the line wraps on the page column, and the cards sit under it. */
   .stage {
+    position: relative; /* the sky fills it */
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--s-8);
@@ -218,6 +230,7 @@ const words = ["From", "projects", "to", "production"];
         --line-middle: calc((100svh - var(--dock-clear)) / 2);
         --ink-above: 0.36;
         --ink-below: 0.545;
+        --sky-drift: 12svh; /* the ball tree travels 140svh over the same stretch */
         position: sticky;
         top: 0;
         height: 100svh;
@@ -297,8 +310,16 @@ const words = ["From", "projects", "to", "production"];
       /* The timeline goes in a rule of its own: Lightning CSS folds it into the animation
          shorthand otherwise, which browsers reject, dropping the animation. Each card moves over
          its own stretch of the pinned scroll. */
+      /* The sky drifts up a little over the pinned stretch: far less than the ball tree, the
+         furthest card, so it reads as further still. It is drawn taller than the stage by as much,
+         so its foot never shows. */
+      .proofs :global(.sky) {
+        bottom: calc(-1 * var(--sky-drift));
+        animation: drift linear both;
+      }
       .proofs .sweep,
-      .proofs .card {
+      .proofs .card,
+      .proofs :global(.sky) {
         animation-timeline: --proofs;
       }
       .proofs .sweep {
@@ -306,6 +327,9 @@ const words = ["From", "projects", "to", "production"];
       }
       .proofs .card {
         animation-range: contain var(--r0) contain var(--r1);
+      }
+      .proofs :global(.sky) {
+        animation-range: contain 0% contain 100%;
       }
     }
   }
@@ -317,6 +341,11 @@ const words = ["From", "projects", "to", "production"];
     }
     to {
       transform: translateX(var(--carry-to, calc(-100% + 100cqw - var(--page-x))));
+    }
+  }
+  @keyframes drift {
+    to {
+      transform: translateY(calc(-1 * var(--sky-drift)));
     }
   }
   @keyframes rise {

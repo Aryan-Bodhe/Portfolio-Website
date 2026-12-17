@@ -884,38 +884,39 @@ Branch `phase2/mobile-pass`. You weren't happy with the phone header after round
   - the tests that read the page links on a phone now open the sheet first.
 - **Screens:** `.screens/r60` (the sheet and bars in `menu/`, the round-10 phone header in `before/`).
 
+## Phase 2, round 12: a night sky, the comet, Experience photos, scrolling by project, launch prep (17 Dec 2026)
+Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, as Uber's careers page has.
+
+- **A night sky** (`src/components/Sky.astro`) runs behind "From projects to production" and on through Experience, fading out into Projects.
+  - Three kinds of star, all small and all blinking: discs, glows, and spikes whose four long limbs glint out and back. The first sparkles read as the Gemini logo, and a limb left still read as a stray "+".
+  - In Experience each block of text sits on a soft black plate, so no star lands inside a word.
+- **A comet into Experience,** for COMET, each time the page comes down onto the Expedia row.
+  - It starts small, high and a little left of centre, runs right above the row's sentence, rounds a wide bend near the right edge, then swooshes left, growing, and thickens once past the bend.
+  - Its pace comes from the curve: it eases into the bend and speeds out of it, played through the Web Animations API.
+  - It flies in front of everything. Flying behind the words was tried; you preferred it in front, since it is there to fill the screen.
+- **Photos of you at each job** in Experience: by a wall mural for Expedia, and on a terrace for Rainbow Money, graded like About's. Declined: the webcam frame cropped to you (you found it poor), the desk photo, and the mirror selfie.
+- **All projects scrolls a project at a time** on a desktop: one wheel notch or key press brings the next project in whole (`glide.ts`, blocks). The layout is unchanged; a version with one project per screen changed it, and was reverted. Trackpads and phones scroll natively, as everywhere.
+- **Case studies keep the art in view:** the title comes back above the art, and the art and facts stay beside the write-up. On a short screen the title is a step smaller and the art shrinks to fit.
+- **Demo videos:** none of the project videos is ready to show. The NovaPlay demo linked from the résumé shows the desktop around the app, and should be re-recorded before the résumé goes out with the site. The solver video is low quality.
+- **Launch prep:** you bought aryanbodhe.com on Cloudflare. `wrangler.jsonc` deploys the built site as a static Worker (Cloudflare's docs send new Astro sites to Workers, not Pages); `wrangler deploy --dry-run` reads all 71 files.
+- **The Amex design is a project now, coming soon.** "Card servicing agent" comes last on All projects with a "Coming soon" pill and a "Read the preview" button, and has a short page: what it does, that you designed it for the American Express hackathon, and a "Coming soon" note for the write-up. It has no Code link (no public repo yet), its stack reads "Planned stack", and it stays off the home page's carousel. Its art is new (`handoff` in `gen-art.mjs`): requests meet at one agent and go out settled, and one goes to a person in yellow. The month is July 2026; say if the hackathon ran in another month.
+- **About:** the two `[bracket]` sentences are cut, as you asked.
+- **Header:** only the page you're on is underlined. The others lost their dimmed underline at rest and underline only under a mouse.
+- **Share cards:** `og.mjs` still hid the case study's art, which now sits inside the sticky column, so the cards came out without it. Fixed, and the new project has its card. The other cards are unchanged.
+- **Checks:** `astro check` 0/0/0, build, Playwright (counts in the PR). New tests: every star blinks, the comet's flight and its re-trigger, All projects moving a whole project per notch, and the coming-soon row and page.
+- **Screens:** `.screens/r67`–`r70`.
+- **Not yet run:** the blind critique of this round.
+
 ## Next steps
-1. **You:**
-   - answer the LinkedIn questions (the Rainbow Money title, E-Cell and TEDx in About, the COMET wording);
-   - a candid photo;
-   - for "model-agnostic" on Lucy: multi-provider support in the public repo first;
-   - confirm your part in the Amex design;
-   - write your first journal entry (the coming-soon page gives way to the list by itself).
-2. **You:** decide the structure questions above (repetition, the proofs scene vs Projects, hero slide 3), and look at the proofs flow, About with Education, Work and a case study on the preview (`make preview`, http://localhost:4321). The scroll feel is signed off; its curve (`--ease-glide` in `tokens.css`) and constants (top of `glide.ts`) stay easy to tune.
-3. **The art pass,** from your `To-Do.md`:
-   - Lucy more agentic;
-   - Flight pricing as a world map with routes;
-   - NovaPlay about watching together;
-   - the solver showing more ML;
-   - new cards for the proofs scene.
-4. **The copy pass together.** No cuts until then.
-5. **`phase2/mobile-pass` (round 11)** is ready for you to try on your phone: `make preview`, then open the preview URL on the phone. Push and a PR once you're happy with it.
-   - **Still open on phones:** the home page is about 10,300px tall at 390px, roughly 15 screens. Most of it is Experience's nine bullets and the pinned proofs scene. Both are content and structure calls, so they're left for you (see item 2 and the ideas below).
-   - **The hero video:** your reference look is approved. Next come the head-and-shoulders shots, then the scene stills, then the clips (`docs/hero-video-brief.md`, on `phase2/hero-video-prompts`).
-   - **Ideas to make the first three seconds memorable:**
-     - a signature hero built from the key-art videos, with you in them;
-     - wider, poster-scale hero type;
-     - cutting the proofs scene, or folding it into Projects.
-6. **The journal's first entries** (yours to write; the pages are built).
-7. **Phase 3 (polish):**
-   - OG images per page (one default exists), RSS (once the journal has entries);
-   - remove the unused GSAP;
-   - responsive checks down to 360px; media weight;
-   - `scripts/encode-hero.sh`.
-8. **Before launch:**
-   - the deferred gate-3 design decisions;
-   - your photos and screenshots replacing the interim art;
-   - a critique round over the whole site.
+1. **Launch, together** (each step confirmed):
+   - merge this branch's PR into `main`;
+   - Cloudflare: Workers & Pages, Create application, import the GitHub repo. The Worker's name must be `portfolio-website` (as in `wrangler.jsonc`); build command `npm run build`; deploy command `npx wrangler deploy`;
+   - add `aryanbodhe.com` as a Custom Domain, and redirect `www` to it;
+   - Web Analytics; Search Console with the sitemap.
+2. **You, before launch:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site).
+3. **Claude:** the card servicing agent's full write-up, when you want it (the page says it's coming); the blind critique of round 12; a final critique and Lighthouse on a phone before launch; the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
+4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
+5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**
@@ -954,5 +955,5 @@ Branch `phase2/mobile-pass`. You weren't happy with the phone header after round
 - A Cal.com link (a free account with a 20-minute event).
 - Your domain choice (`aryanbodhe.com` is recommended, via Cloudflare Registrar).
 - The availability line.
-- A voice pass on all copy, including the two `[brackets]` in the About bio.
+- A voice pass on all copy.
 - Your list of changes to the built site.

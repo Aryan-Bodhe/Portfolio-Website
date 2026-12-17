@@ -12,6 +12,7 @@ import spans from "@/assets/art/spans.svg?raw";
 import pipelines from "@/assets/art/pipelines.svg?raw";
 import pieces from "@/assets/art/pieces.svg?raw";
 import solver from "@/assets/art/solver.svg?raw";
+import handoff from "@/assets/art/handoff.svg?raw";
 import spansPortrait from "@/assets/art/spans-portrait.svg?raw";
 import balltreePortrait from "@/assets/art/balltree-portrait.svg?raw";
 import pipelinesPortrait from "@/assets/art/pipelines-portrait.svg?raw";
@@ -47,14 +48,15 @@ const drawing = {
   solver: [900, 80, 1020, 541],
   balltree: [948, -139, 1084, 850],
   pipelines: [1288, 90, 632, 656],
+  handoff: [920, 70, 970, 580],
 }[art];
 const [dx, dy, dw, dh] = drawing;
 const bounds = `;--dx:${dx / 1920};--dy:${dy / 1080};--dw:${dw / 1920};--dh:${dh / 1080}`;
-const main = decorative({ routes, balltree, spans, pipelines, pieces, solver }[art]);
+const main = decorative({ routes, balltree, spans, pipelines, pieces, solver, handoff }[art]);
 const framed = frame === "thumb" ? main.replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, `viewBox="${drawing.join(" ")}" preserveAspectRatio="xMidYMid meet"`) : main;
 const svg = framed + (portrait ? decorative(portrait) : "");
 /* Focal point (0–1 of the artwork's width) kept in view on narrow screens. */
-const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78, pieces: 0.76, solver: 0.75 }[art];
+const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78, pieces: 0.76, solver: 0.75, handoff: 0.68 }[art];
 /* The phone frame's proportion and focal height (data-fy, written by gen-art), so CSS can draw
    it at the column's width and crop a short band around its focal point. */
 let phone = "";
@@ -375,6 +377,45 @@ if (portrait) {
     fill-opacity: 0.6;
   }
 
+  /* ---------- handoff: the requests coming in quiet, the settled ones brighter, the one handed to
+     a person in yellow, the way Lucy's trace shows the wait for a person */
+  .art--handoff :global(path) {
+    fill: none;
+    stroke-linecap: round;
+  }
+  .art--handoff :global(.in) {
+    stroke: var(--ink);
+    stroke-opacity: 0.28;
+    stroke-width: 1.6;
+  }
+  .art--handoff :global(.out path) {
+    stroke: var(--ink);
+    stroke-opacity: 0.5;
+    stroke-width: 1.6;
+  }
+  .art--handoff :global(.out circle) {
+    fill: var(--ink);
+    fill-opacity: 0.85;
+  }
+  .art--handoff :global(.hub circle:first-child) {
+    fill: var(--canvas);
+    stroke: var(--ink);
+    stroke-width: 2.5;
+  }
+  .art--handoff :global(.hub circle:last-child) {
+    fill: var(--ink);
+  }
+  .art--handoff :global(.wait path) {
+    stroke: var(--signal);
+    stroke-width: 4;
+    stroke-dasharray: 0.5 12;
+  }
+  .art--handoff :global(.wait circle) {
+    fill: var(--canvas);
+    stroke: var(--signal);
+    stroke-width: 3.5;
+  }
+
   /* ---------- pipelines: opacity falls off with distance from the failure (set per DAG) */
   .art--pipelines :global(.dag) {
     opacity: var(--o);
@@ -464,6 +505,31 @@ if (portrait) {
     .is-playing.art--solver :global(.line) {
       animation: fade-in 500ms var(--ease-out) both;
       animation-delay: calc(1000ms + (var(--i) - 9) * 350ms);
+    }
+
+    /* The requests come in and meet at the agent, go out settled one by one, and the one it hands
+       over reaches its person last. */
+    .is-playing.art--handoff :global(.in) {
+      stroke-dasharray: 1;
+      animation: draw 900ms var(--ease-out) both;
+      animation-delay: calc(var(--i) * 45ms);
+    }
+    .is-playing.art--handoff :global(.hub) {
+      animation: fade-in 400ms var(--ease-out) both;
+      animation-delay: 800ms;
+    }
+    .is-playing.art--handoff :global(.out path) {
+      stroke-dasharray: 1;
+      animation: draw 900ms var(--ease-out) both;
+      animation-delay: calc(1000ms + var(--i) * 45ms);
+    }
+    .is-playing.art--handoff :global(.out circle) {
+      animation: fade-in 300ms var(--ease-out) both;
+      animation-delay: calc(1700ms + var(--i) * 45ms);
+    }
+    .is-playing.art--handoff :global(.wait) {
+      animation: fade-in 500ms var(--ease-out) both;
+      animation-delay: 2500ms;
     }
 
     /* Waiting to be seen: blank, at the start of its draw. */

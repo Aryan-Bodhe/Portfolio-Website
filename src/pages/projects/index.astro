@@ -3,7 +3,8 @@
  * Every project on one page, in the same row each: a picture on columns 1–4 and the words on the
  * case studies' column. The first, Lucy, is the featured one: its row sits on a raised panel that
  * reaches into the page margin, so its columns still line up with the rest, and a starred
- * "Featured" sits by its title. A project shows its art, or a real screen where its `cover` says so;
+ * "Featured" sits by its title. A project whose write-up is still to come says "Coming soon" there
+ * instead, and links its short page as a preview. A project shows its art, or a real screen where its `cover` says so;
  * an art draws itself in each time it comes into view, and again under the pointer.
  */
 import { getCollection } from "astro:content";
@@ -26,6 +27,7 @@ const rows = (await getCollection("projects"))
     shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
     caseStudy: `/projects/${p.id}`,
     repo: p.data.repo,
+    soon: p.data.soon,
     featured: i === 0,
   }));
 
@@ -47,7 +49,7 @@ const schema = [
 <Base
   {schema}
   title="All projects"
-  description="Aryan Bodhe’s projects: Lucy, a modular coding agent harness; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
+  description="Aryan Bodhe’s projects: Lucy, a modular coding agent harness; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; a ball tree k-NN in C++; and a card servicing agent, designed for a hackathon."
 >
   <header class="page head">
     <h1 class="t-h1">All projects</h1>
@@ -66,11 +68,12 @@ const schema = [
                   <a href={r.caseStudy}>{r.title}</a>
                 </h2>
                 {r.featured && (
-                  <p class="featured">
+                  <p class="tag">
                     <Icon name="star" />
                     Featured
                   </p>
                 )}
+                {r.soon && <p class="tag">Coming soon</p>}
               </div>
               <p class="summary">{r.summary}</p>
               <p class="t-meta">{r.when}</p>
@@ -78,12 +81,20 @@ const schema = [
               <p class="links">
                 {/* The name says which case study; it starts with the visible words, so speech
                     input still finds it. */}
-                <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the case study: ${r.title}`}>
-                  Read the case study
-                </a>
-                <a class="link has-icon" href={r.repo}>
-                  <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
-                </a>
+                {r.soon ? (
+                  <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the preview: ${r.title}`}>
+                    Read the preview
+                  </a>
+                ) : (
+                  <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the case study: ${r.title}`}>
+                    Read the case study
+                  </a>
+                )}
+                {r.repo && (
+                  <a class="link has-icon" href={r.repo}>
+                    <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
+                  </a>
+                )}
               </p>
             </div>
           </li>
@@ -100,6 +111,10 @@ const schema = [
 </Base>
 
 <script>
+  // On a desktop, one wheel notch or key press brings the next project wholly into view (glide.ts).
+  import { initGlide } from "@/scripts/glide";
+  initGlide(".rows > li");
+
   // Each project's art draws itself in whenever it comes into view, as on the home page, and again
   // when a pointer comes onto it once its draw has finished.
   import { isDrawing, playArt, playOnView } from "@/scripts/art-play";
@@ -163,7 +178,8 @@ const schema = [
     align-items: center;
     gap: var(--s-2) var(--s-4);
   }
-  .featured {
+  /* "Featured" or "Coming soon", beside the title. */
+  .tag {
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
@@ -174,7 +190,7 @@ const schema = [
     line-height: var(--step--1-lh);
     color: var(--ink-2);
   }
-  .featured :global(.icon) {
+  .tag :global(.icon) {
     color: var(--ink);
   }
   .title a {

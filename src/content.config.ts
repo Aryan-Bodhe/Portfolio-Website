@@ -10,16 +10,19 @@ import { arts } from "@/config/site";
 /** One Markdown file per role. Frontmatter holds the facts; the body is the list of what was done. */
 const experience = defineCollection({
   loader: glob({ pattern: "*.md", base: "./src/content/experience" }),
-  schema: z.object({
-    org: z.string(),
-    role: z.string(),
-    /** First day of the first month (2026-05-01); only the month is shown. */
-    start: z.coerce.date(),
-    /** Leave out for a current role. */
-    end: z.coerce.date().optional(),
-    /** The one sentence that says what the role was about, set large. */
-    summary: z.string(),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      org: z.string(),
+      role: z.string(),
+      /** First day of the first month (2026-05-01); only the month is shown. */
+      start: z.coerce.date(),
+      /** Leave out for a current role. */
+      end: z.coerce.date().optional(),
+      /** The one sentence that says what the role was about, set large. */
+      summary: z.string(),
+      /** Aryan at the job, 4:5, graded by local/photos/grade.py. Only him: crop anyone else out. */
+      photo: z.object({ src: image(), alt: z.string() }).optional(),
+    }),
 });
 
 /**
@@ -41,7 +44,11 @@ const projects = defineCollection({
       /** Leave out for solo work. */
       team: z.string().optional(),
       stack: z.array(z.string()).min(1),
-      repo: z.url(),
+      /** Leave out until the code is public. */
+      repo: z.url().optional(),
+      /** True while the write-up isn't ready: Projects lists it with "Coming soon" and a short page
+          that says so, and the home page's carousel leaves it out. */
+      soon: z.boolean().default(false),
       /** Code-drawn art shown until real screenshots or video exist. */
       art: z.enum(arts),
       /** Real screens from the project, shown in its case study, each with a caption that says what it shows. */

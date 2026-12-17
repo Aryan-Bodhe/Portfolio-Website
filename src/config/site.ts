@@ -11,7 +11,7 @@ const WJ = "⁠";
 export const site = {
   name: "Aryan Bodhe",
   role: "AI engineer",
-  url: "https://aryanbodhe.com", // placeholder until the domain is bought (also astro.config.mjs)
+  url: "https://aryanbodhe.com", // bought 17 Dec 2026, on Cloudflare (also astro.config.mjs)
   description:
     "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET at Expedia, an agent that monitors, diagnoses and safely remediates Airflow pipelines, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
@@ -32,7 +32,7 @@ export const booking = {
 };
 
 /** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
-export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver"] as const;
+export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver", "handoff"] as const;
 export type HeroArt = (typeof arts)[number];
 
 export interface HeroSlide {

@@ -10,7 +10,8 @@
 import { getCollection } from "astro:content";
 import HeroArt from "@/components/hero/HeroArt.astro";
 
-const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+/* A project whose write-up is still to come is on Projects only. */
+const projects = (await getCollection("projects", (p) => !p.data.soon)).sort((a, b) => a.data.order - b.data.order);
 const total = projects.length;
 ---
 
