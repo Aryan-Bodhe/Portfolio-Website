@@ -7,13 +7,14 @@
  *
  * The proofs scene's night sky carries on behind the roles (Sky.astro) and fades out into
  * Projects. Each time the page comes down onto the first row (Expedia, where Aryan built COMET), a
- * comet streaks across the middle of the screen, in front of the words for that second or two: it
- * lights up small and far off a little left of centre, runs right while it drops a little, rounds a
- * wide bend, slowing through it, then swooshes left across the screen, growing and gathering speed
- * as it comes at you, and leaves past the left edge. Its pace comes from the curve itself (a script
- * reads how sharply the path turns at each point), so it never moves at one even speed. It is fixed to the screen, not
- * the page, so a glide onto the section (glide.ts) doesn't carry it along mid-flight. Coming back
- * up onto the row doesn't send one. Not under reduced motion: the sky is still then.
+ * comet streaks across the screen, behind the words and the photos: it lights up small and far off
+ * a little left of centre, high up, runs right while it drops a little, through the open sky above
+ * the row's sentence, rounds a wide bend near the right edge, slowing through it, then swooshes left
+ * across the screen, growing, thickening and gathering speed as it comes at you, and leaves past the
+ * left edge. Its pace comes from the curve itself (a script reads how sharply the path turns at each
+ * point), so it never moves at one even speed. It is fixed to the screen, not the page, so a glide
+ * onto the section (glide.ts) doesn't carry it along mid-flight. Coming back up onto the row doesn't
+ * send one. Not under reduced motion: the sky is still then.
  */
 import { getCollection, render } from "astro:content";
 import { Image } from "astro:assets";
@@ -22,21 +23,21 @@ import Sky from "@/components/Sky.astro";
 
 const roles = (await getCollection("experience")).sort((a, b) => b.data.start.valueOf() - a.data.start.valueOf());
 const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Content: (await render(role)).Content })));
+
+// The comet's tail, in sixteen layers from long, thin and faint to short and wide (lengths in the
+// path's 1000 units, widths in px from far off to nearest): fine steps, so no layer's end shows as
+// a notch once the tail is thick.
+const tail = Array.from({ length: 16 }, (_, i) => {
+  const t = i / 15;
+  const w1 = 1.5 + 14.4 * t;
+  return { l: Math.round(300 * (40 / 300) ** t), w0: (w1 * 0.15).toFixed(2), w1: w1.toFixed(2) };
+});
 ---
 
 <section class="experience scene" id="experience" aria-labelledby="experience-title" data-experience>
   <Sky seed={23} rows={14} class="experience-sky" />
   <svg class="comet" aria-hidden="true" focusable="false">
-    <path pathLength="1000" style="--l:300;--w0:0.22px;--w1:1.5px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:240;--w0:0.46px;--w1:3.1px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:192;--w0:0.7px;--w1:4.7px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:154;--w0:0.94px;--w1:6.3px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:123;--w0:1.19px;--w1:7.9px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:98;--w0:1.43px;--w1:9.5px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:79;--w0:1.66px;--w1:11.1px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:63;--w0:1.9px;--w1:12.7px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:50;--w0:2.15px;--w1:14.3px;--a:0.17"></path>
-    <path pathLength="1000" style="--l:40;--w0:2.38px;--w1:15.9px;--a:0.17"></path>
+    {tail.map(({ l, w0, w1 }) => <path pathLength="1000" style={`--l:${l};--w0:${w0}px;--w1:${w1}px`} />)}
   </svg>
   <span class="comet-head" aria-hidden="true"><span></span></span>
   <div class="page">
@@ -83,26 +84,28 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
     const layers = [...comet.querySelectorAll<SVGPathElement>("path")];
     const head = section.querySelector<HTMLElement>(".comet-head")!;
     const glow = head.firstElementChild as HTMLElement;
-    // The path, in this screen's pixels, kept to the middle half of the screen's height (on a tall,
-    // narrow screen, to a band a little taller than the screen is wide): from a little left of
-    // centre, right and a little down, round a wide bend at the right, then back across and down,
-    // off the left edge.
+    // The path, in this screen's pixels, kept to a band of the screen's height (on a tall, narrow
+    // screen, a band a little taller than the screen is wide): from a little left of centre, high
+    // up, right and a little down, above where the first row's sentence sits once you're reading it,
+    // round a wide bend near the right edge, then back across and down, off the left edge.
     const draw = () => {
       const { width: w, height: h } = comet.getBoundingClientRect();
       const band = Math.min(h, w * 1.1);
       const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(h / 2 + (y - 0.5) * band)}`;
       const d =
-        `M${at(0.42, 0.24)}C${at(0.66, 0.26)} ${at(0.92, 0.3)} ${at(0.89, 0.46)}` +
-        `C${at(0.86, 0.62)} ${at(0.58, 0.68)} ${at(-0.2, 0.74)}`;
+        `M${at(0.4, 0.13)}C${at(0.66, 0.15)} ${at(0.98, 0.2)} ${at(0.96, 0.4)}` +
+        `C${at(0.942, 0.58)} ${at(0.62, 0.66)} ${at(-0.2, 0.74)}`;
       comet.setAttribute("viewBox", `0 0 ${Math.round(w)} ${Math.round(h)}`);
       for (const layer of layers) layer.setAttribute("d", d);
       head.style.offsetPath = `path("${d}")`;
       return Math.min(w, h);
     };
     // When the head is where: the path in equal steps of length, each crossed at a speed that grows
-    // as the comet comes nearer and drops where the path bends (a bend of a fifth of the screen's
-    // shorter side halves it). "along" is in the path's 1000 units, and runs past its end while the
-    // tail (the longest layer, 300) follows the head off; "near" goes from 0, far off, to 1.
+    // as the comet comes nearer and drops where the path bends (a turn whose radius is a third of
+    // the screen's shorter side halves it). "along" is in the path's 1000 units, and runs past its end while the
+    // tail (the longest layer, 300) follows the head off; "near" goes from 0, far off, to 1. Once
+    // past the bend's sharpest point it also thickens, by half again over the next fifth of the
+    // path ("thick"), so the swoosh carries more weight than the run in.
     const TAIL = 300;
     const plan = (side: number) => {
       const path = layers[0]!;
@@ -119,13 +122,16 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
         const around = turn.slice(Math.max(0, i - 6), i + 7);
         return around.reduce((sum, v) => sum + v, 0) / around.length;
       });
+      const peak = bend.indexOf(Math.max(...bend));
       const steps = [];
       let time = 0;
       for (let i = 0; i <= n + (n * TAIL) / 1000; i++) {
         const along = Math.min(i, n) / n;
-        const speed = (0.35 + 1.65 * along ** 1.6) / (1 + (bend[i] ?? 0) * side * 0.2);
+        const speed = (0.35 + 1.65 * along ** 1.6) / (1 + (bend[i] ?? 0) * side * 0.35);
         if (i > 0) time += 1 / speed;
-        steps.push({ time, along: (i / n) * 1000, near: along ** 1.4 });
+        const past = Math.min(1, Math.max(0, (i - peak) / (n * 0.2)));
+        const thick = 1 + 0.5 * past * past * (3 - 2 * past);
+        steps.push({ time, along: (i / n) * 1000, near: along ** 1.4, thick });
       }
       return steps.map((s) => ({ ...s, at: s.time / time }));
     };
@@ -146,7 +152,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
           steps.map((s) => ({
             offset: s.at,
             strokeDashoffset: `${l! - s.along}px`,
-            strokeWidth: `${(w0! + (w1! - w0!) * s.near) * scale}px`,
+            strokeWidth: `${(w0! + (w1! - w0!) * s.near) * s.thick * scale}px`,
           })),
           timing,
         );
@@ -156,7 +162,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
         timing,
       );
       glow.animate(
-        steps.map((s) => ({ offset: s.at, scale: `${0.15 + 1.45 * s.near}` })),
+        steps.map((s) => ({ offset: s.at, scale: `${(0.15 + 1.45 * s.near) * s.thick}` })),
         timing,
       );
       section.classList.add("comet-on");
@@ -171,8 +177,9 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
 </script>
 
 <style>
-  /* The sky sits behind the words, the comet in front of them: the section's own stacking context
-     keeps both above the page's black, and under the proofs cards above and the dock. */
+  /* Back to front: the sky, the text's plates, the comet, then the words and photos. The section's
+     own stacking context keeps all of it above the page's black, and under the proofs cards above
+     and the dock. */
   .experience {
     --comet-scale: 1; /* its widths */
     position: relative; /* the sky's frame */
@@ -184,7 +191,8 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
     mask-image: linear-gradient(to bottom, #000 calc(100% - 50svh), transparent);
   }
   /* No star inside the words, where a dot would read as a mark on a letter: each block of text sits
-     on a plate of the page's black with a soft edge, so the stars thin out around it. */
+     on a plate of the page's black with a soft edge, so the stars thin out around it. The comet
+     flies over the plates, so it stays in sight as it passes behind the letters. */
   .experience h2,
   .who,
   .summary,
@@ -203,15 +211,16 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
     box-shadow: 0 0 var(--s-5) var(--s-3) var(--canvas);
     pointer-events: none;
   }
-  /* The comet's tail is one curve drawn ten times over, every layer ending at the head: long, thin
+  /* The comet's tail is one curve drawn sixteen times over, every layer ending at the head: long, thin
      and faint, down to short and wide, so where they overlap near the head it is bright and broad,
      and it tapers and fades behind. Every layer's dash moves along the curve at once, and thickens
      as it comes nearer. Before and after a flight each dash is off the curve's ends, so nothing
      shows. The head is a soft ball of light that rides the same curve (a CSS motion path) at the
      same pace, and swells as it comes. The script below plays all of it, from one plan. */
   .comet {
+    --a: 0.11; /* each layer's share of the light: sixteen stack to about 0.85 near the head */
     position: fixed;
-    z-index: 1;
+    z-index: -1;
     inset: 0;
     width: 100%;
     height: 100%;
@@ -229,7 +238,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   }
   .comet-head {
     position: fixed;
-    z-index: 1;
+    z-index: -1;
     left: 0;
     top: 0;
     width: calc(var(--s-9) * var(--comet-scale));
