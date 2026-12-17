@@ -29,7 +29,8 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
 
     <div class="page body">
       {/* On a phone the photo comes first, under the title, then these words, the story, and the
-          facts last (see the phone styles). */}
+          facts last. On a tablet the photo and the facts share a row above the words (see the
+          styles). */}
       <div class="prose lead">
         <Intro />
       </div>
@@ -39,7 +40,7 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
           src={mountains}
           alt="Aryan Bodhe in profile on a mountain ledge, prayer flags strung below him and clouds behind."
           widths={[480, 960, 1440]}
-          sizes="(max-width: 767px) 92vw, 30vw"
+          sizes="(max-width: 767px) 92vw, (max-width: 1023px) 38vw, 30vw"
         />
         <dl class="facts">
           <div>
@@ -194,8 +195,8 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     padding-block: var(--s-4);
     border-top: 1px solid var(--line-2);
   }
-  /* The rows are set at body weight in --ink-2, a step under the degree, so the degree leads
-     and the ranks back it up rather than outweigh it. */
+  /* The rows are set at body size, a step under the degree, so the degree leads. In each row the
+     result is in full white and the exam's name in grey: the number is what a reader looks for. */
   .rank dt,
   .result {
     font-size: var(--step-0);
@@ -203,6 +204,7 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     color: var(--ink-2);
   }
   .result {
+    color: var(--ink);
     text-align: right;
     white-space: nowrap;
   }
@@ -215,20 +217,40 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     color: var(--ink-3);
   }
 
-  /* Below 1024 the words start on column 5, so the side gives up a column: one gutter between the
-     photo's edge and the text crowded it. */
-  @media (max-width: 1023px) {
-    .side {
-      grid-column: 1 / span 3;
+  /* Tablets: a side column would shrink the photo to a thumbnail and wrap the languages, so the
+     photo and the facts share a row under the title, the facts at the photo's foot, and the words
+     run beneath at their full measure. */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .body {
+      grid-template-rows: auto auto auto;
     }
-    .lead,
+    .side {
+      display: contents;
+    }
+    .photo {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+    }
+    .facts {
+      grid-column: 7 / -1;
+      grid-row: 1;
+      align-self: end;
+      position: static;
+      margin-top: 0;
+    }
+    .lead {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-top: var(--s-7);
+    }
     .story {
-      grid-column: 5 / -1;
+      grid-column: 1 / -1;
+      grid-row: 3;
     }
   }
   /* Phones: one column. The photo under the title, then the introduction and the story without a
-     break, then languages and links under a hairline. Between the introduction and the story the
-     facts split the reading in two. */
+     break, then languages and links: between the introduction and the story, the facts would
+     split the reading in two. */
   @media (max-width: 767px) {
     .body {
       display: flex;
@@ -244,12 +266,11 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
       object-position: 60% 50%;
       margin-bottom: var(--s-6);
     }
+    /* No rule of their own: the ledger's last hairline already closes the story above them. */
     .facts {
       order: 1;
       position: static;
-      margin-top: var(--s-7);
-      padding-top: var(--s-5);
-      border-top: 1px solid var(--line-2);
+      margin-top: var(--s-8);
     }
   }
   @media (prefers-reduced-motion: reduce) {

@@ -98,8 +98,9 @@ const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
      breaks from its number. Two side by side where the column has room for both, else stacked. */
   .facts {
     display: grid;
-    /* 18rem holds the longest line, "B.Tech in Mathematics and Computing", at body size. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+    /* 15rem holds each detail line on one line and keeps the pair side by side down to 1024, so
+       the section ends above the dock there; the degree's name may wrap. */
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     gap: var(--s-4) var(--gutter);
     margin-top: var(--s-7);
     padding-top: var(--s-5);
