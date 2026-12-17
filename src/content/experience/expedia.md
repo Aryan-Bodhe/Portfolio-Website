@@ -6,7 +6,7 @@ end: 2026-07-01
 summary: "I built and shipped COMET, an AI agent that on-call engineers use to monitor, diagnose and safely remediate data pipelines from Slack."
 photo:
   src: ../../assets/photos/expedia.jpg
-  alt: "Aryan in Expedia’s office during the internship, a headset round his neck, making a peace sign over his laptop."
+  alt: "Aryan smiling with two thumbs up beside a wood and brick wall mural, during his Expedia internship."
 ---
 
 - It handles **106** Airflow pipelines at about **$0.10** a request, and answers in **15&nbsp;s** at the median and **24&nbsp;s** at the 99th&nbsp;percentile, as measured in LangSmith.

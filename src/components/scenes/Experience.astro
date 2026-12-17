@@ -7,10 +7,11 @@
  *
  * The proofs scene's night sky carries on behind the roles (Sky.astro) and fades out into
  * Projects. Each time the page comes down onto the first row (Expedia, where Aryan built COMET), a
- * comet streaks across the screen, in front of the words for that second or two: it lights up small
- * and far off near the top right, bows a little to the right, then sweeps down and across in one
- * wide arc, growing and speeding up as it comes at you, and leaves past the foot of the left edge.
- * It comes out from behind the COMET card above. It is fixed to the screen, not
+ * comet streaks across the middle of the screen, in front of the words for that second or two: it
+ * lights up small and far off a little left of centre, runs right while it drops a little, rounds a
+ * wide bend, slowing through it, then swooshes left across the screen, growing and gathering speed
+ * as it comes at you, and leaves past the left edge. Its pace comes from the curve itself (a script
+ * reads how sharply the path turns at each point), so it never moves at one even speed. It is fixed to the screen, not
  * the page, so a glide onto the section (glide.ts) doesn't carry it along mid-flight. Coming back
  * up onto the row doesn't send one. Not under reduced motion: the sky is still then.
  */
@@ -37,7 +38,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
     <path pathLength="1000" style="--l:50;--w0:2.15px;--w1:14.3px;--a:0.17"></path>
     <path pathLength="1000" style="--l:40;--w0:2.38px;--w1:15.9px;--a:0.17"></path>
   </svg>
-  <span class="comet-head" aria-hidden="true"></span>
+  <span class="comet-head" aria-hidden="true"><span></span></span>
   <div class="page">
     <h2 class="t-h2" id="experience-title">Experience</h2>
     <ol role="list" class="roles">
@@ -53,7 +54,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
                   class="photo"
                   src={photo.src}
                   alt={photo.alt}
-                  widths={[240, 420]}
+                  widths={[320, 640]}
                   sizes="(max-width: 767px) 7.5rem, 20rem"
                 />
               )}
@@ -79,21 +80,85 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   const first = section?.querySelector(".role");
   if (section && first && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
     const comet = section.querySelector<SVGSVGElement>(".comet")!;
+    const layers = [...comet.querySelectorAll<SVGPathElement>("path")];
     const head = section.querySelector<HTMLElement>(".comet-head")!;
-    // The path, in this screen's pixels: one wide, gentle arc from near the top right corner, bowing
-    // a little to the right, down and across to past the foot of the left edge.
+    const glow = head.firstElementChild as HTMLElement;
+    // The path, in this screen's pixels, kept to the middle half of the screen's height (on a tall,
+    // narrow screen, to a band a little taller than the screen is wide): from a little left of
+    // centre, right and a little down, round a wide bend at the right, then back across and down,
+    // off the left edge.
     const draw = () => {
       const { width: w, height: h } = comet.getBoundingClientRect();
-      const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(y * h)}`;
-      const d = `M${at(0.78, 0.07)}C${at(0.95, 0.4)} ${at(0.6, 0.8)} ${at(-0.2, 0.9)}`;
+      const band = Math.min(h, w * 1.1);
+      const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(h / 2 + (y - 0.5) * band)}`;
+      const d =
+        `M${at(0.42, 0.24)}C${at(0.66, 0.26)} ${at(0.92, 0.3)} ${at(0.89, 0.46)}` +
+        `C${at(0.86, 0.62)} ${at(0.58, 0.68)} ${at(-0.2, 0.74)}`;
       comet.setAttribute("viewBox", `0 0 ${Math.round(w)} ${Math.round(h)}`);
-      for (const layer of comet.querySelectorAll("path")) layer.setAttribute("d", d);
+      for (const layer of layers) layer.setAttribute("d", d);
       head.style.offsetPath = `path("${d}")`;
+      return Math.min(w, h);
+    };
+    // When the head is where: the path in equal steps of length, each crossed at a speed that grows
+    // as the comet comes nearer and drops where the path bends (a bend of a fifth of the screen's
+    // shorter side halves it). "along" is in the path's 1000 units, and runs past its end while the
+    // tail (the longest layer, 300) follows the head off; "near" goes from 0, far off, to 1.
+    const TAIL = 300;
+    const plan = (side: number) => {
+      const path = layers[0]!;
+      const n = 120;
+      const step = path.getTotalLength() / n;
+      const points = Array.from({ length: n + 1 }, (_, i) => path.getPointAtLength(i * step));
+      const turn = points.map((p, i) => {
+        const [a, b] = [points[i - 1], points[i + 1]];
+        if (!a || !b) return 0;
+        const angle = Math.abs(Math.atan2(b.y - p.y, b.x - p.x) - Math.atan2(p.y - a.y, p.x - a.x));
+        return Math.min(angle, 2 * Math.PI - angle) / step;
+      });
+      const bend = turn.map((_, i) => {
+        const around = turn.slice(Math.max(0, i - 6), i + 7);
+        return around.reduce((sum, v) => sum + v, 0) / around.length;
+      });
+      const steps = [];
+      let time = 0;
+      for (let i = 0; i <= n + (n * TAIL) / 1000; i++) {
+        const along = Math.min(i, n) / n;
+        const speed = (0.35 + 1.65 * along ** 1.6) / (1 + (bend[i] ?? 0) * side * 0.2);
+        if (i > 0) time += 1 / speed;
+        steps.push({ time, along: (i / n) * 1000, near: along ** 1.4 });
+      }
+      return steps.map((s) => ({ ...s, at: s.time / time }));
     };
     const fly = () => {
-      draw();
-      section.classList.remove("comet-on");
-      void section.offsetWidth; // restart the animation
+      const side = draw();
+      for (const a of [...layers, head, glow].flatMap((el) => el.getAnimations())) a.cancel();
+      const style = getComputedStyle(section);
+      const scale = parseFloat(style.getPropertyValue("--comet-scale")) || 1;
+      const timing: KeyframeAnimationOptions = {
+        duration: parseFloat(style.getPropertyValue("--dur-comet")) * 1000,
+        easing: "linear",
+        fill: "forwards",
+      };
+      const steps = plan(side);
+      for (const layer of layers) {
+        const [l, w0, w1] = ["--l", "--w0", "--w1"].map((p) => parseFloat(layer.style.getPropertyValue(p)));
+        layer.animate(
+          steps.map((s) => ({
+            offset: s.at,
+            strokeDashoffset: `${l! - s.along}px`,
+            strokeWidth: `${(w0! + (w1! - w0!) * s.near) * scale}px`,
+          })),
+          timing,
+        );
+      }
+      head.animate(
+        steps.map((s) => ({ offset: s.at, offsetDistance: `${Math.min(s.along / 10, 100)}%`, opacity: Math.min(1, s.at / 0.05) })),
+        timing,
+      );
+      glow.animate(
+        steps.map((s) => ({ offset: s.at, scale: `${0.15 + 1.45 * s.near}` })),
+        timing,
+      );
       section.classList.add("comet-on");
     };
     new IntersectionObserver(
@@ -143,7 +208,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
      and it tapers and fades behind. Every layer's dash moves along the curve at once, and thickens
      as it comes nearer. Before and after a flight each dash is off the curve's ends, so nothing
      shows. The head is a soft ball of light that rides the same curve (a CSS motion path) at the
-     same pace, and swells as it comes. */
+     same pace, and swells as it comes. The script below plays all of it, from one plan. */
   .comet {
     position: fixed;
     z-index: 1;
@@ -175,8 +240,7 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
   }
   /* It swells on a layer of its own: a scale on the head itself would scale its place on the path
      too, and pull it off the tail. */
-  .comet-head::before {
-    content: "";
+  .comet-head > span {
     position: absolute;
     inset: 0;
     border-radius: 50%;
@@ -188,61 +252,6 @@ const entries = await Promise.all(roles.map(async (role) => ({ ...role.data, Con
       transparent 70%
     );
     scale: 0.15;
-  }
-  .comet-on .comet path {
-    animation: comet var(--dur-comet) var(--ease-approach) both;
-  }
-  .comet-on .comet-head {
-    animation: comet-head var(--dur-comet) var(--ease-approach) both;
-  }
-  .comet-on .comet-head::before {
-    animation: comet-swell var(--dur-comet) var(--ease-approach) both;
-  }
-  /* From just before the curve's start to past its end, tail and all (the longest layer is 300).
-     The head leaves the screen about 70% of the way through, so it is at its broadest by then. */
-  @keyframes comet {
-    from {
-      stroke-dashoffset: calc(var(--l) * 1px);
-      stroke-width: calc(var(--w0) * var(--comet-scale));
-    }
-    70% {
-      stroke-width: calc(var(--w1) * var(--comet-scale));
-    }
-    to {
-      stroke-dashoffset: calc((var(--l) - 1300) * 1px);
-      stroke-width: calc(var(--w1) * var(--comet-scale));
-    }
-  }
-  /* In step with the dashes: 130% of the way is where they end, and past 100% the head waits at the
-     curve's end, off the screen. */
-  @keyframes comet-head {
-    from {
-      offset-distance: 0%;
-      opacity: 0;
-    }
-    4% {
-      opacity: 1;
-    }
-    to {
-      offset-distance: 130%;
-      opacity: 1;
-    }
-  }
-  /* Far off it barely grows; close, it grows fast, as a thing coming at you does. */
-  @keyframes comet-swell {
-    from {
-      scale: 0.15;
-    }
-    35% {
-      scale: 0.4;
-    }
-    55% {
-      scale: 0.9;
-    }
-    70%,
-    to {
-      scale: 1.6;
-    }
   }
   .roles {
     margin-top: var(--s-7);
