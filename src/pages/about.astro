@@ -1,0 +1,281 @@
+---
+/**
+ * /about: the whole of About, which the home page keeps to two paragraphs, a portrait and a way
+ * here. Laid out like a case study: the title, then the Experience grid, with a photo and the
+ * facts (languages, links) on columns 1–4, the facts staying in view, and the words from column 6:
+ * the introduction the home page shows (src/data/about-intro.md), the rest of the story
+ * (src/data/about.md; the [brackets] are Aryan's to fill) and his education, the full ledger of
+ * entrance-exam ranks.
+ */
+import { Image } from "astro:assets";
+import Base from "@/layouts/Base.astro";
+import Footer from "@/components/Footer.astro";
+import Icon from "@/components/Icon.astro";
+import { Content as Intro } from "@/data/about-intro.md";
+import { Content as Story } from "@/data/about.md";
+import mountains from "@/assets/photos/mountains.jpg";
+import { site } from "@/config/site";
+import { degree, ranks } from "@/data/education";
+
+/** From the résumé, one to a line: as a run-on list it wrapped raggedly in a narrow column. */
+const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)", "Japanese (beginner)"];
+---
+
+<Base title="About" description="Aryan Bodhe: what he builds, how he works, where he studied and where to find him.">
+  <article>
+    <header class="page head">
+      <h1 class="t-h1">About</h1>
+    </header>
+
+    <div class="page body">
+      {/* On a phone the photo comes first, under the title, then these words, the story, and the
+          facts last. On a tablet the photo and the facts share a row above the words (see the
+          styles). */}
+      <div class="prose lead">
+        <Intro />
+      </div>
+      <div class="side">
+        <Image
+          class="photo"
+          src={mountains}
+          alt="Aryan Bodhe in profile on a mountain ledge, prayer flags strung below him and clouds behind."
+          widths={[480, 960, 1440]}
+          sizes="(max-width: 767px) 92vw, (max-width: 1023px) 38vw, 30vw"
+        />
+        <dl class="facts">
+          <div>
+            <dt>Languages</dt>
+            <dd>{languages.map((l) => <span class="language">{l}</span>)}</dd>
+          </div>
+          <div>
+            <dt>Elsewhere</dt>
+            <dd class="elsewhere">
+              <a class="link has-icon" href={site.socials.github}><Icon name="github" />GitHub</a>
+              <a class="link has-icon" href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a>
+            </dd>
+          </div>
+        </dl>
+      </div>
+      <div class="story">
+        <div class="prose">
+          <Story />
+        </div>
+        {/* Its own id, so the Ask console's "See education" lands on it. */}
+        <section class="education" id="education" aria-labelledby="education-title">
+          <h2 class="t-h3" id="education-title">Education</h2>
+          <p class="degree">{degree.award} in {degree.programme}</p>
+          <p class="school">{degree.schoolFull}, {degree.years}</p>
+          <h3 class="ranks-title">Entrance exams</h3>
+          <dl class="ranks">
+            {
+              ranks.map((r) => (
+                <div class="rank">
+                  <dt>{r.exam}</dt>
+                  <dd class="result">{r.result}</dd>
+                  <dd class="what">{r.what}</dd>
+                </div>
+              ))
+            }
+          </dl>
+        </section>
+      </div>
+    </div>
+  </article>
+  <Footer slot="footer" />
+</Base>
+
+<style>
+  /* Clear the site header, which sits over the top of every page. */
+  .head {
+    padding-top: var(--page-top);
+  }
+  .body {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    column-gap: var(--gutter);
+    margin-top: var(--s-8);
+    margin-bottom: var(--scene-y);
+  }
+  .lead {
+    grid-column: 6 / -1;
+    grid-row: 1;
+    max-width: var(--measure);
+    margin-bottom: var(--s-4); /* the prose's own gap between paragraphs: the story reads on from it */
+    color: var(--ink-2);
+  }
+  /* The opening paragraph is the introduction, set a step larger and in full white. */
+  .lead :global(p:first-child) {
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .side {
+    grid-column: 1 / span 4;
+    grid-row: 1 / span 2;
+  }
+  .photo {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  /* The facts stay in view beside the story, as on a case study. */
+  .facts {
+    position: sticky;
+    top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
+    display: grid;
+    gap: var(--s-4);
+    margin-top: var(--s-6);
+    transition: top var(--dur-reveal) var(--ease-out);
+  }
+  dt {
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+  dd {
+    color: var(--ink);
+  }
+  .language {
+    display: block;
+  }
+  /* Each link carries its mark, so they need space between them, not a comma. */
+  .elsewhere {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2) var(--s-5);
+  }
+  .story {
+    grid-column: 6 / -1;
+    grid-row: 2;
+    min-width: 0;
+    max-width: var(--measure);
+    color: var(--ink-2);
+  }
+  .education {
+    margin-top: var(--s-8);
+  }
+  .education h2 {
+    color: var(--ink);
+  }
+  .degree {
+    margin-top: var(--s-5);
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .school {
+    margin-top: var(--s-1);
+    color: var(--ink-2);
+  }
+  .ranks-title {
+    margin-top: var(--s-6);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    font-weight: var(--w-meta);
+    color: var(--ink-3);
+  }
+  /* A ledger: each exam and its result on one line, what the exam is beneath, a hairline above each. */
+  /* No closing rule: with the footer's rule after it, the space between read as a blank row. */
+  .ranks {
+    margin-top: var(--s-2);
+  }
+  .rank {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--s-4);
+    row-gap: var(--s-1);
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  /* The rows are set at body size, a step under the degree, so the degree leads. In each row the
+     result is in full white and the exam's name in grey: the number is what a reader looks for. */
+  .rank dt,
+  .result {
+    font-size: var(--step-0);
+    line-height: var(--step-0-lh);
+    color: var(--ink-2);
+  }
+  .result {
+    color: var(--ink);
+    text-align: right;
+    white-space: nowrap;
+  }
+  /* What the exam is, in meta type under it: a step down, so each row reads as one entry rather
+     than two equal grey lines. */
+  .what {
+    grid-column: 1 / -1;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+
+  /* Tablets: a side column would shrink the photo to a thumbnail and wrap the languages, so the
+     photo and the facts share a row under the title, the facts at the photo's foot, and the words
+     run beneath at their full measure. */
+  @media (min-width: 768px) and (max-width: 1023px) {
+    .body {
+      grid-template-rows: auto auto auto;
+    }
+    .side {
+      display: contents;
+    }
+    .photo {
+      grid-column: 1 / span 5;
+      grid-row: 1;
+    }
+    .facts {
+      grid-column: 7 / -1;
+      grid-row: 1;
+      align-self: end;
+      position: static;
+      margin-top: 0;
+    }
+    .lead {
+      grid-column: 1 / -1;
+      grid-row: 2;
+      margin-top: var(--s-7);
+    }
+    .story {
+      grid-column: 1 / -1;
+      grid-row: 3;
+    }
+  }
+  /* Phones: one column. The photo under the title, then the introduction and the story without a
+     break, then languages and links: between the introduction and the story, the facts would
+     split the reading in two. */
+  @media (max-width: 767px) {
+    .body {
+      display: flex;
+      flex-direction: column;
+      margin-top: var(--s-5);
+    }
+    .side {
+      display: contents;
+    }
+    .photo {
+      order: -1;
+      aspect-ratio: 1;
+      object-position: 60% 50%;
+      margin-bottom: var(--s-6);
+    }
+    /* No rule of their own: the space and the Languages label start them, as on a case study. */
+    .facts {
+      order: 1;
+      position: static;
+      margin-top: var(--s-8);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .facts {
+      transition: none;
+    }
+  }
+</style>

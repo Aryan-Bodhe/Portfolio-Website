@@ -148,7 +148,7 @@ export const runs: TraceRun[] = [
     ],
     answer: "He wants to know why a method works before he builds on it.",
     actions: [
-      { kind: "link", label: "See education", href: "#education" },
+      { kind: "link", label: "See education", href: "/about#education" },
       { kind: "link", label: "Read about the Ball Tree", href: "/projects/ball-tree" },
     ],
   },

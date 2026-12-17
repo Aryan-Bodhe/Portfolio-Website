@@ -211,26 +211,42 @@ test.describe("home", () => {
     ]);
   });
 
-  test("education: a part of About, the degree and then the entrance-exam ranks, the IIT one first", async ({ page }) => {
+  test("about: the home page keeps it short, with the degree and IIT rank, and leads on to /about", async ({ page }) => {
     await page.goto("/");
-    const section = page.locator("#about #education");
-    await expect(section.getByRole("heading", { level: 3 })).toHaveText("Education");
+    const about = page.locator("#about");
+    await expect(about.locator(".intro p")).toHaveCount(2);
+    await expect(about.locator("img.portrait")).toHaveAttribute("alt", /Aryan Bodhe/);
+    await expect(about.locator("dd")).toHaveText([/B\.Tech in Mathematics and\sComputing\s*IIT\sHyderabad/, /JEE\sAdvanced\s*All-\u2060?India rank 2,415/]);
+    // The story and the full ledger are on /about, not here.
+    await expect(about).not.toContainText("Expedia");
+    await expect(about.locator("#education")).toHaveCount(0);
+    await about.getByRole("link", { name: "Read more about me" }).click();
+    await expect(page).toHaveURL(/\/about\/?$/);
+    await expect(page.locator("h1")).toHaveText("About");
+  });
+
+  test("/about: the story, then education, the degree and then the entrance-exam ranks, the IIT one first", async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.goto("/about");
+    await expect(page.locator(".lead p").first()).toContainText("I’m Aryan Bodhe");
+    await expect(page.locator(".story")).toContainText("COMET");
+    await expect(page.locator("img.photo")).toHaveAttribute("alt", /Aryan Bodhe/);
+    const section = page.locator("#education");
+    await expect(section.getByRole("heading", { level: 2 })).toHaveText("Education");
     await expect(section.locator(".degree")).toHaveText(/B\.Tech in Mathematics and\sComputing/);
     await expect(section.locator("dt")).toHaveText(["JEE\u00A0Advanced", "JEE\u00A0Main", "UGEE", "MHT-\u2060CET"]);
     // The hackathon prize is the equation solver's, told in its line on its slide, not here.
     await expect(section).not.toContainText("Innov");
-    await expect(page.locator("#projects")).toContainText(/third prize at IIT\sHyderabad’s Innov-\u2060AI-\u2060thon/);
+    await expect(page.getByRole("link", { name: "GitHub" }).first()).toHaveAttribute("href", /github\.com\/Aryan-Bodhe/);
+    expect(errors).toEqual([]);
   });
 
-  test("about: its title stays at the side while the words scroll past", async ({ page, isMobile }) => {
-    test.skip(isMobile, "on phones the title sits above the words");
-    await page.goto("/");
-    const about = page.locator("#about");
-    const start = await about.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), start + 300);
-    await page.waitForTimeout(100);
-    const titleTop = await page.locator("#about-title").evaluate((el) => el.getBoundingClientRect().top);
-    expect(titleTop).toBeGreaterThan(0);
+  test("/about has no serious accessibility violations", async ({ page }) => {
+    await page.goto("/about");
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
   });
 
   test("projects: a loop that opens on Lucy, with the last project at the left", async ({ page }) => {
