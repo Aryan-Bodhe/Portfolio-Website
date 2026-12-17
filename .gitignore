@@ -19,4 +19,7 @@ playwright-report/
 # raw hero video sources (encoded outputs are committed)
 src/assets/hero/raw/
 
+# Aryan's private working files (see CLAUDE.md): the full résumé, photo originals, the plan
+/local/
+
 .DS_Store

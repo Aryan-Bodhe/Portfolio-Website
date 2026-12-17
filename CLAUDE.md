@@ -5,7 +5,7 @@ Aryan's primary home on the web, replacing LinkedIn. The audience is recruiters,
 Sources of truth:
 - `docs/design.md`: the design system and the banned and required lists.
 - `docs/handoff.md`: current state and next steps.
-- `~/.claude/plans/wild-noodling-planet.md`: the approved plan.
+- `local/plan.md`: the approved plan (a copy of `~/.claude/plans/wild-noodling-planet.md`; `local/` is explained under Environment quirks).
 
 ## Start of every session
 1. Read `docs/handoff.md`. It says where work stopped and what comes next.
@@ -36,7 +36,7 @@ Sources of truth:
 
 ## Rules that are easy to break
 - **Phase gates:** don't start phase 2 until Aryan signs off phase 1 (gate 3). The handoff lists the sign-off questions.
-- **Facts:** use only Aryan's résumé (`~/Desktop/Corporate/Resume_Aryan_Bodhe.pdf`, Jul 2026) and his public GitHub repos. Describe Expedia/COMET at résumé level only, with no internals. Leave out CGPA and school marks.
+- **Facts:** use only Aryan's résumé (`local/resume/`: the phone-free export of 17 Dec 2026, and the full Jul 2026 one) and his public GitHub repos. Describe Expedia/COMET at résumé level only, with no internals. Leave out CGPA and school marks.
 - **Privacy:**
   - Never put his phone number on the site.
   - The public `resume.pdf` must be a phone-free version that he exports.
@@ -55,3 +55,10 @@ Sources of truth:
 - Lightning CSS collapses a prefixed and unprefixed `backdrop-filter` pair into the `-webkit-` one only, which Chrome ignores.
 - Lightning CSS also folds `animation-timeline` into an `animation` shorthand in the same rule, which browsers reject. Set the timeline in a separate rule (see `Proofs.astro`).
 - The global reset caps `svg` at `max-width: 100%`. Hero art overrides it.
+- **`local/`** (gitignored) holds everything this project uses from elsewhere on Aryan's PC, so work from there instead of paths across his machine. Copy in anything new you need.
+  - `plan.md`: the plan.
+  - `resume/`: the full résumé has his phone number, so it never leaves this folder.
+  - `photos/originals/`: his HEIC originals.
+  - `photos/work/`: the cropped and retouched sources.
+  - `photos/grade.py`: writes `src/assets/photos/` with the site's grade.
+  - Never commit `local/`, and never quote it in public files.
