@@ -1,7 +1,7 @@
 ---
 /**
  * Let’s talk: how a freelance agent build usually goes, as four steps side by side (a real sequence,
- * so they are numbered), then the ways to start: book a call (or email, until there is a Cal.com
+ * so they are numbered), then the ways to start: book a call (or email, if there is no Cal.com
  * link), copy the address, or read it. The page's last scene before the footer.
  *
  * The steps play through each time they come into view: all dimmed, then each lights in turn while
@@ -15,7 +15,7 @@ import { booking, site } from "@/config/site";
 const steps = [
   {
     title: "Scope",
-    text: "A 20-minute call about the work you want off your plate. I’ll tell you what an agent can safely take on, and what it shouldn’t.",
+    text: "A 30-minute call about the work you want off your plate. I’ll tell you what an agent can safely take on, and what it shouldn’t.",
   },
   {
     title: "Prototype",
@@ -54,7 +54,7 @@ const steps = [
     <div class="start">
       <div class="actions">
         <a class="btn btn--solid btn--lg" href={booking.href}>
-          {booking.isCal ? "Book a 20-minute call" : "Email me about a project"}
+          {booking.isCal ? "Book a 30-minute call" : "Email me about a project"}
         </a>
         <button class="btn btn--lg" type="button" data-copy-email={site.email} data-done-label="Email copied">
           Copy email

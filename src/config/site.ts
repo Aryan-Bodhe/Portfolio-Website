@@ -15,8 +15,8 @@ export const site = {
   description:
     "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET, an incident-triage agent for Airflow pipelines, at Expedia, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
-  /** Cal.com booking link. Null until Aryan creates the event; the UI falls back to email. */
-  calUrl: null as string | null,
+  /** Cal.com booking link for a 30-minute call. Set it to null and the UI falls back to email. */
+  calUrl: "https://cal.com/aryan-bodhe-ozwras/30min" as string | null,
   resumePath: "/resume.pdf",
   availability: "Open to freelance agent builds",
   socials: {
