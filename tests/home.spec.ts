@@ -564,34 +564,82 @@ test.describe("home", () => {
     }
   });
 
-  test("the proofs scene sits in a twinkling sky, hidden from screen readers", async ({ page }) => {
+  test("the proofs scene and Experience sit in a twinkling sky, hidden from screen readers", async ({ page }) => {
     await page.goto("/");
-    const sky = page.locator(".proofs .sky");
-    await expect(sky).toHaveAttribute("aria-hidden", "true");
-    const stars = await sky.locator(".star").count();
-    expect(stars).toBeGreaterThan(30);
-    const twinkling = await sky.locator(".twinkle").evaluateAll((els) => els.filter((el) => el.getAnimations().length > 0).length);
-    expect(twinkling).toBeGreaterThan(5);
+    for (const where of [".proofs", "#experience"]) {
+      const sky = page.locator(`${where} .sky`);
+      await expect(sky).toHaveAttribute("aria-hidden", "true");
+      expect(await sky.locator(".star").count()).toBeGreaterThan(30);
+      // Every star on show blinks.
+      const [shown, alive] = await sky.locator(".star").evaluateAll((els) => {
+        const on = els.filter((el) => getComputedStyle(el).display !== "none");
+        return [on.length, on.filter((el) => el.getAnimations().length > 0).length];
+      });
+      expect(shown).toBeGreaterThan(15);
+      expect(alive).toBe(shown);
+    }
+    // Experience's sky covers the whole section, not one screen at the top of the page.
+    const [sky, section] = await page.evaluate(() =>
+      ["#experience .sky", "#experience"].map((q) => {
+        const r = document.querySelector(q)!.getBoundingClientRect();
+        return [Math.round(r.top), Math.round(r.height)];
+      }),
+    );
+    expect(sky).toEqual(section);
+    // Three kinds: solid circles, soft glows, and sharp four-limbed spikes.
+    for (const kind of [".disc", ".glow", ".spike"]) expect(await page.locator(`.proofs ${kind}`).count()).toBeGreaterThan(0);
   });
 
-  test("a comet crosses Experience once, as the Expedia row comes up", async ({ page }) => {
+  test("a comet crosses each time the page comes down onto the Expedia row, not on the way up", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("[data-experience]");
+    const comet = page.locator(".comet");
     await expect(section).not.toHaveClass(/comet-on/);
     const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
     const h = await page.evaluate(() => window.innerHeight);
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - h * 0.5));
+    const to = (y: number) => page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(y));
+    // The tail's layers and the head fly together: one state for all of them.
+    const states = () =>
+      page.evaluate(() => [
+        ...new Set(
+          [...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.playState),
+        ),
+      ]);
+    const landed = () =>
+      page.evaluate(() =>
+        Promise.all(
+          [...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.finished),
+        ).then(() => true),
+      );
+    await to(row - h * 0.5);
     await expect(section).toHaveClass(/comet-on/);
-    const comet = page.locator(".comet");
-    expect(await comet.evaluate((el) => el.getAnimations().length)).toBe(1);
+    expect(await states()).toEqual(["running"]);
+    // A curve that starts on screen and ends past the left edge.
+    const path = await comet.locator("path").first().evaluate((el) => {
+      const p = el as SVGPathElement;
+      const [a, b] = [p.getPointAtLength(0), p.getPointAtLength(p.getTotalLength())];
+      return { curve: /C/.test(p.getAttribute("d") ?? ""), start: [a.x, a.y], end: b.x };
+    });
+    expect(path.curve).toBe(true);
+    expect(path.start[0]).toBeGreaterThan(0);
+    expect(path.end).toBeLessThan(0);
     // It never covers a word: behind the section's text, and it lets clicks through.
     expect(await comet.evaluate((el) => [getComputedStyle(el).zIndex, getComputedStyle(el).pointerEvents])).toEqual(["-1", "none"]);
-    // Once it has burnt out, leaving and coming back doesn't send another.
-    await comet.evaluate((el) => el.getAnimations()[0]!.finished);
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - h * 0.5));
+    await landed();
+    // Back to the top and down again: another one.
+    await to(0);
+    await page.waitForTimeout(200);
+    await to(row - h * 0.5);
+    await expect.poll(states).toEqual(["running"]);
+    await landed();
+    // From below, coming back up onto the row: none.
+    await to(row + h * 3);
+    await page.waitForTimeout(200);
+    await to(row + 50);
+    await page.waitForTimeout(200);
+    await to(row - h * 0.3);
     await page.waitForTimeout(300);
-    expect(await comet.evaluate((el) => el.getAnimations().map((a) => a.playState))).toEqual(["finished"]);
+    expect(await states()).toEqual(["finished"]);
   });
 
   test("has no serious accessibility violations", async ({ page }) => {

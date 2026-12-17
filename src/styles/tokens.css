@@ -105,6 +105,7 @@
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
   --ease-glide: cubic-bezier(0.3, 0, 0.1, 1); /* the page moving to a section: gathers speed, lands softly (glide.ts) */
+  --ease-approach: cubic-bezier(0.45, 0, 0.8, 0.55); /* something coming nearer: slow far off, fast as it passes (the comet) */
   --dur-press: 120ms;
   --dur-hover: 220ms;
   --dur-reveal: 480ms;
@@ -113,7 +114,7 @@
   --hero-interval: 7s;
   --project-interval: 7s; /* the projects loop moving on by itself */
   --step-interval: 1.2s; /* one "Let’s talk" step lit while its line fills (Contact.astro) */
-  --dur-comet: 1.4s; /* the comet crossing Experience once (Experience.astro) */
+  --dur-comet: 2.4s; /* the comet's flight through Experience (Experience.astro) */
 
   /* Focus */
   --focus-ring: 2px solid var(--signal);
