@@ -59,7 +59,7 @@ const schema = [
 <Base title={title} description={summary} type="article" {ogImage} ogImageAlt={`${title}: ${lede}`} {schema}>
   <article class="case" data-case>
     <header class="page head">
-      <a class="link back" href="/projects">See all projects</a>
+      <a class="link back" href="/projects/">See all projects</a>
       <h1 class="t-h1" data-case-title>{title}</h1>
     </header>
 
@@ -129,7 +129,7 @@ const schema = [
     </div>
 
     <nav class="page next" aria-label="Next project">
-      <a href={`/projects/${next.id}`}>
+      <a href={`/projects/${next.id}/`}>
         <span class="t-meta">Next project</span>
         <span class="t-h2 next-title">{next.data.title}</span>
       </a>

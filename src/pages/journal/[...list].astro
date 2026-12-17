@@ -51,7 +51,7 @@ for (const e of entries) {
                   {list.map((e) => (
                     <li class="entry">
                       {e.data.cover && (
-                        <a class="cover" href={`/journal/${e.id}`} tabindex="-1" aria-hidden="true">
+                        <a class="cover" href={`/journal/${e.id}/`} tabindex="-1" aria-hidden="true">
                           <Image src={e.data.cover.src} alt="" widths={[640, 1200]} sizes="(min-width: 1024px) 50vw, 92vw" />
                         </a>
                       )}
@@ -61,7 +61,7 @@ for (const e of entries) {
                         {e.data.draft && <span class="draft">Draft</span>}
                       </p>
                       <h3 class="t-h3 title">
-                        <a href={`/journal/${e.id}`}>{e.data.title}</a>
+                        <a href={`/journal/${e.id}/`}>{e.data.title}</a>
                       </h3>
                       <p class="summary">{e.data.summary}</p>
                     </li>

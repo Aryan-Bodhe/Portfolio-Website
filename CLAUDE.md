@@ -55,6 +55,7 @@ Sources of truth:
 - Lightning CSS collapses a prefixed and unprefixed `backdrop-filter` pair into the `-webkit-` one only, which Chrome ignores.
 - Lightning CSS also folds `animation-timeline` into an `animation` shorthand in the same rule, which browsers reject. Set the timeline in a separate rule (see `Proofs.astro`).
 - The global reset caps `svg` at `max-width: 100%`. Hero art overrides it.
+- Internal links end in a slash (`/projects/`, not `/projects`): Cloudflare serves the slash form and redirects the other, a round trip on every click. A Playwright test checks it.
 - **`local/`** (gitignored) holds everything this project uses from elsewhere on Aryan's PC, so work from there instead of paths across his machine. Copy in anything new you need.
   - `plan.md`: the plan.
   - `resume/`: the full résumé has his phone number, so it never leaves this folder.

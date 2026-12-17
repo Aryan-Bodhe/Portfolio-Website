@@ -42,7 +42,7 @@ const schema = [
 <Base title={title} description={summary} type="article" published={date} {schema}>
   <article class="entry">
     <header class="page head">
-      <a class="link back" href="/journal">All entries</a>
+      <a class="link back" href="/journal/">All entries</a>
       <p class="t-meta when">
         <time datetime={date.toISOString().slice(0, 10)}>{fullDate(date)}</time>
         {place && <span>{place}</span>}
@@ -69,13 +69,13 @@ const schema = [
       (newer || older) && (
         <nav class="page neighbours" aria-label="More entries">
           {older && (
-            <a href={`/journal/${older.id}`}>
+            <a href={`/journal/${older.id}/`}>
               <span class="t-meta">Earlier</span>
               <span class="t-h3 n-title">{older.data.title}</span>
             </a>
           )}
           {newer && (
-            <a class="newer" href={`/journal/${newer.id}`}>
+            <a class="newer" href={`/journal/${newer.id}/`}>
               <span class="t-meta">Later</span>
               <span class="t-h3 n-title">{newer.data.title}</span>
             </a>

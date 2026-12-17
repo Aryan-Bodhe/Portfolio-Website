@@ -46,7 +46,7 @@ const total = projects.length;
             <p class="sub">{project.data.summary}</p>
             {/* The name says which case study; it starts with the visible words, so speech input
                 still finds it. */}
-            <a class="btn btn--solid" href={`/projects/${project.id}`} aria-label={`Read the case study: ${project.data.title}`}>
+            <a class="btn btn--solid" href={`/projects/${project.id}/`} aria-label={`Read the case study: ${project.data.title}`}>
               Read the case study
             </a>
           </div>
@@ -59,7 +59,7 @@ const total = projects.length;
     <p class="more">
       {/* A button, not a text link: it is the way on from here, to every project on one page.
           GitHub is a step further, from that page and the footer. */}
-      <a class="btn" href="/projects">See all projects</a>
+      <a class="btn" href="/projects/">See all projects</a>
     </p>
   </div>
 </section>

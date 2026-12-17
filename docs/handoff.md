@@ -907,14 +907,17 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - **Screens:** `.screens/r67`–`r70`.
 - **Not yet run:** the blind critique of this round.
 
+## Launch: live at https://aryanbodhe.com (17 Dec 2026)
+- **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links; the production workers.dev address is off, so the site lives at one address.
+- **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
+- **Measuring:** Web Analytics, without cookies, injected by Cloudflare into pages a browser loads. Search Console has a Domain property and the sitemap; its first fetch said "Couldn't fetch", which is common for a sitemap submitted minutes after a domain goes live. Check it again after a day.
+- **Links end in a slash** (`/projects/`, `/projects/lucy/`), the address each page is served at: Cloudflare redirected `/projects` to `/projects/` (307), a round trip on every click. The header's current-page check ignores the slash. A test checks every internal link on the main pages.
+- **Checks:** `astro check` 0/0/0, build, Playwright (counts in the PR).
+
 ## Next steps
-1. **Launch, together** (each step confirmed):
-   - merge this branch's PR into `main`;
-   - Cloudflare: Workers & Pages, Create application, import the GitHub repo. The Worker's name must be `portfolio-website` (as in `wrangler.jsonc`); build command `npm run build`; deploy command `npx wrangler deploy`;
-   - add `aryanbodhe.com` as a Custom Domain, and redirect `www` to it;
-   - Web Analytics; Search Console with the sitemap.
-2. **You, before launch:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site).
-3. **Claude:** the card servicing agent's full write-up, when you want it (the page says it's coming); the blind critique of round 12; a final critique and Lighthouse on a phone before launch; the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
+1. **After launch:** check Search Console's sitemap status and request indexing of the home page; point GitHub (profile and README) and LinkedIn at the domain.
+2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site).
+3. **Claude:** the card servicing agent's full write-up, when you want it (the page says it's coming); the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site; the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 

@@ -257,7 +257,7 @@ test.describe("home", () => {
     await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await section.locator("[data-play]").click(); // no move on its own mid-test
     const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(links).toEqual(["/projects/lucy", "/projects/flight-pricing", "/projects/novaplay", "/projects/equation-solver", "/projects/ball-tree"]);
+    expect(links).toEqual(["/projects/lucy/", "/projects/flight-pricing/", "/projects/novaplay/", "/projects/equation-solver/", "/projects/ball-tree/"]);
     const count = section.locator("[data-current]");
     const centre = section.locator("[data-slide].is-current h3");
     const slide = (title: string) => section.locator("[data-slide]").filter({ has: page.locator("h3", { hasText: title }) });
@@ -718,19 +718,19 @@ test.describe("pages", () => {
     await page.goto("/projects");
     const titles = page.locator("main h2 a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
-      "/projects/lucy",
-      "/projects/flight-pricing",
-      "/projects/novaplay",
-      "/projects/equation-solver",
-      "/projects/ball-tree",
-      "/projects/card-servicing-agent",
+      "/projects/lucy/",
+      "/projects/flight-pricing/",
+      "/projects/novaplay/",
+      "/projects/equation-solver/",
+      "/projects/ball-tree/",
+      "/projects/card-servicing-agent/",
     ]);
     await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
     await expect(page.getByRole("link", { name: /^Read the case study: / })).toHaveCount(5);
     // The card servicing agent's write-up is still to come: it says so, and has no code link.
     const soon = page.locator(".row").last();
     await expect(soon.locator(".tag")).toHaveText("Coming soon");
-    await expect(soon.getByRole("link", { name: "Read the preview: Card servicing agent" })).toHaveAttribute("href", "/projects/card-servicing-agent");
+    await expect(soon.getByRole("link", { name: "Read the preview: Card servicing agent" })).toHaveAttribute("href", "/projects/card-servicing-agent/");
     await expect(soon.getByRole("link", { name: /^Code for / })).toHaveCount(0);
     // Lucy's row, and only hers, is the featured one.
     await expect(page.locator(".row--featured")).toHaveCount(1);
@@ -744,7 +744,7 @@ test.describe("pages", () => {
 
   test("the home page's projects lead on to /projects", async ({ page }) => {
     await page.goto("/");
-    await expect(page.locator("#projects a[href='/projects']")).toHaveText("See all projects");
+    await expect(page.locator("#projects a[href='/projects/']")).toHaveText("See all projects");
   });
 
   test("the Résumé link serves the PDF, without Canva's file name as its title", async ({ request }) => {
@@ -764,14 +764,25 @@ test.describe("pages", () => {
     const robots = page.locator('meta[name="robots"]');
     if ((await page.locator(".entry").count()) === 0) {
       await expect(page.locator("h1")).toHaveText("The first stories are on their way.");
-      await expect(page.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects");
+      await expect(page.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects/");
       await expect(robots).toHaveAttribute("content", "noindex");
     } else {
       await expect(robots).toHaveCount(0);
     }
     await page.goto("/");
     const nav = await pagesNav(page);
-    await expect(nav.getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal");
+    await expect(nav.getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal/");
+  });
+
+  test("every link to a page of the site ends in a slash, the address the page is served at", async ({ page }) => {
+    // Cloudflare serves /projects/ and redirects /projects to it, which costs a round trip a click.
+    for (const path of ["/", "/projects/", "/about/", "/journal/", "/projects/lucy/", "/projects/card-servicing-agent/", "/nope"]) {
+      await page.goto(path);
+      const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
+      // A file (/resume.pdf) or a place on the home page (/#projects) is served as it is.
+      const pages = hrefs.map((h) => h.split("#")[0]!).filter((h) => h !== "" && !/\.[a-z0-9]+$/i.test(h));
+      expect(pages.filter((h) => !h.endsWith("/")), path).toEqual([]);
+    }
   });
 
   test("the header's links fit beside the name on every page; on a phone, a Menu button does, down to 320px", async ({ page }) => {
@@ -862,7 +873,7 @@ test.describe("case studies", () => {
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveAttribute("href", /^https:\/\/github\.com\/Aryan-Bodhe\//);
       const next = slugs[(slugs.indexOf(slug) + 1) % slugs.length];
-      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${next}`);
+      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${next}/`);
       expect(errors).toEqual([]);
     });
   }
@@ -874,7 +885,7 @@ test.describe("case studies", () => {
     await expect(page.getByRole("heading", { name: "Coming soon" })).toBeVisible();
     await expect(page.locator(".facts")).toContainText("Planned stack");
     await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", "/projects/lucy");
+    await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", "/projects/lucy/");
   });
 
   test("the project's name stays in view once its title scrolls away", async ({ page }) => {

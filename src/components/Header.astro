@@ -26,11 +26,15 @@ const pages: { href: string; label: string }[] = [
   { href: "/", label: "Home" },
   // The full list: "All projects", since on the home page the dock's Projects goes to the
   // carousel on the same page, and the two would otherwise read as one link.
-  { href: "/projects", label: "All projects" },
+  { href: "/projects/", label: "All projects" },
   // Always there: until its first entry the page says the stories are on their way.
-  { href: "/journal", label: "Journal" },
+  { href: "/journal/", label: "Journal" },
 ];
-const current = (href: string) => (path === href || (href !== "/" && path.startsWith(`${href}/`)) ? "page" : undefined);
+/* Links end in a slash, the address each page is served at (Cloudflare redirects the bare one). */
+const current = (href: string) => {
+  const bare = href.replace(/\/$/, "") || "/";
+  return path === bare || (bare !== "/" && path.startsWith(`${bare}/`)) ? "page" : undefined;
+};
 ---
 
 <header class="header" data-header data-state="top">

@@ -91,7 +91,7 @@ export const runs: TraceRun[] = [
     answer: "Agents people use at work, with approvals built in.",
     actions: [
       { kind: "link", label: "See experience", href: "#experience" },
-      { kind: "link", label: "Read about Lucy", href: "/projects/lucy" },
+      { kind: "link", label: "Read about Lucy", href: "/projects/lucy/" },
     ],
   },
   {
@@ -148,8 +148,8 @@ export const runs: TraceRun[] = [
     ],
     answer: "He wants to know why a method works before he builds on it.",
     actions: [
-      { kind: "link", label: "See education", href: "/about#education" },
-      { kind: "link", label: "Read about the Ball Tree", href: "/projects/ball-tree" },
+      { kind: "link", label: "See education", href: "/about/#education" },
+      { kind: "link", label: "Read about the Ball Tree", href: "/projects/ball-tree/" },
     ],
   },
 ];
