@@ -921,6 +921,8 @@ On `phase2/todo-small-fixes`.
   - On a phone, when a question someone picked finishes below the fold, the page brings its end up, but only if they are still watching the console. It never scrolls during the automatic sequence.
 - **Let's talk:** a Design step, second of five, with Aryan's approved text. Under 1200px each step is a row: number and title on the left, text on the right. Five columns were about 22 characters a line at 1024px, and two by two left the fifth alone.
 - **Play button:** on phones the empty progress ring showed a hairline tick at 12 o'clock while paused; the ring is now hidden while paused.
+- **Résumé:** `public/resume.pdf` is Aryan's export of 18 Dec, which settles the Rainbow Money title as "Founder’s Office Intern", as the site says. Its only change from the 17 Dec export is that line. It is phone-free, titled "Résumé | Aryan Bodhe" with Canva's design IDs and working name dropped from both the Info dictionary and the XMP, and it renders pixel for pixel as his export. Its links are unchanged, so the NovaPlay demo link is still the old video.
+- **Settled by Aryan:** the card servicing agent stays Aug 2026; no visitor counter; no block-by-block scrolling on other pages for now.
 
 **Not done:** the comet item. Aryan moved it to Deferred ("Let this be for a while unless people actually find it awkward"); a version that kept the comet to the Experience section was built, then reverted.
 
@@ -971,7 +973,7 @@ Branch `phase2/amex-writeup`.
 
 ## Next steps
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
-2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site); confirm the card servicing agent's month (Aug 2026 for now).
+2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
 3. **Claude:** the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site; the art pass; page transitions; hero type B on its own branch; media weight.
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
