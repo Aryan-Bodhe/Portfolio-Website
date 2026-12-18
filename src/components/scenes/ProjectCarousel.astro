@@ -6,14 +6,32 @@
  * keys, drag, swipe, a click on a side slide; the "1 of 6" count). It moves on by itself every
  * --project-interval, timed by a ring on its pause button. Without JavaScript it is a native
  * scroller with snap points.
- * Until real screenshots exist, each slide shows the project's code-drawn art.
+ * A project with a scene photo shows it behind the copy; one without shows its code-drawn art.
  */
+import { Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import { projectsInOrder } from "@/lib/projects";
 import HeroArt from "@/components/hero/HeroArt.astro";
+import lucyScene from "@/assets/scenes/lucy.jpg";
+import flightScene from "@/assets/scenes/flight-pricing.jpg";
+import novaplayScene from "@/assets/scenes/novaplay.jpg";
+import solverScene from "@/assets/scenes/equation-solver.jpg";
+import ballTreeScene from "@/assets/scenes/ball-tree.jpg";
 
 /* A project whose write-up is still to come is on Projects only. */
 const projects = await projectsInOrder((p) => !p.data.soon);
 const total = projects.length;
+
+/* Scene photos, by project: generated pictures of the work in use. The site says so under the
+   carousel, and each alt text starts "A generated scene" (tests/home.spec.ts checks both). */
+const scenes: Record<string, { src: ImageMetadata; alt: string; light?: boolean; focusX?: string }> = {
+  lucy: { src: lucyScene, alt: "A generated scene: Lucy running in a terminal on a laptop at an evening desk, asking to run a shell command." },
+  "flight-pricing": { src: flightScene, alt: "A generated scene: a passenger at a night window seat with the flight network map open on a laptop." },
+  novaplay: { src: novaplayScene, alt: "A generated scene: a couple on a sofa, the NovaPlay logo on the TV." },
+  "equation-solver": { src: solverScene, light: true, alt: "A generated scene: a tablet on a desk with a handwritten quadratic and its roots." },
+  "ball-tree": { src: ballTreeScene, focusX: "75%", alt: "A generated scene: a ball tree drawn as glowing nested spheres, points clustered inside the smallest." },
+};
+const hasScenes = projects.some((p) => p.id in scenes);
 ---
 
 <section class="projects scene" id="projects" aria-labelledby="projects-title" data-carousel>
@@ -37,11 +55,19 @@ const total = projects.length;
 
   <ol class="track" id="project-track" role="list" aria-label="Projects" tabindex="0" data-track>
     {
-      projects.map((project, i) => (
-        <li class="slide" aria-label={`${i + 1} of ${total}: ${project.data.title}`} data-slide>
-          <div class="slide-art">
-            <HeroArt art={project.data.art} frame="slide" />
-          </div>
+      projects.map((project, i) => {
+        const scene = scenes[project.id];
+        return (
+        <li class:list={["slide", { "has-scene": scene }]} aria-label={`${i + 1} of ${total}: ${project.data.title}`} data-slide>
+          {scene ? (
+            <div class:list={["slide-art slide-scene", { "is-light": scene.light }]} style={scene.focusX && `--focus-x: ${scene.focusX}`}>
+              <Image src={scene.src} alt={scene.alt} widths={[960, 1440, 1920, 2720]} sizes="(min-width: 1100px) 68rem, 100vw" />
+            </div>
+          ) : (
+            <div class="slide-art">
+              <HeroArt art={project.data.art} frame="slide" />
+            </div>
+          )}
           <div class="copy">
             <h3 class="t-h3">{project.data.title}</h3>
             <p class="sub">{project.data.summary}</p>
@@ -52,9 +78,16 @@ const total = projects.length;
             </a>
           </div>
         </li>
-      ))
+        );
+      })
     }
   </ol>
+
+  {hasScenes && (
+    <div class="page">
+      <p class="credit t-meta">The scenes are AI-generated.</p>
+    </div>
+  )}
 
   <div class="page">
     <p class="more">
@@ -254,8 +287,10 @@ const total = projects.length;
     max-width: min(var(--measure), 46%);
     padding: var(--s-7);
   }
+  /* The line is white on every card, as the hero's is: grey reads muddy on a photo, and one card
+     in grey among the photo cards looked unfinished. */
   .sub {
-    color: var(--ink-2);
+    color: var(--ink);
   }
   .copy .btn {
     margin-top: var(--s-2);
@@ -265,6 +300,52 @@ const total = projects.length;
     display: flex;
     justify-content: center;
     margin-top: var(--s-6);
+  }
+
+  /* A scene photo fills the card, shaded on the left and at the foot for the copy (the hero's
+     scrim, lighter). */
+  .slide-scene :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: var(--focus-x, 50%) 50%;
+  }
+  .slide-scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to right, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.64) 38%, rgb(0 0 0 / 0) 66%),
+      linear-gradient(to top, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0) 45%);
+  }
+  /* A daylight photo (the solver's) is far brighter under the copy than the evening ones: its shade
+     is deeper and runs further, so the line doesn't sit on the handwriting. */
+  .slide-scene.is-light::after {
+    background:
+      linear-gradient(to right, rgb(0 0 0 / 0.86) 0%, rgb(0 0 0 / 0.72) 40%, rgb(0 0 0 / 0) 72%),
+      linear-gradient(to top, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0) 45%);
+  }
+  /* Stacked, the copy sits under the photo, so no shade: the photo fades into the card at its foot
+     instead of stopping at a hard edge (the drawings sit on the card's own colour). */
+  @media (max-width: 640px), (max-width: 1023px) and (orientation: portrait) {
+    .slide-scene::after {
+      display: none;
+    }
+    .slide-scene :global(img) {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - var(--s-10)), transparent);
+    }
+  }
+  /* The photos' credit is their caption: under the cards, on the centre card's left edge (as the
+     controls end on its right edge). */
+  .credit {
+    margin-top: var(--s-3);
+    color: var(--ink-3);
+  }
+  .is-loop .credit {
+    margin-left: max(0px, (100% - var(--slide-w, 100%)) / 2);
   }
 
   /* The loop (carousel.ts adds .is-loop): every slide sits in one cell and moves to its place, one
@@ -367,8 +448,8 @@ const total = projects.length;
   }
   /* A short, wide screen (a phone held sideways, a small window zoomed in) and no frame: the card
      is as wide as it can be, its neighbours only just showing, and the copy takes more of it, so it
-     runs to fewer lines and the card fits the screen's height. The art's box moves over with the
-     copy. */
+     runs to fewer lines and the card fits the screen's height. The art's box and the photo's shade
+     move over with the copy. */
   @media (orientation: landscape) and (max-height: 30rem) {
     .is-loop .track {
       --peek: var(--s-6);
@@ -384,6 +465,12 @@ const total = projects.length;
       --box-w: calc(100cqw - var(--box-x) - var(--s-5));
       --box-h: calc(100cqh - 2 * var(--s-5));
     }
+    .slide-scene::after,
+    .slide-scene.is-light::after {
+      background:
+        linear-gradient(to right, rgb(0 0 0 / 0.86) 0%, rgb(0 0 0 / 0.72) 50%, rgb(0 0 0 / 0) 85%),
+        linear-gradient(to top, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0) 45%);
+    }
   }
   /* Shorter still (Safari's bar showing, an SE, Android's bar): the copy's column widens again, so
      it keeps its spacing and still runs to few enough lines; only the padding above and below it
@@ -395,6 +482,12 @@ const total = projects.length;
     }
     .slide-art :global(.art--slide svg) {
       --box-x: 70cqw;
+    }
+    .slide-scene::after,
+    .slide-scene.is-light::after {
+      background:
+        linear-gradient(to right, rgb(0 0 0 / 0.86) 0%, rgb(0 0 0 / 0.72) 60%, rgb(0 0 0 / 0) 92%),
+        linear-gradient(to top, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0) 45%);
     }
   }
 
@@ -435,6 +528,11 @@ const total = projects.length;
     }
     .sub {
       flex-grow: 1;
+    }
+    /* A scene photo runs on under the title, as on Uber's cards: the title sits on its faded
+       foot. */
+    .has-scene .slide-art {
+      margin-bottom: calc(var(--s-8) * -1);
     }
     .count {
       margin-right: var(--s-1);

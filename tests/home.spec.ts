@@ -966,13 +966,27 @@ test.describe("pages", () => {
   });
 
   test("the projects carousel draws its centre art each time it comes into view", async ({ page }) => {
+    // Only a card without a scene photo has a drawing: move to the first such card.
     await page.goto("/");
+    const track = page.locator("#projects [data-track]");
+    const steps = await track.evaluate((t) => [...t.querySelectorAll("[data-slide]")].findIndex((s) => s.querySelector(".art")));
+    test.skip(steps < 0, "every project has a scene photo");
+    await track.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    for (let i = 0; i < steps; i++) await page.locator("#projects [data-next]").click();
     const art = page.locator("#projects [data-slide].is-current .art");
-    await expect(art).toHaveClass(/is-waiting/);
-    await page.locator("#projects [data-track]").evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(art).not.toHaveClass(/is-waiting/);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(art).toHaveClass(/is-waiting/);
+    await track.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(art).not.toHaveClass(/is-waiting/);
+  });
+
+  test("projects carousel: the scene photos are said to be generated", async ({ page }) => {
+    await page.goto("/");
+    const alts = await page.locator("#projects .slide-scene img").evaluateAll((imgs) => imgs.map((i) => i.getAttribute("alt") ?? ""));
+    test.skip(alts.length === 0, "no scene photos");
+    for (const alt of alts) expect(alt).toMatch(/^A generated scene: /);
+    await expect(page.locator("#projects")).toContainText("The scenes are AI-generated.");
   });
 });
 

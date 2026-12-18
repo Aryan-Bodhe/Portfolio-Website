@@ -1031,6 +1031,27 @@ The rules are in `docs/design.md` (Projects).
     - on upright phones the spare height sits between the line and the button, so the button stays in one place as the cards turn. The critique wanted it given to the picture; a taller picture panel would crop a photo to a portrait slice (NovaPlay's TV falls off it);
     - nits: "credit-card" breaking at its hyphen (an ordinary break), and the laptop neighbours' brightness (unchanged by this branch).
 
+## Scene photos in the project cards (18 Dec 2026)
+Also on `phase2/carousel-fit`, in its own commit. Aryan found the carousel too plain and monotone, and wanted bright, lifelike pictures in it, as on Uber's careers carousel. His direction: generated scenes that show his work in use, such as a couple on a sofa with NovaPlay on the TV. He generated them himself, and picked these after a trial on his machine.
+- **What shows:** Lucy in a terminal at an evening desk, the routes map on a laptop at a night window seat, NovaPlay's logo on a living-room TV, the solver on a tablet, and the ball tree as glowing nested spheres. The card servicing agent keeps its drawing until it has a scene. All projects and the case studies keep the drawings.
+- **Said to be generated:** "The scenes are AI-generated." under the carousel, and every alt text starts "A generated scene". A test checks both.
+- **Files:** `src/assets/scenes/<project>.jpg`, 2720×1530, without metadata. The generator's mark was removed from each, at Aryan's request, on the condition that the site credits the scenes.
+- **On the card:** each photo fills it, shaded from the left and at the foot for the copy. The line is white on every card, as in the hero. The solver's is the one daylight photo, so its shade is deeper and runs further. On phones held sideways the shade runs as far as the wider copy. On upright phones the photo is the panel above the copy, fading into the card, and the title sits on the fade. The credit is a caption under the cards, on the centre card's left edge.
+- **Tests:** the centre-art test now moves to the first card with a drawing (Lucy's has a photo).
+- **Blind critique (r84, then r85 after the fixes):**
+  - **Applied:**
+    - a deeper shade across the copy's column (Lucy's terminal lines and the flight window's city lights showed through the line), and the deeper one for the solver;
+    - the line white on every card (one card in grey looked unfinished among the photos);
+    - the credit moved from under "See all projects", where it read as that button's caption, to under the cards;
+    - the ball tree's crop moved right, so the sphere is whole on phones.
+  - **For Aryan (raised in both rounds, or needing new scenes):**
+    - on upright phones the spare height of the shorter cards sits between the line and the button (up to about 140px), so the button keeps its place as the cards turn. Both critiques wanted the copy kept together at the foot, with the spare given to the picture: that crops a photo to a tall slice (NovaPlay's TV falls off it). The other choice is to leave the spare between the photo and the title;
+    - the laptop copy column (46%) runs to five or six short lines, and at 1440 "Flight pricing model" and "Card servicing agent" break onto two. A wider column would fix it, over more of each photo;
+    - photo detail behind the copy (Lucy's terminal, the solver's equation): the cards crop too little of a photo for a new position to move its subject clear, so the fix is Round 2's regenerations, with the subject in the right half;
+    - the ball tree's neon render stands apart from the four night interiors, and the card servicing agent's drawing card reads as a missing photo, until it has a scene;
+    - declined: Lucy's own "LUCY.AI" banner on the photo's screen beside the title (it is Lucy's real banner).
+- **Still open (Aryan):** better versions of some scenes. Lucy's laptop should move into the right half, and the solver could become a laptop scene like the others; the card servicing agent has no scene yet.
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1043,7 +1064,7 @@ The rules are in `docs/design.md` (Projects).
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
 3. **Claude:** the art pass; page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
-4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too; whether the carousel's scene photos ship (on trial on your machine); which placement of Lucy's new art to use, and whether hero slide 1 takes it too (drafts on your machine).
+4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too; which placement of Lucy's new art to use, and whether hero slide 1 takes it too (drafts on your machine).
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
