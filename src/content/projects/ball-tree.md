@@ -1,7 +1,6 @@
 ---
 title: Ball tree k-NN
 summary: "A ball tree built in C++ from the original papers, then used to recognise handwritten digits at 96% accuracy."
-order: 5
 start: 2024-09-01
 end: 2024-12-01
 team: Team of four, which I led, under faculty guidance

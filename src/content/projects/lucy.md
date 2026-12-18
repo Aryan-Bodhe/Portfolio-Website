@@ -1,8 +1,8 @@
 ---
 title: Lucy
 summary: "A modular coding agent harness for the terminal. It reads and edits code and runs commands, and it asks before anything that can change your machine."
-order: 1
 start: 2026-07-01
+pinned: true
 stack: [Python, Strands Agents, LangSmith, OpenAI API]
 repo: https://github.com/Aryan-Bodhe/Lucy
 art: spans

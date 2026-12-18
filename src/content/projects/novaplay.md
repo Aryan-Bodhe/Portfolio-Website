@@ -1,7 +1,6 @@
 ---
 title: NovaPlay
 summary: "A desktop media player with its own browser and torrent client, so finding, downloading and watching happen in one app."
-order: 3
 start: 2026-02-01
 end: 2026-03-01
 stack: [Python, PyQt6, LibVLC, QtWebEngine, libtorrent]
