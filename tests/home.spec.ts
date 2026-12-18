@@ -341,6 +341,49 @@ test.describe("home", () => {
     await expect(count).toHaveText("2");
   });
 
+  test("desktop: the flight map stays clear of its slide's words", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones draw the map in its own frame above the copy");
+    // The live-site critique found Los Angeles against "the" at 1440×900; 1024 and 1280 were worse.
+    for (const [width, height] of [
+      [1024, 768],
+      [1280, 720],
+      [1440, 900],
+      [1920, 1080],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      await page.locator("[data-bar]").nth(2).click();
+      await expect(activeSlide(page)).toHaveAttribute("aria-label", /3 of 3/);
+      const gap = await activeSlide(page).evaluate((slide) => {
+        // Every line of the headline and the sub, and the button.
+        const boxes: DOMRect[] = [];
+        for (const el of slide.querySelectorAll(".headline, .sub")) {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          boxes.push(...range.getClientRects());
+        }
+        boxes.push(slide.querySelector(".cta")!.getBoundingClientRect());
+        // Points along the coast and every airport, where they are drawn.
+        const svg = slide.querySelector<SVGSVGElement>(".art svg:not(.portrait)")!;
+        const ctm = svg.getScreenCTM()!;
+        const land = svg.querySelector<SVGPathElement>(".land")!;
+        const length = land.getTotalLength();
+        const points = Array.from({ length: 600 }, (_, i) => land.getPointAtLength((i / 600) * length));
+        for (const c of svg.querySelectorAll<SVGCircleElement>("circle")) points.push(new DOMPoint(c.cx.baseVal.value, c.cy.baseVal.value));
+        let least = Infinity;
+        for (const p of points.map((q) => q.matrixTransform(ctm))) {
+          for (const b of boxes) {
+            const dx = Math.max(b.left - p.x, 0, p.x - b.right);
+            const dy = Math.max(b.top - p.y, 0, p.y - b.bottom);
+            least = Math.min(least, Math.hypot(dx, dy));
+          }
+        }
+        return least;
+      });
+      expect(gap, `${width}×${height}`).toBeGreaterThanOrEqual(32);
+    }
+  });
+
   test("the arrow keys move the hero while it is on screen, and leave it once it has gone", async ({ page, isMobile }) => {
     test.skip(isMobile, "a keyboard is a desktop thing");
     await page.goto("/");

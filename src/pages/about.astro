@@ -35,12 +35,15 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
         <Intro />
       </div>
       <div class="side">
+        {/* The page's largest picture, in view on arrival: fetched first, not lazily. */}
         <Image
           class="photo"
           src={mountains}
           alt="Aryan Bodhe in profile on a mountain ledge, prayer flags strung below him and clouds behind."
-          widths={[480, 960, 1440]}
+          widths={[480, 720, 960, 1440]}
           sizes="(max-width: 767px) 92vw, (max-width: 1023px) 38vw, 30vw"
+          loading="eager"
+          fetchpriority="high"
         />
         <dl class="facts">
           <div>

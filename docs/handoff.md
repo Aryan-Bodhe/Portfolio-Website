@@ -907,6 +907,40 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - **Screens:** `.screens/r67`–`r70`.
 - **Not yet run:** the blind critique of this round.
 
+## Live-site check (18 Dec 2026)
+On `phase3/live-check`.
+
+**Lighthouse 12.8, mobile, on https://aryanbodhe.com.** The plan's targets are Performance ≥90 and the rest ≥95.
+
+| Page | Performance | Accessibility | Best Practices | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| Home | 94 | 100 | 100 | 100 | 2.6s | 0ms | 0.001 |
+| `/projects/lucy/` | 98 | 100 | 100 | 100 | 1.9s | 0ms | 0 |
+| `/about/` | 96 | 100 | 100 | 100 | 2.4s | 82ms | 0 |
+| `/projects/` | 98 | 100 | 100 | 100 | 1.0s | 126ms | 0 |
+
+- **Applied:**
+  - `public/_headers`: everything under `/_astro/` (hashed scripts, styles, fonts and images) is cached for a year as immutable. It was `max-age=0, must-revalidate`, so every page view rechecked each one.
+  - About's photo, the page's largest element, loads eagerly with `fetchpriority="high"` (it was lazy), and gains a 720px size, because a phone fetched the 960px file to show it at about 650 device pixels.
+- **Left as is:**
+  - The long-cache and legacy-JavaScript flags are Cloudflare's analytics beacon, not ours.
+  - The home page's HTML is 494 KB uncompressed (51 KB sent) with 5,790 elements: each code-drawn art is inlined several times (hero, proofs cards, carousel). It still scores 94. Sharing one copy per art is a refactor for later; the arts' CSS animations need the paths in the page.
+- **Search Console:** the page is indexed. Its "2/12 couldn't be loaded" are the font (it loads fine: 200, `font/woff2`) and the analytics beacon. That "Other error" means Googlebot didn't fetch them during the test, not that they're broken.
+
+**Blind critique of the live site (r80; the branch's screens are in `.screens/r81`).** This is the critique owed since round 12, run on https://aryanbodhe.com at 390, 768 and 1440, on every page.
+- **Applied:**
+  - **Hero slide 3, desktop:** the flight map ran under the end of the headline: Los Angeles against "the" and routes through "use it." at 1440×900, and worse at 1024 and 1280. Measured at 36 desktop sizes from 1024×640 to 2560×1440, the gap was 0 at all but the widest. On a desktop the map now keeps its north-east corner and is drawn at half the hero's width less 220px (`HeroArt.astro`), at least `--s-9` down so it clears the nav. That leaves 36px or more between the map and the copy at every one of those sizes, 60px or more from 1280px up. The map is smaller than before (about 500px wide at 1440 instead of about 830), and now always whole: its east coast was cut off at the screen's edge below 16:9. Phones and portrait tablets are unchanged. A test checks the gap at four sizes; it fails on `main`.
+  - **"trade-offs"** in the Expedia entry broke after its hyphen at 768px; a word joiner holds it together.
+- **Declined, artifacts of the capture:** a blank Lucy card in the carousel, grey picture slots on All projects and in Experience, and dim Let's talk steps. Each art draws in once it is seen, and each step lights in turn; captured again after waiting, all of them were drawn and lit.
+- **Declined, deliberate:**
+  - the Ask console standing mostly empty while a run plays on a phone: it keeps each run's finished height, so the page doesn't jump between the runs of the sequence, and it fills in about 3 seconds;
+  - Journal in the header with no entries yet: Aryan's call;
+  - the card servicing agent's present tense ("runs on Kubernetes", "streams to an audit ledger"): the page opens by saying it is a design rather than a running system, its stack reads "Planned stack", and present tense is how a design document describes the system it designs. Aryan can ask for "would" instead;
+  - the play controls ending on the centre slide's edge, the Featured pill and the four entrance exams: earlier decisions.
+- **Left for later:** the repeated thesis ("safely", "a person in charge", "asks before it acts") across sections, and some filler lines, for the copy pass; Experience's spacing on phones (phones aren't a focus for now); the About photo's size at 768px; about 400px of black above Let's talk at 768px; Lucy's art panel being a different grey on the carousel and on All projects.
+- **Open for Aryan:** About in the header (Home, All projects, About, Journal, Résumé). The 17 Dec plan was to add it once the phone menu had merged, and the critique flagged that About can't be reached from a case study except through the home page.
+- **Its verdict on looking AI-made:** none of the banned tells.
+
 ## Small fixes from the To-Do (18 Dec 2026)
 On `phase2/todo-small-fixes`.
 
@@ -975,7 +1009,7 @@ Branch `phase2/amex-writeup`.
 ## Next steps
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
-3. **Claude:** the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site; the art pass; page transitions; hero type B on its own branch; media weight.
+3. **Claude:** the art pass; page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
