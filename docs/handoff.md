@@ -922,7 +922,8 @@ On `phase2/todo-small-fixes`.
 - **Let's talk:** a Design step, second of five, with Aryan's approved text. Under 1200px each step is a row: number and title on the left, text on the right. Five columns were about 22 characters a line at 1024px, and two by two left the fifth alone.
 - **Play button:** on phones the empty progress ring showed a hairline tick at 12 o'clock while paused; the ring is now hidden while paused.
 - **Résumé:** `public/resume.pdf` is Aryan's export of 18 Dec, which settles the Rainbow Money title as "Founder’s Office Intern", as the site says. Its only change from the 17 Dec export is that line. It is phone-free, titled "Résumé | Aryan Bodhe" with Canva's design IDs and working name dropped from both the Info dictionary and the XMP, and it renders pixel for pixel as his export. Its links are unchanged, so the NovaPlay demo link is still the old video.
-- **Settled by Aryan:** the card servicing agent stays Aug 2026; no visitor counter; no block-by-block scrolling on other pages for now.
+- **About:** the photo stays in view with the facts beside the story, as on a case study (Aryan's To-Do); on a short screen it narrows so the column fits (`--about-side-rest`). Checked at 1440×900 and 1280×720: it holds 32px from the top while the story scrolls and leaves with its end.
+- **Settled by Aryan:** the card servicing agent stays Aug 2026; no visitor counter; no block-by-block scrolling on other pages for now; the résumé's NovaPlay link and Lucy bullets stay as they are for now; the gate-3 calls are closed as they are (phones aren't a focus for now).
 
 **Not done:** the comet item. Aryan moved it to Deferred ("Let this be for a while unless people actually find it awkward"); a version that kept the comet to the Experience section was built, then reverted.
 

@@ -2,7 +2,7 @@
 /**
  * /about: the whole of About, which the home page keeps to two paragraphs, a portrait and a way
  * here. Laid out like a case study: the title, then the Experience grid, with a photo and the
- * facts (languages, links) on columns 1–4, the facts staying in view, and the words from column 6:
+ * facts (languages, links) on columns 1–4, both staying in view, and the words from column 6:
  * the introduction the home page shows (src/data/about-intro.md), the rest of the story
  * (src/data/about.md) and his education, the full ledger of
  * entrance-exam ranks.
@@ -111,9 +111,14 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     line-height: var(--step-1-lh);
     letter-spacing: var(--step-1-track);
   }
+  /* The photo and the facts stay in view beside the story, as a case study's art and facts do. */
   .side {
     grid-column: 1 / span 4;
     grid-row: 1 / span 2;
+    align-self: start;
+    position: sticky;
+    top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
+    transition: top var(--dur-reveal) var(--ease-out);
   }
   .photo {
     display: block;
@@ -123,15 +128,13 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     object-fit: cover;
     border-radius: var(--r-surface);
     background: var(--surface);
+    /* On a short screen the photo takes what the facts leave, so the column still fits. */
+    max-width: calc((100svh - var(--about-side-rest)) * 4 / 5);
   }
-  /* The facts stay in view beside the story, as on a case study. */
   .facts {
-    position: sticky;
-    top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
     display: grid;
     gap: var(--s-4);
     margin-top: var(--s-6);
-    transition: top var(--dur-reveal) var(--ease-out);
   }
   dt {
     font-size: var(--step--1);
@@ -230,12 +233,12 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     .photo {
       grid-column: 1 / span 5;
       grid-row: 1;
+      max-width: none;
     }
     .facts {
       grid-column: 7 / -1;
       grid-row: 1;
       align-self: end;
-      position: static;
       margin-top: 0;
     }
     .lead {
@@ -265,16 +268,16 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
       aspect-ratio: 1;
       object-position: 60% 50%;
       margin-bottom: var(--s-6);
+      max-width: none;
     }
     /* No rule of their own: the space and the Languages label start them, as on a case study. */
     .facts {
       order: 1;
-      position: static;
       margin-top: var(--s-8);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .facts {
+    .side {
       transition: none;
     }
   }

@@ -998,6 +998,21 @@ test.describe("case studies", () => {
     await expect(header).toHaveAttribute("data-state", "top");
   });
 
+  test("/about: the photo stays in view with the facts while the story is read", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones run the page as one column");
+    await page.goto("/about/");
+    const top = () => page.locator(".photo").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const facts = () => page.locator(".facts").evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+    for (const y of [300, 450]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+      await page.waitForTimeout(100); // two steps down: the header stays away
+    }
+    const held = await top();
+    expect(held).toBeGreaterThanOrEqual(0);
+    expect(held).toBeLessThan(64);
+    expect(await facts()).toBeLessThanOrEqual(page.viewportSize()!.height);
+  });
+
   test("the line under the pinned name fills as the story is read", async ({ page }) => {
     await page.goto("/projects/lucy");
     const filled = () =>
