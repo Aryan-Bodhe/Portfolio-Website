@@ -4,16 +4,16 @@
  * a run resets them to pending and walks through plan → tool calls → answer.
  *
  * The first time the console comes into view, the questions play by themselves, in order: each
- * waits until the answer before it has had time to be read, and the last one (booking a call)
- * stays. A pointer over the console, keyboard focus inside it, or the console off screen holds the
+ * waits the same short hold after the answer before it, and the last one (booking a call) stays. A pointer over the console, keyboard focus inside it, or the console off screen holds the
  * next question until they're gone; picking a question or Replay ends the sequence there.
  */
 import { copyEmail } from "./copy-email";
 import { GAP, LEAD, stepDuration } from "./trace-timing";
 
 const DWELL = 400; // ms the console stays in view before it plays by itself
-const READ_MIN = 2000; // ms a finished answer stays before the next question plays by itself...
-const READ_PER_WORD = 300; // ...or this for each of its words, if that is longer
+/* ms a finished answer stays before the next question plays by itself: the same for every
+   answer (Aryan's call; it was 2s or 300ms a word, which held the second one for 3.9s). */
+const HOLD = 2500;
 
 export function initTrace(): void {
   const root = document.querySelector<HTMLElement>("[data-trace]");
@@ -146,10 +146,9 @@ export function initTrace(): void {
     due = held();
     if (!due) play(next, read);
   };
-  const read = (list: HTMLOListElement) => {
+  const read = () => {
     if (!sequence) return;
-    const words = (list.querySelector(".answer-text")?.textContent ?? "").trim().split(/\s+/).length;
-    wait = window.setTimeout(advance, Math.max(READ_MIN, words * READ_PER_WORD));
+    wait = window.setTimeout(advance, HOLD);
   };
   /** Something that held the next question has gone: it plays after a pause. */
   const resume = (pause: number) => {
@@ -163,10 +162,10 @@ export function initTrace(): void {
   consoleEl?.addEventListener("pointerleave", (e) => {
     if (e.pointerType !== "mouse") return;
     pointerIn = false;
-    resume(READ_MIN);
+    resume(HOLD);
   });
   root.addEventListener("focusout", (e) => {
-    if (!root.contains(e.relatedTarget as Node | null)) window.setTimeout(() => resume(READ_MIN));
+    if (!root.contains(e.relatedTarget as Node | null)) window.setTimeout(() => resume(HOLD));
   });
 
   // A visitor's own choice always wins over the one-time autoplay below (tapping a question can
