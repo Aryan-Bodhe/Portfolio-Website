@@ -936,11 +936,12 @@ Branch `phase2/amex-writeup`.
 - **Checks:** `astro check` 0/0/0, build, Playwright 125 passed and 21 skipped by design.
 
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
-- **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links; the production workers.dev address is off, so the site lives at one address.
+- **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
 - **Measuring:** Web Analytics, without cookies, injected by Cloudflare into pages a browser loads. Search Console has a Domain property and the sitemap; its first fetch said "Couldn't fetch", which is common for a sitemap submitted minutes after a domain goes live. Check it again after a day.
 - **Links end in a slash** (`/projects/`, `/projects/lucy/`), the address each page is served at: Cloudflare redirected `/projects` to `/projects/` (307), a round trip on every click. The header's current-page check ignores the slash. A test checks every internal link on the main pages.
 - **Checks:** `astro check` 0/0/0, build, Playwright (counts in the PR).
+- **Branches (18 Dec):** every merged branch is deleted, locally and on GitHub, after checking each matched its merged PR (the branches without a PR were all inside PR #2). Only `main` is left.
 
 ## Next steps
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page; point GitHub (profile and README) and LinkedIn at the domain.
