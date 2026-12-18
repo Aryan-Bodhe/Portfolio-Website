@@ -48,7 +48,7 @@ const drawing = {
   solver: [900, 80, 1020, 541],
   balltree: [948, -139, 1084, 850],
   pipelines: [1288, 90, 632, 656],
-  handoff: [920, 70, 970, 580],
+  handoff: [1012, 76, 714, 600],
 }[art];
 const [dx, dy, dw, dh] = drawing;
 const bounds = `;--dx:${dx / 1920};--dy:${dy / 1080};--dw:${dw / 1920};--dh:${dh / 1080}`;
@@ -377,38 +377,75 @@ if (portrait) {
     fill-opacity: 0.6;
   }
 
-  /* ---------- handoff: the requests coming in quiet, the settled ones brighter, the one handed to
-     a person in yellow, the way Lucy's trace shows the wait for a person */
-  .art--handoff :global(path) {
+  /* ---------- handoff: the card as a line drawing, its details redacted, the replacement dashed
+     behind it, and under it the credit limit: held in white, the raise asked for in yellow, the
+     colour of waiting on a person, as in Lucy's trace. */
+  .art--handoff :global(path),
+  .art--handoff :global(circle) {
     fill: none;
     stroke-linecap: round;
+    stroke-linejoin: round;
   }
-  .art--handoff :global(.in) {
+  .art--handoff :global(.card .face) {
+    fill: var(--canvas);
+    stroke: none;
+  }
+  .art--handoff :global(.card .outline) {
     stroke: var(--ink);
-    stroke-opacity: 0.28;
-    stroke-width: 1.6;
+    stroke-opacity: 0.85;
+    stroke-width: 3;
   }
-  .art--handoff :global(.out path) {
+  .art--handoff :global(.chip path) {
     stroke: var(--ink);
-    stroke-opacity: 0.5;
-    stroke-width: 1.6;
+    stroke-opacity: 0.6;
+    stroke-width: 2;
   }
-  .art--handoff :global(.out circle) {
+  .art--handoff :global(.spare .outline) {
+    stroke: var(--ink);
+    stroke-opacity: 0.3;
+    stroke-width: 2;
+    stroke-dasharray: 10 12;
+  }
+  .art--handoff :global(.spare .chip path) {
+    stroke-opacity: 0.18;
+  }
+  .art--handoff :global(.digit) {
     fill: var(--ink);
     fill-opacity: 0.85;
   }
-  .art--handoff :global(.hub circle:first-child) {
-    fill: var(--canvas);
+  .art--handoff :global(.digit.small) {
+    fill-opacity: 0.55;
+  }
+  .art--handoff :global(.slash) {
     stroke: var(--ink);
+    stroke-opacity: 0.55;
     stroke-width: 2.5;
   }
-  .art--handoff :global(.hub circle:last-child) {
+  .art--handoff :global(.track) {
+    stroke: var(--ink);
+    stroke-opacity: 0.16;
+    stroke-width: 6;
+  }
+  .art--handoff :global(.held-limit) {
+    stroke: var(--ink);
+    stroke-opacity: 0.9;
+    stroke-width: 6;
+  }
+  .art--handoff :global(.now) {
     fill: var(--ink);
+  }
+  .art--handoff :global(.tick) {
+    stroke: var(--ink);
+    stroke-opacity: 0.6;
+    stroke-width: 2;
+  }
+  .art--handoff :global(.tick.ask) {
+    stroke-opacity: 0.25;
   }
   .art--handoff :global(.wait path) {
     stroke: var(--signal);
-    stroke-width: 4;
-    stroke-dasharray: 0.5 12;
+    stroke-width: 5;
+    stroke-dasharray: 0.5 13;
   }
   .art--handoff :global(.wait circle) {
     fill: var(--canvas);
@@ -507,29 +544,37 @@ if (portrait) {
       animation-delay: calc(1000ms + (var(--i) - 9) * 350ms);
     }
 
-    /* The requests come in and meet at the agent, go out settled one by one, and the one it hands
-       over reaches its person last. */
-    .is-playing.art--handoff :global(.in) {
+    /* The card draws itself, its details go to dots one by one as they are redacted, the spare
+       comes in behind, and the limit fills to what it is before the raise waits for a person. */
+    .is-playing.art--handoff :global(.card .outline) {
       stroke-dasharray: 1;
-      animation: draw 900ms var(--ease-out) both;
-      animation-delay: calc(var(--i) * 45ms);
+      animation: draw 1100ms var(--ease-out) both;
     }
-    .is-playing.art--handoff :global(.hub) {
-      animation: fade-in 400ms var(--ease-out) both;
-      animation-delay: 800ms;
+    .is-playing.art--handoff :global(.card .chip) {
+      animation: fade-in 500ms var(--ease-out) both;
+      animation-delay: 600ms;
     }
-    .is-playing.art--handoff :global(.out path) {
+    .is-playing.art--handoff :global(.digit) {
+      animation: fade-in 200ms var(--ease-out) both;
+      animation-delay: calc(800ms + var(--i) * 30ms);
+    }
+    .is-playing.art--handoff :global(.spare) {
+      animation: fade-in 700ms var(--ease-out) both;
+      animation-delay: 1200ms;
+    }
+    .is-playing.art--handoff :global(.held-limit) {
       stroke-dasharray: 1;
-      animation: draw 900ms var(--ease-out) both;
-      animation-delay: calc(1000ms + var(--i) * 45ms);
+      animation: draw 700ms var(--ease-out) both;
+      animation-delay: 1500ms;
     }
-    .is-playing.art--handoff :global(.out circle) {
+    .is-playing.art--handoff :global(.tick),
+    .is-playing.art--handoff :global(.now) {
       animation: fade-in 300ms var(--ease-out) both;
-      animation-delay: calc(1700ms + var(--i) * 45ms);
+      animation-delay: calc(1500ms + var(--i) * 70ms);
     }
     .is-playing.art--handoff :global(.wait) {
       animation: fade-in 500ms var(--ease-out) both;
-      animation-delay: 2500ms;
+      animation-delay: 2400ms;
     }
 
     /* Waiting to be seen: blank, at the start of its draw. */

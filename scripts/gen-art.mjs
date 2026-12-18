@@ -9,7 +9,8 @@
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
  *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
  *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
- *   handoff.svg   — the card servicing agent: requests through one agent, all settled but one, handed to a person (illustrative)
+ *   handoff.svg   — the card servicing agent: a card with its details redacted, a replacement behind it, and the case
+ *                  study's credit limit request ($5,000 to $10,000) waiting for a person's approval
  *
  * Output goes to src/assets/art/*.svg and is committed; rerun with `node scripts/gen-art.mjs` after changes.
  * Every drawable element carries class "a" and a --i custom property so the hero can replay it in order.
@@ -430,46 +431,83 @@ const svgOpen = (label) =>
 
 /* --------------------------------------------------------------- handoff */
 {
-  // The card servicing agent (the American Express hackathon design): card members' requests come
-  // in from the left and meet at the one agent, which settles each and sends it on to the right,
-  // ending in a dot, done. One is the agent's to hand over: it leaves the fan and waits for a
-  // person, the one yellow element, as in Lucy's trace. Illustrative; seeded, so builds are stable.
-  let seed = 40912;
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) % 4294967296;
-    return seed / 4294967296;
-  };
-  const N = 17;
-  const x0 = 960;
-  const x1 = 1850;
-  const agent = { x: 1300, y: 330 };
-  const person = { x: 1660, y: 610 };
-  const top = 120;
-  const bottom = 540;
-  const lane = (k) => top + (k / (N - 1)) * (bottom - top);
-  const jitter = () => (rand() - 0.5) * 14;
-  const curve = (a, b, pull) => {
-    const dx = b.x - a.x;
-    return `M${f(a.x)} ${f(a.y)}C${f(a.x + dx * pull)} ${f(a.y)} ${f(b.x - dx * pull)} ${f(b.y)} ${f(b.x)} ${f(b.y)}`;
-  };
-  let i = 0;
-  const ins = Array.from({ length: N }, (_, k) => {
-    const s = { x: x0 + Math.abs(jitter()) * 3, y: lane(k) + jitter() };
-    return `<path class="a in" style="--i:${i++}" pathLength="1" d="${curve(s, agent, 0.5)}"/>`;
-  });
-  const hub = `<g class="a hub" style="--i:${i++}"><circle cx="${agent.x}" cy="${agent.y}" r="18"/><circle cx="${agent.x}" cy="${agent.y}" r="6"/></g>`;
-  // The out lanes skip the one the hand-over leaves from (the lowest), so it stands apart.
-  i = 0;
-  const outs = Array.from({ length: N - 1 }, (_, k) => {
-    const e = { x: x1 - Math.abs(jitter()) * 3, y: lane(k) + jitter() * 0.6 };
+  // The card servicing agent: the card itself, as a line drawing at a real card's proportions
+  // (ID-1, 85.60 × 53.98 mm), with the chip's contacts drawn out and every personal detail
+  // already redacted, as the agent sees it (the number as dots, the name and expiry as
+  // placeholders). Behind it, dashed, the replacement card on its way. Under it, the case study's
+  // example: the credit limit, $5,000 filled, and the $10,000 asked for, dotted in yellow to a
+  // ring: flagged high risk, it waits for a person's approval (yellow means waiting on a person).
+  const CW = 600;
+  const CH = f((CW * 53.98) / 85.6);
+  const CR = f((CW * 3.18) / 85.6);
+  const card = { x: 1040, y: 150 };
+  const back = { x: card.x + 64, y: card.y - 52 };
+  const rrect = (x, y, w, h, r) =>
+    `M${f(x + r)} ${f(y)}H${f(x + w - r)}A${r} ${r} 0 0 1 ${f(x + w)} ${f(y + r)}V${f(y + h - r)}` +
+    `A${r} ${r} 0 0 1 ${f(x + w - r)} ${f(y + h)}H${f(x + r)}A${r} ${r} 0 0 1 ${f(x)} ${f(y + h - r)}V${f(y + r)}` +
+    `A${r} ${r} 0 0 1 ${f(x + r)} ${f(y)}Z`;
+
+  // The replacement, behind: its outline only, dashed, and its chip.
+  const chipAt = (x, y) => {
+    const [w, h, r] = [92, 70, 12];
+    const [c1, c2] = [x + w / 3, x + (2 * w) / 3];
     return (
-      `<g class="a out" style="--i:${i++}"><path pathLength="1" d="${curve(agent, e, 0.5)}"/>` +
-      `<circle cx="${f(e.x)}" cy="${f(e.y)}" r="5"/></g>`
+      `<path d="${rrect(x, y, w, h, r)}"/>` +
+      `<path d="M${f(c1)} ${y}V${f(y + h * 0.26)}M${f(c1)} ${f(y + h * 0.74)}V${y + h}M${f(c2)} ${y}V${f(y + h * 0.26)}M${f(c2)} ${f(y + h * 0.74)}V${y + h}"/>` +
+      `<path d="M${x} ${f(y + h / 3)}H${f(c1)}M${x} ${f(y + (2 * h) / 3)}H${f(c1)}M${f(c2)} ${f(y + h / 3)}H${x + w}M${f(c2)} ${f(y + (2 * h) / 3)}H${x + w}"/>` +
+      `<path d="${rrect(c1, y + h * 0.26, w / 3, h * 0.48, 6)}"/>`
     );
-  });
-  const handoff =
-    `<g class="a wait"><path d="${curve(agent, person, 0.55)}"/>` +
-    `<circle cx="${person.x}" cy="${person.y}" r="15"/></g>`;
-  out("handoff.svg", `${svgOpen("Requests settled by one agent, one handed to a person")}${ins.join("")}${outs.join("")}${handoff}${hub}</svg>\n`);
-  console.log(`handoff.svg: ${N} requests, one handed to a person`);
+  };
+  const behind =
+    `<g class="a spare" style="--i:0"><path class="outline" d="${rrect(back.x, back.y, CW, CH, CR)}"/>` +
+    `<g class="chip">${chipAt(back.x + 64, back.y + 118)}</g></g>`;
+
+  // The card: outline, chip, then the redacted details.
+  let i = 0;
+  const number = [];
+  for (let g = 0; g < 4; g++) {
+    for (let d = 0; d < 4; d++) {
+      const x = card.x + 66 + g * 118 + d * 22;
+      number.push(`<circle class="a digit" style="--i:${i++}" cx="${x}" cy="${f(card.y + 250)}" r="6"/>`);
+    }
+  }
+  // The name, two words of dots, and the expiry, "•• / ••", smaller than the number's.
+  const small = (x, y) => `<circle class="a digit small" style="--i:${i++}" cx="${f(x)}" cy="${f(y)}" r="4"/>`;
+  const lineY = card.y + 316;
+  const name = [...Array(6).keys()].map((k) => small(card.x + 66 + k * 15, lineY));
+  name.push(...[...Array(8).keys()].map((k) => small(card.x + 66 + 6 * 15 + 18 + k * 15, lineY)));
+  const ex = card.x + 418;
+  const expiry =
+    small(ex, lineY) +
+    small(ex + 15, lineY) +
+    `<path class="a digit slash" style="--i:${i++}" d="M${ex + 36} ${lineY + 8}L${ex + 46} ${lineY - 8}"/>` +
+    small(ex + 67, lineY) +
+    small(ex + 82, lineY);
+  const front =
+    `<g class="a card"><path class="face" d="${rrect(card.x, card.y, CW, CH, CR)}"/>` +
+    `<path class="outline" pathLength="1" d="${rrect(card.x, card.y, CW, CH, CR)}"/>` +
+    `<g class="chip">${chipAt(card.x + 64, card.y + 118)}</g></g>` +
+    number.join("") +
+    name.join("") +
+    expiry;
+
+  // The credit limit under the card, on a scale of $0–10,000: filled to $5,000, the rest asked for.
+  const L = { x0: card.x, x1: card.x + CW, y: card.y + CH + 92 };
+  const at = (v) => f(L.x0 + (v / 10000) * (L.x1 - L.x0));
+  const ticks = Array.from({ length: 11 }, (_, k) => k * 1000).map(
+    (v) => `<path class="a tick${v > 5000 ? " ask" : ""}" style="--i:${v / 1000}" d="M${at(v)} ${L.y + 16}V${L.y + (v % 5000 ? 26 : 34)}"/>`,
+  );
+  const limit =
+    `<path class="track" d="M${L.x0} ${L.y}H${L.x1}"/>` +
+    `<path class="a held-limit" pathLength="1" d="M${L.x0} ${L.y}H${at(5000)}"/>` +
+    `<circle class="a now" cx="${at(5000)}" cy="${L.y}" r="7"/>` +
+    ticks.join("") +
+    `<g class="a wait"><path d="M${f(+at(5000) + 18)} ${L.y}H${f(L.x1 - 17)}"/><circle cx="${L.x1}" cy="${L.y}" r="15"/></g>`;
+
+  out(
+    "handoff.svg",
+    `${svgOpen("A credit card with its details redacted, a replacement behind it, and a credit limit raise waiting for a person's approval")}` +
+      `${behind}${front}${limit}</svg>\n`,
+  );
+  console.log(`handoff.svg: card ${CW}×${CH}, limit bar at y ${L.y}`);
 }
