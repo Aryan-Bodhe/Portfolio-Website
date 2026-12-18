@@ -108,6 +108,8 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-press: cubic-bezier(0.3, 0, 0.5, 1);
+  --ease-settle: cubic-bezier(0.3, 1.25, 0.4, 1); /* overshoots, then settles: Lucy's ring landing */
+  --ease-spin: cubic-bezier(0.35, 0.05, 0.15, 1.04); /* a turn spread over its whole time, a hair past and back: Lucy's laps locking into line */
   --ease-glide: cubic-bezier(0.3, 0, 0.1, 1); /* the page moving to a section: gathers speed, lands softly (glide.ts) */
   --dur-press: 120ms;
   --dur-hover: 220ms;

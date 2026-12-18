@@ -8,12 +8,12 @@
 import type { HeroArt } from "@/config/site";
 import routes from "@/assets/art/routes.svg?raw";
 import balltree from "@/assets/art/balltree.svg?raw";
-import spans from "@/assets/art/spans.svg?raw";
+import loop from "@/assets/art/loop.svg?raw";
 import pipelines from "@/assets/art/pipelines.svg?raw";
 import pieces from "@/assets/art/pieces.svg?raw";
 import solver from "@/assets/art/solver.svg?raw";
 import handoff from "@/assets/art/handoff.svg?raw";
-import spansPortrait from "@/assets/art/spans-portrait.svg?raw";
+import loopPortrait from "@/assets/art/loop-portrait.svg?raw";
 import balltreePortrait from "@/assets/art/balltree-portrait.svg?raw";
 import pipelinesPortrait from "@/assets/art/pipelines-portrait.svg?raw";
 import routesPortrait from "@/assets/art/routes-portrait.svg?raw";
@@ -30,7 +30,7 @@ const { art, playing = false, frame = "hero" } = Astro.props;
 const decorative = (markup: string) => markup.replace(/role="img" aria-label="[^"]*"/, 'aria-hidden="true" focusable="false"');
 /* An art with a phone composition ships both frames; CSS shows one. */
 const portraits: Partial<Record<HeroArt, string>> = {
-  spans: spansPortrait,
+  loop: loopPortrait,
   balltree: balltreePortrait,
   pipelines: pipelinesPortrait,
   routes: routesPortrait,
@@ -42,7 +42,7 @@ const portrait = frame === "hero" ? portraits[art] : undefined;
    bleeds off the canvas on purpose and keeps its cut edge. Measure again after changing an art
    in gen-art.mjs. */
 const drawing = {
-  spans: [480, 54, 1558, 468],
+  loop: [1088, 335, 832, 768],
   routes: [832, 60, 1078, 710],
   pieces: [970, 56, 943, 566],
   solver: [900, 80, 1020, 541],
@@ -52,11 +52,11 @@ const drawing = {
 }[art];
 const [dx, dy, dw, dh] = drawing;
 const bounds = `;--dx:${dx / 1920};--dy:${dy / 1080};--dw:${dw / 1920};--dh:${dh / 1080}`;
-const main = decorative({ routes, balltree, spans, pipelines, pieces, solver, handoff }[art]);
+const main = decorative({ routes, balltree, loop, pipelines, pieces, solver, handoff }[art]);
 const framed = frame === "thumb" ? main.replace(/viewBox="[^"]*" preserveAspectRatio="[^"]*"/, `viewBox="${drawing.join(" ")}" preserveAspectRatio="xMidYMid meet"`) : main;
 const svg = framed + (portrait ? decorative(portrait) : "");
 /* Focal point (0–1 of the artwork's width) kept in view on narrow screens. */
-const focus = { routes: 0.74, balltree: 0.77, spans: 0.6, pipelines: 0.78, pieces: 0.76, solver: 0.75, handoff: 0.68 }[art];
+const focus = { routes: 0.74, balltree: 0.77, loop: 0.8, pipelines: 0.78, pieces: 0.76, solver: 0.75, handoff: 0.68 }[art];
 /* The phone frame's proportion and focal height (data-fy, written by gen-art), so CSS can draw
    it at the column's width and crop a short band around its focal point. */
 let phone = "";
@@ -159,11 +159,20 @@ if (portrait) {
       );
     }
   }
-  /* A map has to be seen whole to read as one: where the band is shorter than the map at the
-     column's width (a phone in Safari), the map is drawn smaller to fit it instead of cropped. */
+  /* A map has to be seen whole to read as one, and so does Lucy's spiral (cropped, it lost its
+     centre): where the band is shorter than the drawing at the column's width (a phone in
+     Safari), it is drawn smaller to fit instead of cropped. */
   @media (max-aspect-ratio: 4/5) and (max-width: 560px) {
-    .art--routes :global(svg.portrait) {
+    .art--routes :global(svg.portrait),
+    .art--loop :global(svg.portrait) {
       --col: min(calc(100cqw - 2 * var(--page-x)), min(var(--band, 220px), 220px) * var(--pa));
+    }
+  }
+  /* Portrait tablets crop the wide frame, and the spiral fills only its lower two thirds, so it
+     moves up a fifth of the frame's height to sit under the caption, not low against the copy. */
+  @media (max-aspect-ratio: 4/5) {
+    .art--loop.art--hero :global(svg:not(.portrait)) {
+      top: calc(150px - 58cqh * 0.2);
     }
   }
   /* hero.ts marks the hero cramped when the band is too small to show the art whole. */
@@ -226,75 +235,61 @@ if (portrait) {
     fill: var(--canvas);
   }
 
-  /* ---------- spans */
-  .art--spans :global(.grid line) {
-    stroke: var(--ink);
-    stroke-width: 1.5;
-    stroke-opacity: 0.07;
-  }
-  .art--spans :global(.bar),
-  .art--spans :global(.cap),
-  .art--spans :global(.link) {
+  /* ---------- loop: Lucy's session as a spiral. The model's calls bright, tool runs quieter,
+     the waits for a person dotted, and the one still waiting in yellow. */
+  .art--loop :global(path) {
     fill: none;
     stroke: var(--ink);
-    stroke-linecap: round;
     stroke-linejoin: round;
   }
-  .art--spans :global(.bar) {
-    stroke-width: 4;
+  .art--loop :global(.model),
+  .art--loop :global(.tool) {
+    stroke-width: 9.8;
   }
-  .art--spans :global(.cap) {
-    stroke-width: 3;
+  .art--loop :global(.model) {
+    stroke-opacity: 0.7;
   }
-  .art--spans :global(.link) {
-    stroke-width: 2;
-    stroke-opacity: 0.45;
+  .art--loop :global(.tool) {
+    stroke-opacity: 0.35;
   }
-  .art--spans :global(.dot) {
+  .art--loop :global(.waited) {
+    stroke-opacity: 0.39;
+    stroke-width: 5.8;
+    stroke-dasharray: 0.5 14.4;
+    stroke-linecap: round;
+  }
+  .art--loop :global(.core) {
     fill: var(--ink);
   }
-  /* Context spans quiet, the critical path bright, the wait for a person in yellow. */
-  .art--spans :global(.root) {
-    opacity: 0.28;
+  .art--loop :global(.wait .dot) {
+    fill: var(--signal);
   }
-  .art--spans :global(.span:not(.root)) {
-    opacity: 0.34;
-  }
-  .art--spans :global(.span.crit) {
-    opacity: 0.92;
-  }
-  .art--spans :global(.wait) {
-    opacity: 1;
-  }
-  .art--spans :global(.wait .bar) {
-    stroke: var(--signal);
-    stroke-width: 5;
-    stroke-dasharray: 0.5 13;
-  }
-  .art--spans :global(.wait .dot) {
+  .art--loop :global(.wait .ring) {
     fill: var(--canvas);
     stroke: var(--signal);
-    stroke-width: 3;
+    stroke-width: 5.1;
   }
-  /* The portrait frame is drawn near 1:1 on a phone, so its strokes are about half the poster's. */
-  .art--spans :global(.portrait .bar) {
-    stroke-width: 2.25;
+  /* the ring's one ripple as the wait lands (replay below); otherwise unseen */
+  .art--loop :global(.wait .ping) {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 2.5;
+    opacity: 0;
   }
-  .art--spans :global(.portrait .cap) {
-    stroke-width: 1.5;
+  /* The portrait frame is drawn near 1:1 on a phone, at about a quarter of the poster's gap. */
+  .art--loop :global(.portrait .model),
+  .art--loop :global(.portrait .tool) {
+    stroke-width: 2.6;
   }
-  .art--spans :global(.portrait .link) {
-    stroke-width: 1;
+  .art--loop :global(.portrait .waited) {
+    stroke-width: 1.6;
+    stroke-dasharray: 0.5 3.8;
   }
-  .art--spans :global(.portrait .wait .bar) {
-    stroke-width: 2.75;
-    stroke-dasharray: 0.5 6;
+  .art--loop :global(.portrait .wait .ring) {
+    stroke-width: 2.6;
   }
-  .art--spans :global(.portrait .wait .dot) {
-    stroke-width: 1.75;
-  }
-  .art--spans :global(.portrait .grid line) {
-    stroke-width: 1;
+  .art--loop :global(.portrait .wait .ping) {
+    stroke-width: 1.3;
   }
   .art--balltree :global(.portrait .ball) {
     stroke-width: 0.9;
@@ -511,18 +506,36 @@ if (portrait) {
       animation-delay: calc(var(--i) * 9ms);
     }
 
-    .is-playing.art--spans :global(.span) {
-      animation: fade-in 300ms var(--ease-out) both;
-      animation-delay: calc(var(--start) * 2600ms);
+    /* Every lap spins into place round the spiral's centre, alternate laps turning opposite ways,
+       each by its own amount and at its own speed (--r, --d, from gen-art), so they lock into line
+       together and the seam forms last. Then the wait traces its path to the ring, which lands
+       with one ripple. Nothing turns once it has settled. */
+    .is-playing.art--loop :global(.lap) {
+      transform-box: view-box;
+      transform-origin: var(--cx) var(--cy);
+      animation:
+        fade-in 500ms var(--ease-out) both,
+        unwind var(--d) var(--ease-spin) both;
     }
-    .is-playing.art--spans :global(.span:not(.wait) .bar) {
-      stroke-dasharray: 1;
-      animation: draw calc(var(--len) * 2600ms + 200ms) var(--ease-out) both;
-      animation-delay: calc(var(--start) * 2600ms);
+    .is-playing.art--loop :global(.core) {
+      animation: fade-in 500ms var(--ease-out) both;
     }
-    .is-playing.art--spans :global(.cap) {
-      animation: fade-in 240ms var(--ease-out) both;
-      animation-delay: calc((var(--start) + var(--len)) * 2600ms);
+    .is-playing.art--loop :global(.wait .dot) {
+      animation: fade-in 160ms var(--ease-out) both;
+      animation-delay: calc(var(--t0) + var(--f) * 700ms);
+    }
+    .is-playing.art--loop :global(.wait .ring),
+    .is-playing.art--loop :global(.wait .ping) {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .is-playing.art--loop :global(.wait .ring) {
+      animation: land 420ms var(--ease-settle) both;
+      animation-delay: calc(var(--t0) + 700ms);
+    }
+    .is-playing.art--loop :global(.wait .ping) {
+      animation: ping 800ms var(--ease-out) forwards;
+      animation-delay: calc(var(--t0) + 760ms);
     }
 
     /* The pieces it has arrive in order, as a download fills; the ones arriving now come last. */
@@ -595,6 +608,25 @@ if (portrait) {
   @keyframes fade-in {
     from {
       opacity: 0;
+    }
+  }
+  @keyframes unwind {
+    from {
+      transform: rotate(var(--r));
+    }
+  }
+  @keyframes land {
+    from {
+      transform: scale(0);
+    }
+  }
+  @keyframes ping {
+    from {
+      opacity: 0.9;
+    }
+    to {
+      opacity: 0;
+      transform: scale(2.8);
     }
   }
 </style>

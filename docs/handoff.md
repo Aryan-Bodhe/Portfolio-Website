@@ -1052,6 +1052,26 @@ Also on `phase2/carousel-fit`, in its own commit. Aryan found the carousel too p
     - declined: Lucy's own "LUCY.AI" banner on the photo's screen beside the title (it is Lucy's real banner).
 - **Still open (Aryan):** better versions of some scenes. Lucy's laptop should move into the right half, and the solver could become a laptop scene like the others; the card servicing agent has no scene yet.
 
+## Lucy's art: the spiral (18 Dec 2026)
+Also on `phase2/carousel-fit`. Lucy had the sparsest drawing on the site, a ten-span trace of one request. Aryan reviewed four concepts and five placements of the favourite (drafts on his machine, not in the repo) and picked B4, the spiral from the corner, for Lucy and for hero slide 1, which used Lucy's trace.
+- **What it is:** one Lucy session as a spiral, a lap per turn of the agent loop, from the centre outwards. Within a lap the angle is that turn's share of time: model calls bright, tool runs dimmer, waits for a person dotted. The last lap ends on a shell command still waiting for approval, the one yellow mark. The tools and the approval rule are Lucy's; the timings are illustrative, from a seeded generator. `scripts/gen-art.mjs` writes `loop.svg` and `loop-portrait.svg`; `spans.svg` and its portrait are gone.
+- **Hero:** the spiral comes from the bottom-right corner, and the yellow end lands just after "act." at 1024–1920 wide. Its rings ran under the caption and the progress bars, so on desktop the caption now carries a soft black shade, from its top to the dock's foot and out to the screen's edge. It also hides the spiral's centre, which sat beside the pause button and read as a control. Where no art reaches (the other slides), the shade is black on black. New caption: "One session of my coding agent, Lucy, as a spiral: a lap per turn of its loop, the last one still waiting for approval."
+- **Phones:** off a corner, the spiral showed as a slab cut hard at the band's top and foot, so the phone frame has the spiral rising whole from the band's foot instead, at the column's width.
+- **How it plays (Aryan's idea):** every lap spins into place round the centre, alternate laps turning opposite ways by different amounts and at different speeds, so they lock into line together and the seam forms last (half a turn to a turn and a half each, over 2.6–3.8s, after Aryan asked for more turning, slower). Then the yellow traces its path dot by dot and the ring lands with one ripple. It settles and stops, so nothing turns while the page is read. Checked in Chrome and WebKit, on the hero, the phone frame and the All projects thumbnail.
+- **Blind critique (r86, fixes in r87):**
+  - **Applied:**
+    - the share image's headline is a size up, and the yellow wait ran behind it, so the spiral moves right there;
+    - on a short phone (Safari's toolbars) the band cropped the spiral to a strip without its centre, so it is drawn smaller to fit, as the map is;
+    - on portrait tablets the spiral sat low against the copy under a black gap, so it moves up;
+    - the shade's top edge showed as a straight line at 1920, so it is now a blurred box.
+  - **Declined:**
+    - "it doesn't read as a spiral on desktop, only outer laps; rotate it, thin the strokes, close the seam": that is the B4 placement Aryan picked, and the spin-in now shows the laps as a spiral before they lock;
+    - the ring close to "act." at 1280 (about 25px): the placement is the point of B4 (at 1920 the tail is about 50px clear);
+    - the dotted tail dimming as it runs down into the hero's shade, the dim laps under the dock's end, and the proofs card being heavier than COMET's: minor, and the same weights Aryan reviewed.
+- **Elsewhere:** All projects, the case study and the proofs card show it; the carousel keeps Lucy's scene photo. `public/og.png` and `public/og/lucy.png` are re-rendered (the other cards came out unchanged).
+- **NovaPlay's scene** is Aryan's updated picture (only the app's logo on the TV), its generator mark removed like the others.
+- **Checks:** `astro check` 0/0/0, build, Playwright 136 passed (one carousel autoplay test failed once under load in an earlier run and passed six runs on its own). Screens in `.screens/r86` and `.screens/r87` (with animation frames).
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1063,8 +1083,8 @@ Also on `phase2/carousel-fit`, in its own commit. Aryan found the carousel too p
 ## Next steps
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
-3. **Claude:** the art pass; page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
-4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too; which placement of Lucy's new art to use, and whether hero slide 1 takes it too (drafts on your machine).
+3. **Claude:** the rest of the art pass (Lucy's is done); page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
+4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")

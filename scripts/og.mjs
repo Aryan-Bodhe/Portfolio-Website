@@ -36,6 +36,9 @@ await page.addStyleTag({
     .hero .controls, .hero .caption-wrap, .hero .sub, .hero .cta { display: none !important; }
     .hero .copy { bottom: 64px !important; }
     .hero .headline { font-size: 5.5rem !important; }
+    /* The headline is set a size up here, so Lucy's spiral moves right to keep its yellow end
+       and the dotted wait clear of it, as they are on the page. */
+    .hero .art--loop svg:not(.portrait) { transform: translateX(220px); }
   `,
 });
 await shoot("public/og.png");
