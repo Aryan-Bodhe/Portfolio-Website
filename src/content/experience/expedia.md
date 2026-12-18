@@ -13,4 +13,4 @@ photo:
 - Behind it are 20+ tools that read Airflow state and data-quality results, and two MCP servers, one for SQL database queries and one for Datadog metrics. Its write actions are guarded.
 - Incident triage time fell by **20%**, with strong adoption and positive feedback from production users.
 - I also added real-time file status to all 106 pipelines, so on-call engineers and stakeholders can see where each file&nbsp;is.
-- My manager’s review singled out how I framed the problem, laid out design options with their trade-offs, led our team of three interns, and put guardrails around the agent’s security and the quality of its answers.
+- My manager’s review singled out how I framed the problem, laid out design options with their trade-⁠offs, led our team of three interns, and put guardrails around the agent’s security and the quality of its answers.

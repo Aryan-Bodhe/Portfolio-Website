@@ -907,6 +907,45 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - **Screens:** `.screens/r67`–`r70`.
 - **Not yet run:** the blind critique of this round.
 
+## Live-site check (18 Dec 2026)
+On `phase3/live-check`.
+
+**Lighthouse 12.8, mobile, on https://aryanbodhe.com.** The plan's targets are Performance ≥90 and the rest ≥95.
+
+| Page | Performance | Accessibility | Best Practices | SEO | LCP | TBT | CLS |
+|---|---|---|---|---|---|---|---|
+| Home | 94 | 100 | 100 | 100 | 2.6s | 0ms | 0.001 |
+| `/projects/lucy/` | 98 | 100 | 100 | 100 | 1.9s | 0ms | 0 |
+| `/about/` | 96 | 100 | 100 | 100 | 2.4s | 82ms | 0 |
+| `/projects/` | 98 | 100 | 100 | 100 | 1.0s | 126ms | 0 |
+
+- **Applied:**
+  - `public/_headers`: everything under `/_astro/` (hashed scripts, styles, fonts and images) is cached for a year as immutable. It was `max-age=0, must-revalidate`, so every page view rechecked each one.
+  - About's photo, the page's largest element, loads eagerly with `fetchpriority="high"` (it was lazy), and gains a 720px size, because a phone fetched the 960px file to show it at about 650 device pixels.
+- **Left as is:**
+  - The long-cache and legacy-JavaScript flags are Cloudflare's analytics beacon, not ours.
+  - The home page's HTML is 494 KB uncompressed (51 KB sent) with 5,790 elements: each code-drawn art is inlined several times (hero, proofs cards, carousel). It still scores 94. Sharing one copy per art is a refactor for later; the arts' CSS animations need the paths in the page.
+- **Search Console:** the page is indexed. Its "2/12 couldn't be loaded" are the font (it loads fine: 200, `font/woff2`) and the analytics beacon. That "Other error" means Googlebot didn't fetch them during the test, not that they're broken.
+
+**Aryan's asks during the check (18 Dec)**
+- **A sideways scrollbar at the top of every page** (Windows and Linux, where scrollbars take room): the header's backdrop band was `100vw` wide, which is wider than the page by the scrollbar, and at the top of the page the header is part of it. Once the header was fixed to the screen it no longer counted, which is why the scrollbar went as soon as the header left. The band is now drawn only while the header is fixed (it was invisible at the top anyway). Checked in Chrome with real scrollbars: 5px of sideways overflow on every live page, none on the branch.
+- **About in the header:** Home, All projects, Journal, About, Résumé, on every page and in the phone's Menu sheet. Five links broke "All projects" over two lines at 600px, so the Menu button now takes over under 700px (it was 600px). Without JavaScript, phones show the links as a two-by-two block; Home is left out of it, since the name beside it links home and a third row ran into the hero's progress bars.
+- **Ask my portfolio:** each answer in the automatic sequence now stays 2.5s before the next question, the same for every answer. It was 2s, or 300ms a word if longer: 2.7s after the first answer and 3.9s after the second.
+- **About's title above the photo:** once "About" has scrolled off the top, it opens above the photo with the progress line under it, as a case study's title does above its art (desktop only, where that column stays in view). The case study and About share the script (`src/scripts/title-past.ts`). The side column still fits the screen at 1024×768, 1280×720, 1366×768, 1440×900 and 1920×1080.
+
+**Blind critique of the live site (r80; the branch's screens are in `.screens/r81`).** This is the critique owed since round 12, run on https://aryanbodhe.com at 390, 768 and 1440, on every page.
+- **Applied:**
+  - **"trade-offs"** in the Expedia entry broke after its hyphen at 768px; a word joiner holds it together.
+- **Declined, artifacts of the capture:** a blank Lucy card in the carousel, grey picture slots on All projects and in Experience, and dim Let's talk steps. Each art draws in once it is seen, and each step lights in turn; captured again after waiting, all of them were drawn and lit.
+- **Declined, deliberate:**
+  - the Ask console standing mostly empty while a run plays on a phone: it keeps each run's finished height, so the page doesn't jump between the runs of the sequence, and it fills in about 3 seconds;
+  - Journal in the header with no entries yet: Aryan's call;
+  - the card servicing agent's present tense ("runs on Kubernetes", "streams to an audit ledger"): the page opens by saying it is a design rather than a running system, its stack reads "Planned stack", and present tense is how a design document describes the system it designs. Aryan can ask for "would" instead;
+  - the play controls ending on the centre slide's edge, the Featured pill and the four entrance exams: earlier decisions.
+- **Left for later:** the repeated thesis ("safely", "a person in charge", "asks before it acts") across sections, and some filler lines, for the copy pass; Experience's spacing on phones (phones aren't a focus for now); the About photo's size at 768px; about 400px of black above Let's talk at 768px; Lucy's art panel being a different grey on the carousel and on All projects.
+- **Its verdict on looking AI-made:** none of the banned tells.
+- **Hero slide 3, desktop, Aryan's call:** the critique found the flight map running under the end of the headline (Los Angeles against "the", routes through "use it."), at most desktop sizes. A smaller map, measured at 36 sizes to keep clear of the copy and checked by a second critique round, was built and then dropped: Aryan preferred the full-size map, overlap and all ("more character"). The map stays as it is on `main`.
+
 ## Small fixes from the To-Do (18 Dec 2026)
 On `phase2/todo-small-fixes`.
 
@@ -975,7 +1014,7 @@ Branch `phase2/amex-writeup`.
 ## Next steps
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
-3. **Claude:** the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site; the art pass; page transitions; hero type B on its own branch; media weight.
+3. **Claude:** the art pass; page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
