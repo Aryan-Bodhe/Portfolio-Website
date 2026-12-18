@@ -22,4 +22,8 @@ src/assets/hero/raw/
 # Aryan's private working files (see CLAUDE.md): the full résumé, photo originals, the plan
 /local/
 
+# Aryan's own notes and downloaded Cloudflare build logs
+/To-Do.md
+/logs/
+
 .DS_Store

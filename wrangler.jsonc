@@ -4,6 +4,14 @@
 {
   "name": "portfolio-website",
   "compatibility_date": "2026-12-17",
+  // The site lives at aryanbodhe.com only. Without this line every deploy turns the Worker's
+  // workers.dev address back on, a second copy of the site.
+  "workers_dev": false,
+  // Branches and pull requests still get their own preview links, to try a change before merging.
+  "preview_urls": true,
+  // Workers Builds deploys a branch with `wrangler preview`, which refuses to run without this
+  // block. It stays empty: the assets and settings above apply to previews too.
+  "previews": {},
   "assets": {
     "directory": "./dist",
     // A missing page gets the site's own 404 (src/pages/404.astro), with a 404 status.
