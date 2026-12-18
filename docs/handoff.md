@@ -907,6 +907,27 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - **Screens:** `.screens/r67`–`r70`.
 - **Not yet run:** the blind critique of this round.
 
+## The card servicing agent written up, Lucy pinned, year lines (18 Dec 2026)
+Branch `phase2/amex-writeup`.
+- **The write-up:** a full case study from Aryan's hackathon deck (kept in his gitignored `local/`):
+  - how a request moves, in five numbered steps;
+  - when a person takes over, with a sample handover record;
+  - the audit record, the running cost, and limits and assumptions.
+  
+  It is a design rather than a running system, so `design: true` keeps "Planned stack" on its page and "Planned:" on All projects, and it has no Code link. It is dated Aug 2026, Aryan's recollection (the deck carries no date). Its summary now ends "…with the whole conversation attached", and its share card is redrawn.
+- **Order:** `order` is gone. Projects follow `src/lib/projects.ts` everywhere: pinned first, then newest first by the month each ended (the month it started, while ongoing). Aryan asked for the pin: by date the card servicing agent (Aug) comes before Lucy (Jul), and he wants Lucy on top. It is second on the home carousel now ("1 of 6").
+- **Year lines on All projects,** Aryan's idea: "2026", then "2024–25" (a year with one project shares a line). Details are in `docs/design.md`.
+- **Stack lists** keep a short last word with its name ("Amazon S3" broke on phones).
+- **Reviews:** three blind critique rounds; screenshots are in `.screens/r71` to `r74`.
+  - **Applied:** numbered steps, the "Planned:" label, copy that said the same thing twice, the summary's ambiguous ending, and a sample record wrapped to fit a phone.
+  - **Declined:**
+    - dropping the star from "Featured" (existing and signed off);
+    - pulling "$236 a month" out as a big figure (banned);
+    - the half-width stack column on phone case studies, and text-wrap choices (site-wide, not this change).
+  - **Round 3 found nothing material.**
+- **Noted for the live-site check:** on phones the carousel's paused play button shows a white tick at 12 o'clock (its progress ring at zero).
+- **Checks:** `astro check` 0/0/0, build, Playwright 125 passed and 21 skipped by design.
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links; the production workers.dev address is off, so the site lives at one address.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -916,8 +937,8 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 
 ## Next steps
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page; point GitHub (profile and README) and LinkedIn at the domain.
-2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site).
-3. **Claude:** the card servicing agent's full write-up, when you want it (the page says it's coming); the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site; the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
+2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site); confirm the card servicing agent's month (Aug 2026 for now).
+3. **Claude:** the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site (with the play button's tick); the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
