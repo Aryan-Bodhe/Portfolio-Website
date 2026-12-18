@@ -224,6 +224,27 @@ const total = heroSlides.length;
     color: var(--ink-3);
     text-wrap: pretty;
   }
+  /* Desktop: an art that runs off the bottom-right corner (Lucy's spiral) passes under the
+     caption and the controls, so they sit on a soft black shade, down to the dock's foot. Where
+     no art reaches, it is black on black. */
+  @media (min-width: 1024px) {
+    .caption {
+      position: relative;
+      isolation: isolate;
+    }
+    .caption::before {
+      content: "";
+      position: absolute;
+      /* a black box past the caption and the controls, blurred, so its edge fades evenly (a
+         box-shadow left a step at the box's own edge); right: to the screen's edge, past the
+         page's margin (the hero clips it) */
+      inset: calc(-1 * var(--s-7)) calc(-1 * (var(--page-x) + max(0px, 50vw - var(--page-max) / 2))) calc(-1 * (var(--dock-h) + var(--s-5)))
+        calc(-1 * var(--s-7));
+      z-index: -1;
+      background: var(--canvas);
+      filter: blur(var(--s-6));
+    }
+  }
 
   @media (prefers-reduced-motion: no-preference) {
     .slide.is-active .copy > * {

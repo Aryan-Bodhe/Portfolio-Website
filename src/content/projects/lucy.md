@@ -5,7 +5,7 @@ start: 2026-07-01
 pinned: true
 stack: [Python, Strands Agents, LangSmith, OpenAI API]
 repo: https://github.com/Aryan-Bodhe/Lucy
-art: spans
+art: loop
 ---
 
 ## What it is

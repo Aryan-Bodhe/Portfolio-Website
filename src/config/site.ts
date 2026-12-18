@@ -32,7 +32,7 @@ export const booking = {
 };
 
 /** Code-drawn art (scripts/gen-art.mjs): hero backdrops and, until screenshots exist, project slides. */
-export const arts = ["spans", "balltree", "routes", "pipelines", "pieces", "solver", "handoff"] as const;
+export const arts = ["loop", "balltree", "routes", "pipelines", "pieces", "solver", "handoff"] as const;
 export type HeroArt = (typeof arts)[number];
 
 export interface HeroSlide {
@@ -56,8 +56,8 @@ export const heroSlides: HeroSlide[] = [
     headline: `I build AI agents that ask before they${NBSP}act.`,
     sub: `I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT${NBSP}Hyderabad.`,
     cta: { label: "See my projects", href: "#projects" },
-    art: "spans",
-    caption: "One agent request as a trace: a plan, parallel tool calls, a wait for human approval, then the answer.",
+    art: "loop",
+    caption: "One session of my coding agent, Lucy, as a spiral: a lap per turn of its loop, the last one still waiting for approval.",
   },
   {
     id: "comet",

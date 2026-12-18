@@ -4,8 +4,9 @@
  *   routes.svg   — airports + hub-to-hub routes from Expedia-Flight-Pricing-Analysis (01. Dataset/data/airportsData.csv),
  *                  over the lower 48's outline (Natural Earth 1:50m, public domain; simplified in data/us-outline.json)
  *   balltree.svg — median-split Ball Tree (port of lib/MedianSplitConstruction.cpp) over Datasets/csv/2D_Moons.csv
- *   spans.svg     — one agent request drawn as a trace (illustrative structure: model calls, tool calls, approval wait)
- *   *-portrait.svg — phone compositions (spans, balltree, pipelines, routes), drawn for the text column
+ *   loop.svg      — Lucy: one session as a spiral, a lap per turn of the agent loop (Lucy's tools and approval rule,
+ *                  illustrative timings), ending on a command that waits for approval
+ *   *-portrait.svg — phone compositions (loop, balltree, pipelines, routes), drawn for the text column
  *   pipelines.svg — an illustration of COMET's scale: 106 small DAGs, one failing
  *   pieces.svg    — NovaPlay's torrent client mid-download, as a map of pieces (illustrative)
  *   solver.svg    — the equation solver's pipeline: character crops, the parsed string, the roots (illustrative example)
@@ -200,73 +201,169 @@ const svgOpen = (label) =>
   console.log(`balltree.svg: ${data.length} points, ${wide.n} balls, depth ${maxDepth}; portrait keeps ${phone.n} balls`);
 }
 
-/* ----------------------------------------------------------------- spans */
+/* ------------------------------------------------------------------ loop */
 {
-  // One agent request as a trace, timeline 0–15 s (COMET's p50 was about 15 s).
-  // Drawn like a trace viewer at poster scale: each span is a line from a start dot to an end cap,
-  // children hang from their parent's bar at their own start time, and the wait for human
-  // approval is the one bright element. The 15 s end bleeds off the right edge on purpose.
-  // [label, depth, start s, end s, kind, on the critical path]
-  const spans = [
-    ["request", 0, 0, 15, "root", false],
-    ["plan", 1, 0.15, 2.6, "model", true],
-    ["tool call", 2, 2.75, 3.9, "tool", false],
-    ["tool call", 2, 2.75, 5.3, "tool", true],
-    ["tool call", 2, 2.9, 4.4, "tool", false],
-    ["reason", 1, 5.45, 7.9, "model", true],
-    ["approval", 2, 8.0, 10.6, "wait", true],
-    ["tool call", 2, 10.7, 11.6, "tool", false],
-    ["tool call", 2, 10.7, 12.1, "tool", true],
-    ["answer", 1, 12.25, 14.8, "model", true],
-  ];
-  const T = 15;
-  const parentOf = (r) => {
-    for (let k = r - 1; k >= 0; k--) if (spans[k][1] === spans[r][1] - 1) return k;
-    return -1;
+  // Lucy, the coding agent: one session drawn as a spiral, one lap per turn of the agent loop
+  // (the model thinks, tools run, back to the model), from the centre outwards like a tree's
+  // rings. Within a lap, the angle is the share of that turn's time: the model's call bright, tool
+  // runs quieter, waits for a person dotted. Lucy asks before every editor, shell and Python REPL
+  // call (its SENSITIVE_TOOLS), and once it hands a question back to you; the last lap stops on a
+  // shell command still waiting for approval, the one yellow mark. The tools and the approval rule
+  // are Lucy's; the timings are illustrative, from a seeded generator, so every run draws the same.
+  let seed = 2026;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
   };
-  // g: the drawing's geometry. The wide frame is the backdrop; the portrait one is a phone's own
-  // composition, the whole trace inside the page margins (stroke widths are set per frame in CSS).
-  // g.bare: no root span and no time grid. Behind desktop type, a full-width root bar read as a
-  // misplaced header rule and the grid lines as rules through the headline.
+  const between = (a, b) => a + rand() * (b - a);
+  const SENSITIVE = new Set(["editor", "shell", "python_repl"]);
+  const RUN = { editor: [0.3, 1.4], shell: [1.5, 9], python_repl: [0.8, 3.5], current_time: [0.1, 0.2], handoff_to_user: [0.2, 0.3] };
+  // 28 turns: mostly reading and editing files and running tests in the shell, now and then the
+  // Python REPL, the clock once, one question handed back to you; the last call is the shell.
+  const pick = () => {
+    const r = rand();
+    return r < 0.5 ? "editor" : r < 0.78 ? "shell" : r < 0.93 ? "python_repl" : "editor";
+  };
+  const plan = Array.from({ length: 28 }, (_, n) => {
+    if (n === 9) return ["current_time"];
+    if (n === 17) return ["handoff_to_user"];
+    if (n === 27) return ["shell"];
+    const k = rand() < 0.25 ? 2 + Math.floor(rand() * 2) : 1;
+    return Array.from({ length: k }, pick);
+  });
+  // Each turn as its parts in order, [kind, seconds]. The last turn is only its model call: the
+  // shell command after it is still waiting.
+  const turns = plan.map((calls, n) => {
+    const parts = [["model", between(2.2, 6.5)]];
+    between(1.2, 3.4); // the context's growth, which the drafts drew; kept so the session stays the one approved
+    if (n === plan.length - 1) return parts;
+    for (const tool of calls) {
+      if (SENSITIVE.has(tool)) parts.push(["waited", between(1.4, 5.5)]);
+      if (tool === "handoff_to_user") parts.push(["waited", between(14, 22)]); // the question, and your answer
+      parts.push(["tool", Math.max(0.6, between(...RUN[tool]))]);
+    }
+    return parts;
+  });
+
+  // g: C the centre, R0 the first lap's radius, GAP between laps, start the angle (degrees, 0 = 3
+  // o'clock, clockwise) where every lap starts and the last one ends, w and h the frame (for the
+  // bounds). Arcs are drawn as circular arcs of at most 30°: the radius grows a twelfth of the gap
+  // across one, so none is off the spiral by more than a hair, and the file stays small.
   const draw = (g) => {
-    const X = (t) => g.x0 + (t / T) * (g.x1 - g.x0);
-    const grid = g.bare ? [] : [0, 5, 10, 15].map((t) => `<line x1="${f(X(t))}" y1="0" x2="${f(X(t))}" y2="${g.h}"/>`);
-    const skip = g.bare ? 1 : 0; // rows dropped from the top
-    const rowY = (r) => g.top + (r - skip) * g.rowH;
-    let i = 0;
-    const rows = spans.slice(skip).map(([label, , a, b, kind, crit], k) => {
-      const r = k + skip;
-      const y = rowY(r);
-      const [xa, xb] = [f(X(a)), f(X(b))];
-      const p = parentOf(r);
-      const link = p < skip ? "" : `<path class="link" d="M${xa} ${f(rowY(p) + g.cap * 0.4)}V${f(y - g.cap)}"/>`;
-      const dash = kind === "wait" ? "" : ' pathLength="1"';
-      const cap = kind === "wait" ? "" : `<path class="cap" d="M${xb} ${f(y - g.cap)}V${f(y + g.cap)}"/>`;
+    const th0 = (g.start * Math.PI) / 180;
+    const radius = (lap, u) => g.R0 + (lap + u) * g.GAP;
+    const at = (lap, u) => {
+      const th = th0 + u * 2 * Math.PI;
+      return [g.C[0] + radius(lap, u) * Math.cos(th), g.C[1] + radius(lap, u) * Math.sin(th)];
+    };
+    const b = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
+    const grow = (u0, u1, lap) => {
+      for (let u = u0; u <= u1; u += 1 / 96) {
+        const [x, y] = at(lap, u);
+        if (x < 0 || x > g.w || y < 0 || y > g.h) continue;
+        [b.x0, b.y0, b.x1, b.y1] = [Math.min(b.x0, x), Math.min(b.y0, y), Math.max(b.x1, x), Math.max(b.y1, y)];
+      }
+    };
+    const arc = (lap, u0, u1) => {
+      const n = Math.max(1, Math.ceil((u1 - u0) * 12));
+      const [x0, y0] = at(lap, u0);
+      let d = `M${f(x0)} ${f(y0)}`;
+      for (let k = 1; k <= n; k++) {
+        const u = u0 + ((u1 - u0) * k) / n;
+        const r = f(radius(lap, u - (u1 - u0) / (2 * n)));
+        const [x, y] = at(lap, u);
+        d += `A${r} ${r} 0 0 1 ${f(x)} ${f(y)}`;
+      }
+      grow(u0, u1, lap);
+      return d;
+    };
+    const gap = 0.012; // of a lap, between parts, so each reads on its own
+    const laps = turns.map((parts, lap) => {
+      const d = { model: "", tool: "", waited: "" };
+      if (lap === turns.length - 1) {
+        d.model = arc(lap, 0, 0.55 - gap); // the model's share, then the wait runs on round
+      } else {
+        const total = parts.reduce((n, [, s]) => n + s, 0);
+        let t = 0;
+        for (const [kind, s] of parts) {
+          const [u0, u1] = [t / total, (t + s) / total];
+          t += s;
+          if (u1 - u0 > gap * 1.5) d[kind] += arc(lap, u0, u1 - gap);
+        }
+      }
       return (
-        `<g class="a span ${kind}${crit ? " crit" : ""}" style="--i:${i++};--start:${a / T};--len:${(b - a) / T}"><title>${label}</title>` +
-        `${link}<path class="bar"${dash} d="M${xa} ${y}H${xb}"/>${cap}<circle class="dot" cx="${xa}" cy="${y}" r="${g.r}"/></g>`
+        `<g class="a lap" style="--i:${lap}">` +
+        Object.entries(d)
+          .filter(([, path]) => path)
+          .map(([kind, path]) => `<path class="${kind}" d="${path}"/>`)
+          .join("") +
+        `</g>`
       );
     });
-    return `<g class="grid">${grid.join("")}</g><g class="rows">${rows.join("")}</g>`;
+    const last = turns.length - 1;
+    const end = at(last, 1);
+    const k = Math.sqrt(g.GAP / 7.8); // the marks' scale, from the first draft's gap
+    const inFrame = g.C[0] <= g.w && g.C[1] <= g.h;
+    // The wait as dots, one every `step` along the last lap, so it can trace its path when the art
+    // plays. Only the dots inside the frame are kept (most of the lap runs off it), and --f (0–1)
+    // is how far along those a dot is, so the trace starts where it comes into view. They stop at
+    // the ring.
+    const ringR = 7 * k;
+    const step = 8.3 * k;
+    const dots = [];
+    let [px, py] = at(last, 0.55);
+    let run = step / 2;
+    for (let u = 0.55; u <= 1; u += 1 / 4096) {
+      const [x, y] = at(last, u);
+      run += Math.hypot(x - px, y - py);
+      [px, py] = [x, y];
+      if (run < step || Math.hypot(x - end[0], y - end[1]) < ringR + step / 2) continue;
+      run = 0;
+      if (x >= 0 && x <= g.w && y >= 0 && y <= g.h) dots.push([x, y]);
+    }
+    grow(0.55, 1, last);
+    const wait =
+      dots.map(([x, y], j) => `<circle class="dot" style="--f:${(j / (dots.length - 1)).toFixed(3)}" cx="${f(x)}" cy="${f(y)}" r="${f(1.5 * k)}"/>`).join("") +
+      `<circle class="ping" cx="${f(end[0])}" cy="${f(end[1])}" r="${f(ringR)}"/>` +
+      `<circle class="ring" cx="${f(end[0])}" cy="${f(end[1])}" r="${f(ringR)}"/>`;
+    // How each lap comes in when the art plays: it spins into place from --r (alternate laps
+    // turning opposite ways, each by its own amount) over its own time (--d), so the laps lock into
+    // line together and the seam forms last; then the wait traces its path (from --t0).
+    seed = 7;
+    const spins = turns.map((_, lap) => [(lap % 2 ? 1 : -1) * Math.round(180 + rand() * 360), Math.round(2600 + rand() * 1200)]);
+    const t0 = Math.max(...spins.map(([, d]) => d)) + 80;
+    const svg =
+      laps.map((lap, n) => lap.replace(`style="--i:${n}"`, `style="--i:${n};--r:${spins[n][0]}deg;--d:${spins[n][1]}ms"`)).join("") +
+      (inFrame ? `<circle class="a core" cx="${f(g.C[0])}" cy="${f(g.C[1])}" r="${f(6 * k)}"/>` : "") +
+      `<g class="a wait">${wait}</g>`;
+    // On the svg: the centre the laps turn round, and when the wait starts.
+    const vars = `--cx:${f(g.C[0])}px;--cy:${f(g.C[1])}px;--t0:${t0}ms`;
+    return { svg, b, end, vars };
   };
 
-  // Wide: the 15 s end bleeds off the right edge on purpose. Rows are tight enough that the
-  // spans level with the headline (from the approval wait on) start right of it.
-  out("spans.svg", `${svgOpen("Trace of one agent request")}${draw({ x0: 520, x1: 2010, top: 112, rowH: 44, cap: 10, r: 7, h: H, bare: true })}</svg>\n`);
-  // Portrait: the trace's own width (352 units, about a phone's text column) with no margins, so
-  // the page places it on the text column; overflow shows the strokes on the edges. 1.9:1, like
-  // the other phone frames.
+  // Wide: from the bottom-right corner, big, its last lap ending on the yellow just after the
+  // headline's last word; the rings run off the right and bottom edges.
+  const wide = draw({ C: [1780, 1010], R0: 40, GAP: 22.5, start: 222, w: W, h: H });
+  out(
+    "loop.svg",
+    `${svgOpen("One Lucy session as a spiral, one lap per turn of the agent loop").replace("<svg ", `<svg style="${wide.vars}" `)}${wide.svg}</svg>\n`,
+  );
+  // Portrait: the text column's width (352 units) and 1.9:1, like the other phone frames. Off a
+  // corner it showed as a slab cut at the band's top and foot, so here the spiral rises whole from
+  // the band's foot, its outer lap the band's width. data-fy is the wait's height, where a short
+  // band crops.
   const PW = 352;
   const PH = 185;
-  const g = { x0: 0, x1: PW, top: 4, rowH: 19.5, cap: 4.5, r: 3.5, h: PH };
-  // data-fy: the focal point's height (0–1), the wait for a person; a short band crops around it.
-  const fy = (g.top + spans.findIndex(([, , , , kind]) => kind === "wait") * g.rowH) / PH;
+  const phone = draw({ C: [PW / 2, PH - 12], R0: 4, GAP: 5.85, start: 215, w: PW, h: PH });
   out(
-    "spans-portrait.svg",
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" data-fy="${fy.toFixed(3)}" role="img" aria-label="Trace of one agent request">` +
-      `${draw(g)}</svg>\n`,
+    "loop-portrait.svg",
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PW} ${PH}" preserveAspectRatio="xMinYMid meet" class="portrait" style="${phone.vars}" data-fy="${(phone.end[1] / PH).toFixed(3)}" role="img" aria-label="One Lucy session as a spiral">` +
+      `${phone.svg}</svg>\n`,
   );
-  console.log(`spans.svg, spans-portrait.svg: ${spans.length} spans`);
+  const m = 24;
+  const [bx, by] = [Math.floor(wide.b.x0 - m), Math.floor(wide.b.y0 - m)];
+  const box = [bx, by, Math.ceil(Math.min(W, wide.b.x1 + m) - bx), Math.ceil(wide.b.y1 + m - by)];
+  console.log(`loop.svg, loop-portrait.svg: ${turns.length} turns; wide drawing bounds ${box.join(" ")}`);
 }
 
 /* ------------------------------------------------------------- pipelines */
