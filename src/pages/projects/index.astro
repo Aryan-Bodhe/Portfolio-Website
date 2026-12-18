@@ -31,8 +31,9 @@ const rows = projects.map((p) => ({
   caseStudy: `/projects/${p.id}/`,
   repo: p.data.repo,
   soon: p.data.soon,
+  stack: toolList(p.data.stack),
   /* A design that wasn't built says its stack is planned, as its case study does. */
-  stack: p.data.design ? `Planned: ${toolList(p.data.stack)}` : toolList(p.data.stack),
+  planned: p.data.design,
   featured: p.data.pinned,
   /* The year line above it, if one starts here. A pinned project stands above the timeline. */
   year: p.data.pinned ? undefined : years[timeline.indexOf(p)],
@@ -89,7 +90,7 @@ const schema = [
                 </div>
                 <p class="summary">{r.summary}</p>
                 <p class="t-meta">{r.when}</p>
-                <p class="t-meta">{r.stack}</p>
+                <p class="t-meta">{r.planned && <span class="planned">Planned: </span>}{r.stack}</p>
                 <p class="links">
                   {/* The name says which case study; it starts with the visible words, so speech
                       input still finds it. */}
@@ -236,6 +237,10 @@ const schema = [
     }
   }
   .summary {
+    color: var(--ink-2);
+  }
+  /* "Planned:" reads as a label, a step brighter than the tools after it. */
+  .planned {
     color: var(--ink-2);
   }
   .links {

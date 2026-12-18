@@ -9,7 +9,7 @@ design: true
 ---
 
 ## What it is
-I designed it for the American Express hackathon: the architecture, the workflows and what it would cost to run, rather than a running system. A card member asks for something routine, such as a fee reversal, a higher credit limit or a replacement card, and the agent settles it then and&nbsp;there.
+I designed it for the American Express hackathon: the architecture, the workflows and what it would cost to run, rather than a running system. A card member asks for one of three routine things, a fee reversal, a higher credit limit or a replacement card, and the agent settles it then and&nbsp;there.
 
 ## How a request moves
 It runs inside the card member’s signed-&#8288;in website or app session, so it needs no sign-&#8288;in of its own. A request then goes through five steps:
@@ -19,7 +19,7 @@ It runs inside the card member’s signed-&#8288;in website or app session, so i
 4. **Check.** Policy rules decide whether the card member is eligible and how risky the request is. A high-risk request goes to a person.
 5. **Act.** An eligible, low-risk request gets a case ID and is carried out, and the card member is told. An ineligible one is declined, with the reason.
 
-The model holds the conversation but approves nothing. Eligibility and risk are rules written into the workflow, so the same request always gets the same answer, and the answer can be explained. LangGraph and Temporal run it, so a workflow cut off part-way picks up where it stopped instead of starting over. It runs on Kubernetes and adds copies of itself as load grows; data it reads often and never writes is cached in&nbsp;Redis.
+The model holds the conversation but approves nothing. Because those checks are rules in the workflow, the same request always gets the same answer, and the answer can be explained. LangGraph and Temporal run it, so a workflow cut off part-way picks up where it stopped instead of starting over. It runs on Kubernetes and adds copies of itself as load grows; data it reads often and never writes is cached in&nbsp;Redis.
 
 ## When a person takes over
 The agent passes the case to one of the bank’s experts when:
@@ -30,7 +30,7 @@ The agent passes the case to one of the bank’s experts when:
 - the risk or the amount is high;
 - a request marked resolved has left them unhappy.
 
-It tells the card member it’s passing them on, and the conversation goes over as one structured record, so the expert starts where the agent stopped and nobody has to explain twice. A credit limit request arrives like this:
+It tells the card member it’s passing them on, and the conversation goes over as one structured record, so the expert starts where the agent stopped and nobody has to explain twice. For a credit limit request, the record begins like this:
 
 ```yaml
 tier: Platinum
@@ -44,7 +44,7 @@ summary: Profile checked, credit
 ```
 
 ## The record
-Every model decision, tool call and payload streams to an audit ledger on Amazon&nbsp;S3 in WORM storage (write once, read many: once a record is written, no one can change or delete it). LangSmith traces each run, next to request metrics and the card member’s feedback. Finished conversations are reviewed and indexed in a knowledge base of past&nbsp;cases.
+Every model decision, tool call and payload streams to an audit ledger on Amazon&nbsp;S3 in WORM storage (write once, read many: once a record is written, no one can change or delete it). LangSmith traces each run, along with request metrics and the card member’s feedback. Finished conversations are reviewed and indexed in a knowledge base of past&nbsp;cases.
 
 ## What it would cost
 At 500&nbsp;conversations a day, each about 15,000&nbsp;tokens in and 1,000&nbsp;out, priced on GPT-&#8288;5.4-&#8288;mini ($0.75 per million tokens in, $4.50 per million out), a conversation costs about 1.6&nbsp;cents. That is $7.88 a day, or $236 a month. These are estimates, from token counts I&nbsp;assumed.
@@ -52,4 +52,4 @@ At 500&nbsp;conversations a day, each about 15,000&nbsp;tokens in and 1,000&nbsp
 ## Limits and assumptions
 - Each reply has to come back within 3–&#8288;4&nbsp;seconds, or the conversation stops feeling like one.
 - A handover needs an expert to be free, so a card member may have to wait.
-- It assumes the bank’s service APIs exist and that the card member has signed in before the agent&nbsp;starts.
+- It assumes the bank already has service APIs it can&nbsp;call.
