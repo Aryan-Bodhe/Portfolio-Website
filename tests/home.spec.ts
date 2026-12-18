@@ -930,6 +930,41 @@ test.describe("pages", () => {
     await expect.poll(drawing).toBe(true);
   });
 
+  test("projects carousel: no slide cuts its copy off, at any size or orientation", async ({ page, isMobile }) => {
+    // Phones upright and sideways; laptops (a 13-inch one, and zoomed to 125%), a small window and
+    // a big screen. Each slide's copy must sit inside its slide, and each slide inside the track.
+    const sizes = isMobile
+      ? [[320, 568], [390, 844], [667, 375], [740, 360], [844, 390], [932, 430]]
+      : [[700, 500], [900, 600], [1024, 545], [1280, 681], [1366, 657], [1920, 960]];
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const cut = await page.locator("#projects [data-track]").evaluate((track: HTMLElement) =>
+        [...track.querySelectorAll<HTMLElement>("[data-slide]")].map((s) => {
+          const c = s.querySelector<HTMLElement>(".copy")!;
+          const copy = Math.max(-c.offsetTop, c.offsetTop + c.offsetHeight - s.clientHeight);
+          const slide = Math.max(-s.offsetTop, s.offsetTop + s.offsetHeight - track.clientHeight);
+          return Math.max(0, copy, slide);
+        }),
+      );
+      // 2px of rounding is inside the copy's padding
+      expect(Math.max(...cut), `a slide's copy is cut off at ${width}×${height}`).toBeLessThanOrEqual(2);
+    }
+  });
+
+  test("projects carousel: on a phone held sideways, every slide fits the screen's height", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "phones only");
+    // An iPhone 14 in Safari with its bar showing, inset from the notch or not; an SE; a Pro Max.
+    for (const [width, height] of [[844, 390], [844, 340], [750, 340], [667, 325], [932, 380]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const tallest = await page.locator("#projects [data-track]").evaluate((track: HTMLElement) =>
+        Math.max(...[...track.querySelectorAll<HTMLElement>("[data-slide]")].map((s) => s.offsetHeight)),
+      );
+      expect(tallest, `a slide is taller than the screen at ${width}×${height}`).toBeLessThanOrEqual(height);
+    }
+  });
+
   test("the projects carousel draws its centre art each time it comes into view", async ({ page }) => {
     await page.goto("/");
     const art = page.locator("#projects [data-slide].is-current .art");

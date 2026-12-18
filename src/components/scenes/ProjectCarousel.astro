@@ -198,15 +198,29 @@ const total = projects.length;
   .track:focus-visible {
     outline-offset: calc(var(--focus-offset) * -1 - 2px);
   }
+  /* The ratio is the slide's least height, not a cap. A strut beside the copy (padding in % of the
+     slide's width) holds the slide at --ratio, and the copy sits next to it, so the slide is as tall
+     as the taller of the two: one whose copy needs more (a phone held sideways, a small window)
+     grows instead of cutting the title off. Not aspect-ratio: a box with a ratio only grows to fit
+     its content where the engine applies its automatic minimum, and Safari on an iPhone cut the
+     copy off where Chrome grew the slide. The strut is also no taller than the screen less a margin:
+     on a phone held sideways 16:10 of the width is taller than the screen, so there only the copy
+     sets the height. */
   .slide {
+    --ratio: 62.5%; /* 16:10 */
     position: relative;
     display: flex;
     align-items: flex-end;
-    aspect-ratio: 16 / 10;
     overflow: hidden;
     border-radius: var(--r-media);
     background: var(--surface);
     scroll-snap-align: start;
+  }
+  .slide::before {
+    content: "";
+    flex: none;
+    width: 0;
+    padding-bottom: min(var(--ratio), 100svh - 2 * var(--s-6));
   }
   /* Two columns in one card: the copy on the left, and the art's drawing whole in a box of its
      own on the right, from the copy's column to the card's padding, centred. The svg keeps its
@@ -313,44 +327,74 @@ const total = projects.length;
   .is-loop .is-dragging .slide {
     transition: none;
   }
-  /* Stacked, one slide shows at a time, so each keeps its own height: the copy sits right under
-     the art instead of at the foot of the tallest slide. */
-  @media (max-width: 640px), (max-width: 1023px) and (orientation: portrait) {
-    .is-loop .slide {
-      align-self: start;
-    }
-    .is-loop .copy {
-      margin-top: 0;
-    }
-  }
   /* A desktop frame: the carousel fits the screen. The track takes the height the title and the
-     button under it leave, and a slide is no taller than that. */
-  @media (hover: hover) and (pointer: fine) and (min-width: 641px) and (orientation: landscape) {
+     button under it leave, and a slide is no taller than that. On a short screen (a 13-inch laptop,
+     or any laptop zoomed in) that left the slide shorter than its copy, which was cut off at the
+     top; there the track stops at --slide-min-h and the frame runs on past the screen instead, as
+     Experience does. The track starts from that height rather than having it as a minimum: a
+     size container sized by min-height alone reads as 0 tall to its slides (cqh). A slide here
+     can't grow the track (it is a size container), so the frame starts at a laptop's width, where
+     the copy's column is wide enough to fit that height; a smaller window flows like a tablet. */
+  @media (hover: hover) and (pointer: fine) and (min-width: 64rem) and (orientation: landscape) {
     .projects.is-loop {
       display: flex;
       flex-direction: column;
-      height: 100svh;
     }
+    /* The one row is the track's whole height, and each slide centres itself in it at its own
+       height. Not a row sized by its slides: in a size container Safari sizes the row as if it
+       were empty, which left every slide 0 tall (stretched) or outside the track. */
     .is-loop .track {
-      flex: 1;
-      min-height: 0;
+      flex: 1 0 var(--slide-min-h);
       container-type: size;
-      align-content: center;
+      grid-template-rows: minmax(0, 1fr);
     }
     .is-loop .slide {
       width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 16 / 10);
+      align-self: center;
     }
   }
   /* A short frame (a 720–800px laptop screen) makes a short slide: it widens to 2:1, so the copy
      keeps its column, and the copy's spacing steps down to fit. */
   @container track (max-height: 30rem) {
     .is-loop .slide {
-      aspect-ratio: 2 / 1;
+      --ratio: 50%; /* 2:1 */
       width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 2);
     }
     .copy {
       gap: var(--s-3);
       padding: var(--s-6);
+    }
+  }
+  /* A short, wide screen (a phone held sideways, a small window zoomed in) and no frame: the card
+     is as wide as it can be, its neighbours only just showing, and the copy takes more of it, so it
+     runs to fewer lines and the card fits the screen's height. The art's box moves over with the
+     copy. */
+  @media (orientation: landscape) and (max-height: 30rem) {
+    .is-loop .track {
+      --peek: var(--s-6);
+    }
+    .copy {
+      max-width: min(var(--measure), 62%);
+      gap: var(--s-3);
+      padding: var(--s-5);
+    }
+    .slide-art :global(.art--slide svg) {
+      --box-x: 62cqw;
+      --box-y: var(--s-5);
+      --box-w: calc(100cqw - var(--box-x) - var(--s-5));
+      --box-h: calc(100cqh - 2 * var(--s-5));
+    }
+  }
+  /* Shorter still (Safari's bar showing, an SE, Android's bar): the copy's column widens again, so
+     it keeps its spacing and still runs to few enough lines; only the padding above and below it
+     steps down. */
+  @media (orientation: landscape) and (max-height: 22.5rem) {
+    .copy {
+      max-width: min(var(--measure), 70%);
+      padding-block: var(--s-4);
+    }
+    .slide-art :global(.art--slide svg) {
+      --box-x: 70cqw;
     }
   }
 
@@ -360,7 +404,9 @@ const total = projects.length;
     .slide {
       flex-direction: column;
       align-items: stretch;
-      aspect-ratio: auto;
+    }
+    .slide::before {
+      display: none;
     }
     .slide-art {
       position: relative;
@@ -377,12 +423,18 @@ const total = projects.length;
       --box-w: calc(100cqw - 2 * var(--s-5));
       --box-h: calc(100cqh - 2 * var(--s-5));
     }
-    /* Slides in a row share the tallest one's height; the spare goes above the copy, so every
-       button sits at the same height. */
+    /* Every slide is as tall as the tallest, so the button under the carousel never moves as the
+       slides turn, and its gap is the same under each. The copy sits right under the art and the
+       spare goes under the line, so every slide's button is at its foot. (Each slide kept its own
+       height before: the track still held the tallest one's, which left a gap of up to 112px
+       under the shorter slides.) */
     .copy {
-      margin-top: auto;
+      flex: 1;
       gap: var(--s-3);
       padding: var(--s-5);
+    }
+    .sub {
+      flex-grow: 1;
     }
     .count {
       margin-right: var(--s-1);
@@ -393,6 +445,11 @@ const total = projects.length;
   @media (max-width: 640px) {
     .head {
       gap: var(--s-3);
+    }
+    /* On a phone's card the button spans the copy's column: it already fills most of it, so at
+       the left it left a lopsided gap, and centred it sat off the text's edge. */
+    .copy .btn {
+      align-self: stretch;
     }
     .count {
       position: absolute;

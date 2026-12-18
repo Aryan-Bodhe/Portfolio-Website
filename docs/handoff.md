@@ -1003,6 +1003,34 @@ Branch `phase2/amex-writeup`.
 - **Noted for the live-site check:** on phones the carousel's paused play button shows a white tick at 12 o'clock (its progress ring at zero).
 - **Checks:** `astro check` 0/0/0, build, Playwright 125 passed and 21 skipped by design.
 
+## Project cards that fit any screen (18 Dec 2026)
+Branch `phase2/carousel-fit`. What Aryan reported:
+- on his 13.3-inch laptop at 100% zoom and above, the cards cut their text off;
+- on his iPhone 14 held sideways, every card cut its title, and sometimes its text;
+- once that was fixed, the cards were taller than the screen.
+
+The rules are in `docs/design.md` (Projects).
+- **Never cut:** 16:10 is now the card's least height, held by a strut beside the copy, so a card whose copy needs more grows. It was `aspect-ratio`, which Chrome grew to fit the copy and Safari didn't: that is why only the iPhone cut every card.
+- **Laptops:** the frame stops at `--slide-min-h` (25rem) and runs on past a short screen, as Experience does; at its foot "See all projects" clears the dock (checked at 1024×545, 1280×681 and 1440×789). The frame now starts at 64rem wide (it was 641px), where the copy's column fits that height; narrower windows flow like a tablet. In Safari a size container's auto row came out as if empty (cards 0 tall, or outside the track), so the track has one explicit row and each card centres itself in it.
+- **Phones held sideways** (landscape, 30rem tall or less):
+  - the card is nearly full width and its copy takes 62% of it (it was 46%);
+  - its least height is the screen's less 64px, so only the copy sets the height;
+  - under 22.5rem tall the copy takes 70%, so it keeps its spacing; only the padding above and below it steps down.
+  
+  iPhone 14: 696×326 full screen, 696×276 with Safari's bar, 611×276 with the bar and the notch's inset. SE with Safari's bar: 536×311.
+- **Phones upright:** every card is as tall as the tallest, so "See all projects" no longer moves as the cards turn (the gap under the shorter ones was up to 112px), and the card's button spans its column.
+- **Tests:** no card cuts its copy, at 12 sizes; on a phone held sideways every card fits the screen's height, at 5. Checked by hand at 25 sizes in WebKit (Safari's engine) and Chrome.
+- **Left as is:** two sizes still have cards taller than the screen, with nothing cut: a first-generation iPhone SE held sideways (568×320), where the art stacks over the copy, and a 700×500 desktop window.
+- **Blind critique (r83, the carousel at five sizes):**
+  - **Applied:**
+    - on the shortest screens the copy's spacing had been squeezed (about 12px from the line to the button, against 24px at 844×390); the column widens to 70% instead, so the spacing holds;
+    - the neighbours showed as 15–20px slivers on phones held sideways; the peek is `--s-6` there now (it was `--s-5`).
+  - **Declined:**
+    - at 1024×545 (a laptop at 125%), where the frame is taller than the screen, scrolling to its foot leaves the card's top above the screen. A lower least height would cut the longest copy again, since a card can't grow in a size container; at the frame's top the whole card shows, with the title;
+    - the laptop copy column (46%, about 300px at 1280) being narrower than a phone's held sideways: that is the signed-off laptop layout, not part of this fix. Aryan's call;
+    - on upright phones the spare height sits between the line and the button, so the button stays in one place as the cards turn. The critique wanted it given to the picture; a taller picture panel would crop a photo to a portrait slice (NovaPlay's TV falls off it);
+    - nits: "credit-card" breaking at its hyphen (an ordinary break), and the laptop neighbours' brightness (unchanged by this branch).
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1015,7 +1043,7 @@ Branch `phase2/amex-writeup`.
 1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
 3. **Claude:** the art pass; page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
-4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
+4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too; whether the carousel's scene photos ship (on trial on your machine); which placement of Lucy's new art to use, and whether hero slide 1 takes it too (drafts on your machine).
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
