@@ -918,6 +918,13 @@ Branch `phase2/amex-writeup`.
 - **Order:** `order` is gone. Projects follow `src/lib/projects.ts` everywhere: pinned first, then newest first by the month each ended (the month it started, while ongoing). Aryan asked for the pin: by date the card servicing agent (Aug) comes before Lucy (Jul), and he wants Lucy on top. It is second on the home carousel now ("1 of 6").
 - **Year lines on All projects,** Aryan's idea: "2026", then "2024–25" (a year with one project shares a line). Details are in `docs/design.md`.
 - **Stack lists** keep a short last word with its name ("Amazon S3" broke on phones).
+- **New art (`handoff`):** the card itself, as the flight map is the US.
+  - It shows the card's chip, its personal details redacted to dots, and a dashed replacement behind it.
+  - Under it is the case study's example: the limit filled to $5,000, with the $10,000 asked for dotted in yellow, waiting for a person.
+  - It replaced the fan of requests through one agent, which could have stood for any agent. A line map of the workflow was tried in between and dropped.
+  - **Shade:** Aryan picked the outline at 65% white, between a bright version that outshone the other arts and one at the flight map's level that looked faint.
+  - **Share card:** it gives this art a box clear of the title, since a solid card faded behind the words read as a collision.
+- **GitHub:** Aryan turned on "Automatically delete head branches" (18 Dec), so a merged PR's branch goes by itself.
 - **Reviews:** three blind critique rounds; screenshots are in `.screens/r71` to `r74`.
   - **Applied:** numbered steps, the "Planned:" label, copy that said the same thing twice, the summary's ambiguous ending, and a sample record wrapped to fit a phone.
   - **Declined:**
