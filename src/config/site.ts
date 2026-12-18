@@ -1,7 +1,7 @@
 /**
  * The one file to edit for quick updates: identity, links, availability and the hero story.
  * Copy rules (docs/design.md): plain words, real numbers, ’ for apostrophes, – for ranges,
- *   (non-breaking space) to keep "AIR 2415" together and to avoid one-word last lines.
+ *   (non-breaking space) to keep "rank 2,415" together and to avoid one-word last lines.
  */
 
 const NBSP = " ";

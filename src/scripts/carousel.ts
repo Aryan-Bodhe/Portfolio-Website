@@ -1,8 +1,9 @@
 /**
  * Projects carousel: a loop. The first project opens in the centre, with the last one showing at
  * the left and the next at the right, smaller and dimmed; going past either end carries on round.
- * The buttons, the arrow keys on the focused carousel, a drag with the mouse, a swipe, a sideways
- * trackpad swipe and a click on a side slide each move one slide. Only the centre slide can be
+ * The buttons, the arrow keys (while the carousel is on screen, focused or not: arrow-keys.ts), a
+ * drag with the mouse, a swipe, a sideways trackpad swipe and a click on a side slide each move one
+ * slide. Only the centre slide can be
  * used (the others are inert).
  *
  * It moves on by itself when the ring on the pause button fills (a CSS animation over
@@ -16,6 +17,7 @@
  * trackpad and arrow keys too.
  */
 
+import { onArrowKeys } from "./arrow-keys";
 import { holdArt, playArt } from "./art-play";
 
 const SWIPE = 0.15; // share of a slide's width a drag must cover to move on
@@ -121,6 +123,7 @@ export function initCarousel(root: HTMLElement): void {
     e.preventDefault();
     move(e.key === "ArrowLeft" ? -1 : 1);
   });
+  onArrowKeys(root, move);
 
   // A sideways trackpad swipe moves one slide, however long its momentum runs on.
   let wheel = 0;

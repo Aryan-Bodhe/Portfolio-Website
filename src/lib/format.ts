@@ -1,4 +1,4 @@
-/** Keeps a figure on the line of its unit or label ("p99 24 s", "AIR 2415"). */
+/** Keeps a figure on the line of its unit or label ("p99 24 s", "rank 2,415"). */
 export const NBSP = " ";
 /** Word joiner: no line break after a hyphen or dash ("May–Jul"); Mona Sans has no non-breaking hyphen. */
 export const WJ = "⁠";

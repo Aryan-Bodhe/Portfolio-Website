@@ -907,6 +907,35 @@ Branch `phase2/sky-and-demos`. You asked for life on the plain black stretches, 
 - **Screens:** `.screens/r67`–`r70`.
 - **Not yet run:** the blind critique of this round.
 
+## Small fixes from the To-Do (18 Dec 2026)
+On `phase2/todo-small-fixes`.
+
+**Applied**
+- **Google's favicon:** Google showed a globe beside the site in its results. It shows a site's icon only if it is a multiple of 48px square (or an SVG), and the first icon the page linked was the 32px `.ico`. `scripts/icons.mjs` now writes a `.ico` holding 32 and 48, and `Base.astro` links the 192px PNG too. Google fetches icons on its own schedule: requesting indexing of the home page in Search Console after this merges is what speeds it up, and it can still take days or weeks.
+- **Arrow keys:** left and right move whichever carousel (the hero or Projects) crosses the middle of the screen, without clicking into it first (`src/scripts/arrow-keys.ts`). Not while typing, with a modifier, or under the menu sheet; the carousels' own handlers still take the keys when focused.
+- **"AI engineer" in the slim bar:** the role stays under the name when the header slides back in on a scroll up. The padding and the 16px fade are unchanged, so the bar stays as tight as Aryan asked.
+- **Ask my portfolio:** the questions now play one after another the first time the console comes into view. Each answer stays on screen for 2s, or 300ms a word if that is longer. A pointer over the console, keyboard focus inside it, or the console off screen holds the next question; picking a question or Replay ends the sequence. Aryan's answers:
+  - the order is now shipped, then "How does he approach a problem?" (was "How does he think?"), then "Can he build an agent for my team?", so it ends on "Approve and book";
+  - the rank is spelled out as "All-India rank 2,415", as on About.
+  - The console keeps each run's finished height on every layout now (it did only side by side), so the page below doesn't jump between runs; on a phone the three runs finish within about 10px of each other.
+  - On a phone, when a question someone picked finishes below the fold, the page brings its end up, but only if they are still watching the console. It never scrolls during the automatic sequence.
+- **Let's talk:** a Design step, second of five, with Aryan's approved text. Under 1200px each step is a row: number and title on the left, text on the right. Five columns were about 22 characters a line at 1024px, and two by two left the fifth alone.
+- **Play button:** on phones the empty progress ring showed a hairline tick at 12 o'clock while paused; the ring is now hidden while paused.
+- **Résumé:** `public/resume.pdf` is Aryan's export of 18 Dec, which settles the Rainbow Money title as "Founder’s Office Intern", as the site says. Its only change from the 17 Dec export is that line. It is phone-free, titled "Résumé | Aryan Bodhe" with Canva's design IDs and working name dropped from both the Info dictionary and the XMP, and it renders pixel for pixel as his export. Its links are unchanged, so the NovaPlay demo link is still the old video.
+- **About:** the photo stays in view with the facts beside the story, as on a case study (Aryan's To-Do); on a short screen it narrows so the column fits (`--about-side-rest`). Checked at 1440×900 and 1280×720: it holds 32px from the top while the story scrolls and leaves with its end.
+- **Settled by Aryan:** the card servicing agent stays Aug 2026; no visitor counter; no block-by-block scrolling on other pages for now; the résumé's NovaPlay link and Lucy bullets stay as they are for now; the gate-3 calls are closed as they are (phones aren't a focus for now).
+
+**Not done:** the comet item. Aryan moved it to Deferred ("Let this be for a while unless people actually find it awkward"); a version that kept the comet to the Experience section was built, then reverted.
+
+**Blind critique (r78)**
+- **Applied:** the steps as rows under 1200px.
+- **Declined, Aryan's own calls:**
+  - the comet's path and flying over the words (both his choices; see `docs/design.md`);
+  - a longer header fade (he asked for tight margins).
+- **Declined, it reads fine:** "Lucy" sitting under the slim bar's lockup on the same left edge. The case study's column clears the bar and its fade, and the title's display size keeps it from reading as part of the name.
+- **Declined, nits from before this branch:** Experience's company, title and dates spaced to the photo's height on phones; stars beside bullets; the filled play icon beside stroked chevrons; the steps' small numbers; "Copy email" beside the visible address.
+- **Second round, on the rows:** nothing material. Its nits (a narrower title column above 900px, equal padding above and below each row, the number beside the title) are taste, left as they are.
+
 ## The card servicing agent written up, Lucy pinned, year lines (18 Dec 2026)
 Branch `phase2/amex-writeup`.
 - **The write-up:** a full case study from Aryan's hackathon deck (kept in his gitignored `local/`):
@@ -944,9 +973,9 @@ Branch `phase2/amex-writeup`.
 - **Branches (18 Dec):** every merged branch is deleted, locally and on GitHub, after checking each matched its merged PR (the branches without a PR were all inside PR #2). Only `main` is left.
 
 ## Next steps
-1. **After launch:** check Search Console's sitemap status and request indexing of the home page; point GitHub (profile and README) and LinkedIn at the domain.
-2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link; settle the Rainbow Money title (résumé vs site); confirm the card servicing agent's month (Aug 2026 for now).
-3. **Claude:** the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site (with the play button's tick); the art pass; page transitions; hero type B on its own branch; the small leftovers; media weight.
+1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
+2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
+3. **Claude:** the blind critique of round 12; a final critique and Lighthouse on a phone, now on the live site; the art pass; page transitions; hero type B on its own branch; media weight.
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 

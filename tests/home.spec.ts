@@ -117,12 +117,49 @@ test.describe("home", () => {
       /^(mailto:|https:\/\/cal\.com\/)/,
     );
 
-    await page.locator("[data-prompt='thinking']").click();
-    const thinking = page.locator("[data-run='thinking']");
-    await expect(thinking.locator(".step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
+    await page.locator("[data-prompt='approach']").click();
+    const approach = page.locator("[data-run='approach']");
+    await expect(approach.locator(".step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
     await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
-    await expect(thinking.getByText(/JEE\sAdvanced AIR\s2415/)).toBeVisible();
+    await expect(approach.getByText(/JEE\sAdvanced All-\u2060?India rank\s2,415/)).toBeVisible();
     await expect(page.locator("[data-run='hire']")).toBeHidden();
+  });
+
+  test("trace: the questions play by themselves in order, ending on the booking run", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator("[data-prompt]")).toHaveText([/shipped/, /approach a\sproblem/, /agent for my\steam/]);
+    // Record each run as it starts, then bring the console into view.
+    await page.evaluate(() => {
+      const w = window as unknown as { order: string[] };
+      w.order = [];
+      for (const list of document.querySelectorAll<HTMLElement>("[data-run]")) {
+        const plan = list.querySelector("[data-step]")!;
+        new MutationObserver(() => {
+          if (plan.classList.contains("is-pending")) w.order.push(list.dataset.run!);
+        }).observe(plan, { attributes: true, attributeFilter: ["class"] });
+      }
+    });
+    await page.evaluate(() => document.querySelector("#trace-console")?.scrollIntoView({ block: "center" }));
+    const order = () => page.evaluate(() => (window as unknown as { order: string[] }).order);
+    await expect.poll(order, { timeout: 30000 }).toEqual(["shipped", "approach", "hire"]);
+    const hire = page.locator("[data-run='hire']");
+    await expect(hire.locator(".step--gate")).toHaveClass(/is-done/, { timeout: 8000 });
+    await expect(page.locator("[data-prompt='hire']")).toHaveAttribute("aria-pressed", "true");
+    // The last one stays.
+    await page.waitForTimeout(3000);
+    await expect(hire).toBeVisible();
+    await expect(hire.locator(".step--gate")).toHaveClass(/is-done/);
+  });
+
+  test("trace: picking a question ends the sequence there", async ({ page }) => {
+    await page.goto("/");
+    await page.evaluate(() => document.querySelector("#trace-console")?.scrollIntoView({ block: "center" }));
+    await expect(page.locator("[data-prompt='shipped'] [data-run-label]")).toHaveText("Running");
+    await page.locator("[data-prompt='approach']").click();
+    await expect(page.locator("[data-run='approach'] .step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
+    await page.waitForTimeout(5000);
+    await expect(page.locator("[data-run='approach']")).toBeVisible();
+    await expect(page.locator("[data-prompt='approach']")).toHaveAttribute("aria-pressed", "true");
   });
 
   test("trace: a chosen question is not restarted by the scroll-in autoplay", async ({ page }) => {
@@ -296,6 +333,29 @@ test.describe("home", () => {
     await expect(count).toHaveText("3");
     await page.keyboard.press("ArrowLeft");
     await expect(count).toHaveText("2");
+    // And without focusing it first, while it is the carousel on screen: one move a press.
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    await page.keyboard.press("ArrowRight");
+    await expect(count).toHaveText("3");
+    await page.keyboard.press("ArrowLeft");
+    await expect(count).toHaveText("2");
+  });
+
+  test("the arrow keys move the hero while it is on screen, and leave it once it has gone", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a keyboard is a desktop thing");
+    await page.goto("/");
+    await page.locator("[data-pause]").click(); // hold it still
+    await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+    const now = () => activeSlide(page).getAttribute("aria-label");
+    const before = await now();
+    await page.keyboard.press("ArrowRight");
+    await expect.poll(now).not.toBe(before);
+    const moved = await now();
+    // Scrolled away to the Ask scene, the hero takes no keys.
+    await page.evaluate(() => document.querySelector("#ask")?.scrollIntoView({ block: "start", behavior: "instant" }));
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(300);
+    expect(await now()).toBe(moved);
   });
 
   test("projects: a drag or a sideways swipe moves one slide, a short drag settles back", async ({ page, isMobile }) => {
@@ -367,7 +427,7 @@ test.describe("home", () => {
     await page.goto("/");
     for (const id of ["experience", "projects", "about", "contact"]) await expect(page.locator(`#${id}`)).toBeAttached();
     const contact = page.locator("#contact");
-    await expect(contact.locator("h3")).toHaveText(["Scope", "Prototype", "Harden", "Hand over"]);
+    await expect(contact.locator("h3")).toHaveText(["Scope", "Design", "Prototype", "Harden", "Hand over"]);
     await expect(contact.getByRole("link", { name: /^(Book a 30-minute call|Email me about a project)$/ })).toHaveAttribute(
       "href",
       /^(mailto:|https:\/\/cal\.com\/)/,
@@ -387,16 +447,16 @@ test.describe("home", () => {
     expect(new Set(await colours())).toEqual(new Set(["rgb(133, 133, 133)"]));
     // The last step in view: every step above it counts as seen, and they light in order.
     await page.locator("#contact .step").last().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await expect.poll(lit).toEqual([true, false, false, false]);
-    await expect.poll(lit).toEqual([true, true, true, true]);
-    await expect.poll(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
-    await expect.poll(fills).toEqual([true, true, true, true]);
+    await expect.poll(lit).toEqual([true, false, false, false, false]);
+    await expect.poll(lit).toEqual([true, true, true, true, true]);
+    await expect.poll(colours).toEqual(Array(5).fill("rgb(255, 255, 255)"));
+    await expect.poll(fills).toEqual([true, true, true, true, true]);
     // Away and back: it dims while away, and plays again on the next visit.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await expect.poll(lit).toEqual([false, false, false, false]);
+    await expect.poll(lit).toEqual([false, false, false, false, false]);
     await page.locator("#contact .step").last().evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
-    await expect.poll(lit).toEqual([true, false, false, false]);
-    await expect.poll(lit).toEqual([true, true, true, true]);
+    await expect.poll(lit).toEqual([true, false, false, false, false]);
+    await expect.poll(lit).toEqual([true, true, true, true, true]);
   });
 
   test("desktop: a wheel step that stops between sections glides on to the next, and back", async ({ page, isMobile }) => {
@@ -928,10 +988,29 @@ test.describe("case studies", () => {
     await page.evaluate(() => window.scrollTo({ top: 950, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "shown");
     await expect(header).toBeInViewport();
+    // The role stays under the name in the slim bar too.
+    const role = header.locator(".byline").first().locator(".role");
+    await expect(role).toBeVisible();
+    expect(await role.evaluate((el) => el.getBoundingClientRect().width)).toBeGreaterThan(40);
     // The way on to the other pages: the links, or on a phone the button that opens them.
     await expect(isMobile ? header.getByRole("button", { name: "Menu" }) : header.getByRole("link", { name: "All projects" })).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "top");
+  });
+
+  test("/about: the photo stays in view with the facts while the story is read", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones run the page as one column");
+    await page.goto("/about/");
+    const top = () => page.locator(".photo").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const facts = () => page.locator(".facts").evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+    for (const y of [300, 450]) {
+      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+      await page.waitForTimeout(100); // two steps down: the header stays away
+    }
+    const held = await top();
+    expect(held).toBeGreaterThanOrEqual(0);
+    expect(held).toBeLessThan(64);
+    expect(await facts()).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 
   test("the line under the pinned name fills as the story is read", async ({ page }) => {
@@ -983,8 +1062,8 @@ test.describe("reduced motion", () => {
     await expect(page.locator("[data-pause]")).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#projects [data-play]")).toHaveAttribute("aria-pressed", "true");
     await page.locator("#trace-console").scrollIntoViewIfNeeded();
-    await page.locator("[data-prompt='thinking']").click();
-    await expect(page.locator("[data-run='thinking'] .step--answer")).toHaveClass(/is-done/);
+    await page.locator("[data-prompt='approach']").click();
+    await expect(page.locator("[data-run='approach'] .step--answer")).toHaveClass(/is-done/);
   });
 
   test("the project arts stay fully drawn, never blank or redrawing", async ({ page }) => {
@@ -1036,7 +1115,7 @@ test.describe("reduced motion", () => {
     await page.goto("/");
     await expect(page.locator("[data-steps]")).not.toHaveAttribute("data-state");
     const colours = await page.locator("#contact h3").evaluateAll((hs) => hs.map((h) => getComputedStyle(h).color));
-    expect(colours).toEqual(Array(4).fill("rgb(255, 255, 255)"));
+    expect(colours).toEqual(Array(5).fill("rgb(255, 255, 255)"));
   });
 
   test("the sky is still, and no comet crosses", async ({ page }) => {

@@ -12,7 +12,7 @@ The personal site of Aryan Bodhe, who builds AI agents and LLM systems and is a 
 - **Projects:** a carousel of five projects, each opening a case study at `/projects/<slug>`, written from the résumé and the project's public README; some end with real screens from the project. A case study keeps the project's name pinned in its side column as you read.
 - **All projects** (`/projects`): every project with a write-up in one format, Lucy first and marked as featured; each art draws itself in whenever it comes into view, and again under the pointer.
 - **Journal** (`/journal`): Aryan's writing about life, in dated entries. Until the first entry is published it is a coming-soon page, kept out of search results.
-- **About and “Let’s talk”:** on the home page, his portrait, two paragraphs, his degree and IIT rank, and a way on to `/about`. Then how a freelance agent build goes in four steps, with ways to get in touch.
+- **About and “Let’s talk”:** on the home page, his portrait, two paragraphs, his degree and IIT rank, and a way on to `/about`. Then how a freelance agent build goes in five steps, with ways to get in touch.
 - **About** (`/about`): a second photo, the whole bio (with brackets left for Aryan to fill), languages and links, and Education: the degree, then the entrance exams, each explained for readers outside India.
 - **Accessibility and robustness:** reduced motion respected, readable without JavaScript, keyboard and screen-reader support, tested with axe.
 

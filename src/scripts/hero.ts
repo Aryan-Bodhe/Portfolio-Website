@@ -5,11 +5,14 @@
  * - Keyboard focus inside the hero, an off-screen hero or a hidden tab hold the timer without losing
  *   progress. Hover doesn't: nothing shows that it pauses, so it read as a glitch. The visible
  *   pause button is the way to stop it.
- * - Arrow keys and horizontal swipes move between slides. With a mouse, the hero's two sides are
+ * - Arrow keys (while the hero is on screen, focused or not: arrow-keys.ts) and horizontal swipes
+ *   move between slides. With a mouse, the hero's two sides are
  *   click zones: an arrow cursor over either, and a click moves back or on.
  * - On phones, --band (the free height above the tightest slide's copy) sizes one art box shared
  *   by every slide; when it is too small for any art, the hero goes type-only (.is-cramped).
  */
+import { onArrowKeys } from "./arrow-keys";
+
 type Hold = "focus" | "offscreen" | "hidden";
 
 export function initHero(): void {
@@ -139,9 +142,11 @@ export function initHero(): void {
   new IntersectionObserver(([entry]) => hold("offscreen", !entry.isIntersecting), { threshold: 0.2 }).observe(hero);
 
   hero.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") go(index + 1);
-    else if (e.key === "ArrowLeft") go(index - 1);
+    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    e.preventDefault(); // handled: the page-wide arrow keys below leave it
+    go(index + (e.key === "ArrowRight" ? 1 : -1));
   });
+  onArrowKeys(hero, (step) => go(index + step));
 
   let start: { x: number; y: number } | null = null;
   let swiped = false;

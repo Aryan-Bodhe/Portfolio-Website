@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
  * The site's icons, drawn from public/favicon.svg (the mark), for places that won't take an SVG:
- * - favicon.ico (32 × 32), for older browsers and tools that only look for /favicon.ico;
+ * - favicon.ico (32 × 32 and 48 × 48), for older browsers and tools that only look for /favicon.ico,
+ *   and for Google's search results, which show a site's icon only if it is a multiple of 48 px;
  * - apple-touch-icon.png (180 × 180), when someone adds the site to an iPhone's home screen;
  * - icon-192.png and icon-512.png, for Android and site.webmanifest.
  * The mark's black square fills each icon to its edges, as iOS and Android round the corners
@@ -24,24 +25,30 @@ async function draw(size) {
   return png;
 }
 
-/** An .ico holding one PNG image: a 6-byte header, one 16-byte entry, then the PNG itself. */
-function ico(png, size) {
-  const head = Buffer.alloc(22);
+/** An .ico holding PNG images: a 6-byte header, a 16-byte entry for each, then the PNGs. */
+function ico(images) {
+  const head = Buffer.alloc(6 + 16 * images.length);
   head.writeUInt16LE(0, 0); // reserved
   head.writeUInt16LE(1, 2); // type: icon
-  head.writeUInt16LE(1, 4); // one image
-  head.writeUInt8(size, 6);
-  head.writeUInt8(size, 7);
-  head.writeUInt8(0, 8); // no palette
-  head.writeUInt8(0, 9);
-  head.writeUInt16LE(1, 10); // colour planes
-  head.writeUInt16LE(32, 12); // bits per pixel
-  head.writeUInt32LE(png.length, 14);
-  head.writeUInt32LE(22, 18); // the PNG starts right after the entry
-  return Buffer.concat([head, png]);
+  head.writeUInt16LE(images.length, 4);
+  let offset = head.length;
+  images.forEach(({ png, size }, i) => {
+    const at = 6 + 16 * i;
+    head.writeUInt8(size, at);
+    head.writeUInt8(size, at + 1);
+    head.writeUInt8(0, at + 2); // no palette
+    head.writeUInt8(0, at + 3);
+    head.writeUInt16LE(1, at + 4); // colour planes
+    head.writeUInt16LE(32, at + 6); // bits per pixel
+    head.writeUInt32LE(png.length, at + 8);
+    head.writeUInt32LE(offset, at + 12);
+    offset += png.length;
+  });
+  return Buffer.concat([head, ...images.map((i) => i.png)]);
 }
 
-writeFileSync("public/favicon.ico", ico(await draw(32), 32));
+const sizes = [32, 48];
+writeFileSync("public/favicon.ico", ico(await Promise.all(sizes.map(async (size) => ({ png: await draw(size), size })))));
 writeFileSync("public/apple-touch-icon.png", await draw(180));
 writeFileSync("public/icon-192.png", await draw(192));
 writeFileSync("public/icon-512.png", await draw(512));

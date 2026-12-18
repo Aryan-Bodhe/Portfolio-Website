@@ -89,7 +89,10 @@ const graph = { "@context": "https://schema.org", "@graph": [person, website, ..
       )
     }
     <meta name="theme-color" content="#000000" />
-    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <!-- Google shows a site's icon in its results only if it is a multiple of 48 px square (or an
+         SVG): the .ico holds 32 and 48, and the 192 is there for it too. -->
+    <link rel="icon" href="/favicon.ico" sizes="32x32 48x48" />
+    <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
