@@ -108,13 +108,15 @@ if (portrait) {
      slide's headline at most sizes (Los Angeles against "the", routes through "use it."). It keeps
      its corner instead, the land's north-east at (1870, 100) in the artwork, where the cover scale
      puts it (but at least --s-9 down, clear of the nav on a short screen), and is drawn only as
-     wide as the room above and beside the copy: half the hero's width less 220px (997 is the
-     land's width in the artwork). Measured against the headline at 36 desktop sizes from
-     1024×640 to 2560×1440, that keeps 36px or more between them, and 60px or more from 1280px up. */
+     wide as the room above and beside the copy allows (997 is the land's width in the artwork).
+     That room is the larger of two fits: half the hero's width less 220px, and a third of its
+     width plus 58% of its height less 440px, since on a taller screen the headline sits lower.
+     Measured against the headline at 36 desktop sizes from 1024×640 to 2560×1440, either keeps
+     36px or more between them, and 40px or more from 1280px up. */
   @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
     .art--hero.art--routes :global(svg:not(.portrait)) {
       --cover: max(100cqw / 1920, 100cqh / 1080); /* px per artwork unit, as slice draws it */
-      --unit: min(var(--cover), (50cqw - 220px) / 997);
+      --unit: min(var(--cover), max(50cqw - 220px, 33cqw + 58cqh - 440px) / 997);
       position: absolute;
       top: calc(max(100 * var(--cover), var(--s-9)) - 100 * var(--unit));
       right: calc(50 * (var(--cover) - var(--unit)));

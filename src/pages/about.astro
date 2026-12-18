@@ -22,9 +22,9 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
 ---
 
 <Base title="About" description="Aryan Bodhe: what he builds, how he works, where he studied and where to find him.">
-  <article>
+  <article data-about>
     <header class="page head">
-      <h1 class="t-h1">About</h1>
+      <h1 class="t-h1" data-about-title>About</h1>
     </header>
 
     <div class="page body">
@@ -35,6 +35,14 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
         <Intro />
       </div>
       <div class="side">
+        {/* The title again once it has scrolled away, as on a case study, for sighted readers; the
+            h1 names the page for everyone else. Desktop only, where the column stays in view. */}
+        <div class="pinned-wrap" aria-hidden="true">
+          <div class="pinned">
+            <p class="pinned-title t-h2">About</p>
+            <span class="progress"><span class="progress-fill"></span></span>
+          </div>
+        </div>
         {/* The page's largest picture, in view on arrival: fetched first, not lazily. */}
         <Image
           class="photo"
@@ -87,6 +95,14 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
   <Footer slot="footer" />
 </Base>
 
+<script>
+  import { markTitlePast } from "@/scripts/title-past";
+
+  const article = document.querySelector<HTMLElement>("[data-about]");
+  const heading = document.querySelector<HTMLElement>("[data-about-title]");
+  if (article && heading) markTitlePast(article, heading);
+</script>
+
 <style>
   /* Clear the site header, which sits over the top of every page. */
   .head {
@@ -99,6 +115,7 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     column-gap: var(--gutter);
     margin-top: var(--s-8);
     margin-bottom: var(--scene-y);
+    timeline-scope: --story; /* lets the side column's progress line follow the story */
   }
   .lead {
     grid-column: 6 / -1;
@@ -122,6 +139,70 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     position: sticky;
     top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
     transition: top var(--dur-reveal) var(--ease-out);
+  }
+  /* The title opens above the photo once it has left the screen, as on a case study (the same
+     sizes and motion): the row grows from nothing, so the photo and the facts ease down. Under it,
+     a 2px line fills as the story scrolls by; without scroll-driven animation it stays a rule. */
+  .pinned-wrap {
+    display: grid;
+    grid-template-rows: 0fr;
+    container-type: inline-size;
+    transition: grid-template-rows var(--dur-reveal) var(--ease-out);
+  }
+  .pinned {
+    overflow: hidden;
+    min-height: 0;
+    color: var(--ink);
+    opacity: 0;
+    transition: opacity var(--dur-reveal) var(--ease-out);
+  }
+  .pinned-title {
+    font-size: min(var(--step-3), 15cqi);
+  }
+  .is-past .pinned-wrap {
+    grid-template-rows: 1fr;
+  }
+  .is-past .pinned {
+    opacity: 1;
+  }
+  .progress {
+    position: relative;
+    display: block;
+    height: 2px;
+    margin-block: var(--s-4);
+    border-radius: 2px;
+    background: var(--line-2);
+    overflow: hidden;
+  }
+  .progress-fill {
+    position: absolute;
+    inset: 0;
+    background: var(--ink);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  @supports (animation-timeline: view()) {
+    .story {
+      view-timeline: --story block;
+    }
+    .progress-fill {
+      animation: read linear both;
+    }
+    /* The timeline in a rule of its own: Lightning CSS folds it into the shorthand otherwise. */
+    .side .progress-fill {
+      animation-timeline: --story;
+      animation-range: contain 0% contain 100%;
+    }
+  }
+  @keyframes read {
+    to {
+      transform: none;
+    }
+  }
+  @media (max-height: 800px) {
+    .pinned-title {
+      font-size: min(var(--step-2), 15cqi);
+    }
   }
   .photo {
     display: block;
@@ -226,6 +307,11 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
   /* Tablets: a side column would shrink the photo to a thumbnail and wrap the languages, so the
      photo and the facts share a row under the title, the facts at the photo's foot, and the words
      run beneath at their full measure. */
+  @media (max-width: 1023px) {
+    .pinned-wrap {
+      display: none;
+    }
+  }
   @media (min-width: 768px) and (max-width: 1023px) {
     .body {
       grid-template-rows: auto auto auto;
@@ -280,7 +366,9 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .side {
+    .side,
+    .pinned-wrap,
+    .pinned {
       transition: none;
     }
   }

@@ -142,16 +142,12 @@ const schema = [
 
 <script>
   import "@/scripts/code-blocks";
+  import { markTitlePast } from "@/scripts/title-past";
 
-  // Marks the case study once its title has scrolled up out of view, so the side column (or the
-  // phone's top bar) can show it. Scrolling back up past it takes it away again.
+  // Once the title has scrolled away, the side column (or the phone's top bar) shows it.
   const article = document.querySelector<HTMLElement>("[data-case]");
   const heading = document.querySelector<HTMLElement>("[data-case-title]");
-  if (article && heading) {
-    new IntersectionObserver(([entry]) => {
-      if (entry) article.classList.toggle("is-past", !entry.isIntersecting && entry.boundingClientRect.bottom < 0);
-    }).observe(heading);
-  }
+  if (article && heading) markTitlePast(article, heading);
 </script>
 
 <style>

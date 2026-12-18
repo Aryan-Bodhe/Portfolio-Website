@@ -1,9 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-/** The site's pages: in the header's bar, or on a phone (under 600px) in the sheet its Menu button opens. */
+/** The site's pages: in the header's bar, or under 700px in the sheet its Menu button opens. */
 async function pagesNav(page: Page) {
-  if ((page.viewportSize()?.width ?? 1440) < 600) await page.getByRole("button", { name: "Menu" }).click();
+  if ((page.viewportSize()?.width ?? 1440) < 700) await page.getByRole("button", { name: "Menu" }).click();
   return page.getByRole("navigation", { name: "Pages" });
 }
 
@@ -822,6 +822,11 @@ test.describe("pages", () => {
     nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
+    // About is in the set on every page, so a case study reaches it directly.
+    await expect(nav.getByRole("link")).toHaveText(["Home", "All projects", "About", "Journal", "Résumé"]);
+    await page.goto("/about/");
+    nav = await pagesNav(page);
+    await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "page");
   });
 
   test("/projects: Lucy pinned on top, then the rest newest first under their year lines", async ({ page }) => {
@@ -900,20 +905,22 @@ test.describe("pages", () => {
     }
   });
 
-  test("the header's links fit beside the name on every page; on a phone, a Menu button does, down to 320px", async ({ page }) => {
-    for (const width of [320, 390, 1440]) {
+  test("the header's links fit beside the name on every page; under 700px, a Menu button does, down to 320px", async ({ page }) => {
+    for (const width of [320, 390, 699, 700, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const path of ["/", "/projects", "/journal", "/projects/lucy"]) {
+      for (const path of ["/", "/projects", "/about", "/journal", "/projects/lucy"]) {
         await page.goto(path);
         const at = `${path} at ${width}px`;
         const byline = await page.locator("header[data-header] > .byline").boundingBox();
-        const beside = width < 600 ? page.getByRole("button", { name: "Menu" }) : page.getByRole("navigation", { name: "Pages" }).getByRole("link").first();
+        const beside = width < 700 ? page.getByRole("button", { name: "Menu" }) : page.getByRole("navigation", { name: "Pages" }).getByRole("link").first();
         await expect(beside, at).toBeInViewport({ ratio: 1 });
         expect((await beside.boundingBox())!.x, at).toBeGreaterThan(byline!.x + byline!.width);
         const links = (await pagesNav(page)).getByRole("link");
-        await expect(links).toHaveCount(4);
-        for (let i = 0; i < 4; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
-        if (width < 600) await page.keyboard.press("Escape");
+        await expect(links).toHaveCount(5);
+        for (let i = 0; i < 5; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
+        // One row in the bar: "All projects" broke over two lines at 600px before the Menu took over.
+        if (width >= 700) expect(new Set(await links.evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().height)))).size, at).toBe(1);
+        if (width < 700) await page.keyboard.press("Escape");
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
       }
     }
@@ -1041,15 +1048,21 @@ test.describe("case studies", () => {
     await expect(header).toHaveAttribute("data-state", "top");
   });
 
-  test("/about: the photo stays in view with the facts while the story is read", async ({ page, isMobile }) => {
+  test("/about: the title, the photo and the facts stay in view while the story is read", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones run the page as one column");
     await page.goto("/about/");
-    const top = () => page.locator(".photo").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const pinned = page.locator(".side .pinned");
+    await expect(pinned).toHaveCSS("opacity", "0"); // the h1 is still on screen
+    const top = () => page.locator(".side").evaluate((el) => Math.round(el.getBoundingClientRect().top));
     const facts = () => page.locator(".facts").evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
-    for (const y of [300, 450]) {
+    for (const y of [300, 380]) {
       await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
       await page.waitForTimeout(100); // two steps down: the header stays away
     }
+    // Past the h1, "About" opens above the photo, as a case study's title does above its art.
+    await expect(pinned).toHaveCSS("opacity", "1");
+    await expect(pinned).toContainText("About");
+    await page.waitForTimeout(600); // the row has grown
     const held = await top();
     expect(held).toBeGreaterThanOrEqual(0);
     expect(held).toBeLessThan(64);
@@ -1195,7 +1208,9 @@ test.describe("without JavaScript", () => {
     await page.goto("/projects/lucy");
     await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
     const links = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
-    await expect(links).toHaveCount(4);
+    // Home is left out: the name beside the block links home, and a third row hit the hero.
+    await expect(links).toHaveText(["All projects", "About", "Journal", "Résumé"]);
     for (let i = 0; i < 4; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toBeVisible();
   });
 });
