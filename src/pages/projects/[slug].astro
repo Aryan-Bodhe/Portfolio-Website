@@ -5,20 +5,22 @@
  * project's art at thumbnail size, then the facts, and both stay in view down the page; once the
  * title has scrolled away it comes back above the art, so the reader always knows which project
  * this is (on a phone, a slim bar at the top of the screen). The page ends on the next project, so a reader can
- * go through them all in turn. A project marked `soon` gets the same page with its short note, its
- * planned stack and no code link.
+ * go through them all in turn, in the site's order (src/lib/projects.ts). A project marked `soon`
+ * gets the same page with its short note and no code link; one that is a `design`, or `soon`, lists
+ * its stack as planned.
  */
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { monthRange, toolList } from "@/lib/format";
+import { projectsInOrder } from "@/lib/projects";
 import { abs, breadcrumbs, personRef } from "@/lib/schema";
 
 export async function getStaticPaths() {
-  const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+  const projects = await projectsInOrder();
   return projects.map((project, i) => ({
     params: { slug: project.id },
     props: { project, next: projects[(i + 1) % projects.length]! },
@@ -26,7 +28,7 @@ export async function getStaticPaths() {
 }
 
 const { project, next } = Astro.props;
-const { title, summary, start, end, team, stack, repo, art, soon, shots = [] } = project.data;
+const { title, summary, start, end, team, stack, repo, art, soon, design, shots = [] } = project.data;
 const { Content } = await render(project);
 
 /* Its share card (scripts/og.mjs draws one per project) and what search engines read: an article
@@ -95,7 +97,7 @@ const schema = [
               )
             }
             <div class:list={{ "fact--wide": team }}>
-              <dt>{soon ? "Planned stack" : "Built with"}</dt>
+              <dt>{soon || design ? "Planned stack" : "Built with"}</dt>
               <dd>{toolList(stack)}</dd>
             </div>
             {

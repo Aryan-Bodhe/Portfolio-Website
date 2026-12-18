@@ -62,6 +62,10 @@ for (const slug of projects) {
         aspect-ratio: auto !important; background: none !important; border: 0 !important; border-radius: 0 !important;
         mask-image: linear-gradient(to right, transparent 0, #000 35%), linear-gradient(to top, transparent 0, #000 35%);
         mask-composite: intersect; }
+      /* The card servicing agent's art is a solid card, not open lines: faded behind the name it
+         read as a collision, so it gets a smaller box clear of the words, unfaded. */
+      .case .side:has(.art--handoff) { width: 46%; height: 64%; top: 24px; right: 24px; }
+      .case .side:has(.art--handoff) .thumb { mask-image: none; }
     `,
   });
   /* The summary joins the name (it sits in the write-up's column on the page), cut to its first

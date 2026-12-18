@@ -1,35 +1,45 @@
 ---
 /**
  * Every project on one page, in the same row each: a picture on columns 1–4 and the words on the
- * case studies' column. The first, Lucy, is the featured one: its row sits on a raised panel that
- * reaches into the page margin, so its columns still line up with the rest, and a starred
- * "Featured" sits by its title. A project whose write-up is still to come says "Coming soon" there
- * instead, and links its short page as a preview. A project shows its art, or a real screen where its `cover` says so;
- * an art draws itself in each time it comes into view, and again under the pointer.
+ * case studies' column, in the site's order (src/lib/projects.ts). A pinned project, Lucy, comes
+ * first and is the featured one: its row sits on a raised panel that reaches into the page margin,
+ * so its columns still line up with the rest, and a starred "Featured" sits by its title. The rest
+ * follow the timeline, newest first, under a line for each year (a year with one project shares
+ * the line of the year before: "2024–25"). A project whose write-up is still to come says "Coming
+ * soon" by its title, and links its short page as a preview. A project shows its art, or a real
+ * screen where its `cover` says so; an art draws itself in each time it comes into view, and again
+ * under the pointer.
  */
-import { getCollection } from "astro:content";
 import Base from "@/layouts/Base.astro";
 import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
 import { monthRange, toolList } from "@/lib/format";
+import { projectsInOrder, yearLines } from "@/lib/projects";
 import { abs, breadcrumbs } from "@/lib/schema";
 
-const rows = (await getCollection("projects"))
-  .sort((a, b) => a.data.order - b.data.order)
-  .map((p, i) => ({
-    title: p.data.title,
-    summary: p.data.summary,
-    when: monthRange(p.data.start, p.data.end),
-    stack: p.data.stack,
-    art: p.data.art,
-    shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
-    caseStudy: `/projects/${p.id}/`,
-    repo: p.data.repo,
-    soon: p.data.soon,
-    featured: i === 0,
-  }));
+const projects = await projectsInOrder();
+const timeline = projects.filter((p) => !p.data.pinned);
+const years = yearLines(timeline);
+const rows = projects.map((p) => ({
+  title: p.data.title,
+  summary: p.data.summary,
+  when: monthRange(p.data.start, p.data.end),
+  art: p.data.art,
+  shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
+  caseStudy: `/projects/${p.id}/`,
+  repo: p.data.repo,
+  soon: p.data.soon,
+  stack: toolList(p.data.stack),
+  /* A design that wasn't built says its stack is planned, as its case study does. */
+  planned: p.data.design,
+  featured: p.data.pinned,
+  /* The year line above it, if one starts here. A pinned project stands above the timeline. */
+  year: p.data.pinned ? undefined : years[timeline.indexOf(p)],
+  /* A pinned project's title is a section of its own (h2); the others sit under a year (h3). */
+  Title: p.data.pinned ? ("h2" as const) : ("h3" as const),
+}));
 
 /* For search engines: the page is a list of the case studies, in the order shown. */
 const schema = [
@@ -49,7 +59,7 @@ const schema = [
 <Base
   {schema}
   title="All projects"
-  description="Aryan Bodhe’s projects: Lucy, a modular coding agent harness; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; a ball tree k-NN in C++; and a card servicing agent, designed for a hackathon."
+  description="Aryan Bodhe’s projects: Lucy, a modular coding agent harness; a card servicing agent, designed for a hackathon; a flight-fare model in PySpark; NovaPlay; a handwritten equation solver; and a ball tree k-NN in C++."
 >
   <header class="page head">
     <h1 class="t-h1">All projects</h1>
@@ -59,43 +69,47 @@ const schema = [
   <div class="page">
     <ol class="rows" role="list">
       {
-        rows.map((r) => (
-          <li class:list={["row", { "row--featured": r.featured }]}>
-            <ProjectThumb art={r.art} shot={r.shot} href={r.caseStudy} inset={r.featured} />
-            <div class="text">
-              <div class="title-line">
-                <h2 class="t-h3 title">
-                  <a href={r.caseStudy}>{r.title}</a>
-                </h2>
-                {r.featured && (
-                  <p class="tag">
-                    <Icon name="star" />
-                    Featured
-                  </p>
-                )}
-                {r.soon && <p class="tag">Coming soon</p>}
+        rows.map(({ Title, ...r }) => (
+          <li>
+            {/* Inside the item, so gliding back up to the project stops with its year in view. */}
+            {r.year && <h2 class="year">{r.year}</h2>}
+            <div class:list={["row", { "row--featured": r.featured }]}>
+              <ProjectThumb art={r.art} shot={r.shot} href={r.caseStudy} inset={r.featured} />
+              <div class="text">
+                <div class="title-line">
+                  <Title class="t-h3 title">
+                    <a href={r.caseStudy}>{r.title}</a>
+                  </Title>
+                  {r.featured && (
+                    <p class="tag">
+                      <Icon name="star" />
+                      Featured
+                    </p>
+                  )}
+                  {r.soon && <p class="tag">Coming soon</p>}
+                </div>
+                <p class="summary">{r.summary}</p>
+                <p class="t-meta">{r.when}</p>
+                <p class="t-meta">{r.planned && <span class="planned">Planned: </span>}{r.stack}</p>
+                <p class="links">
+                  {/* The name says which case study; it starts with the visible words, so speech
+                      input still finds it. */}
+                  {r.soon ? (
+                    <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the preview: ${r.title}`}>
+                      Read the preview
+                    </a>
+                  ) : (
+                    <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the case study: ${r.title}`}>
+                      Read the case study
+                    </a>
+                  )}
+                  {r.repo && (
+                    <a class="link has-icon" href={r.repo}>
+                      <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
+                    </a>
+                  )}
+                </p>
               </div>
-              <p class="summary">{r.summary}</p>
-              <p class="t-meta">{r.when}</p>
-              <p class="t-meta">{toolList(r.stack)}</p>
-              <p class="links">
-                {/* The name says which case study; it starts with the visible words, so speech
-                    input still finds it. */}
-                {r.soon ? (
-                  <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the preview: ${r.title}`}>
-                    Read the preview
-                  </a>
-                ) : (
-                  <a class="btn btn--solid" href={r.caseStudy} aria-label={`Read the case study: ${r.title}`}>
-                    Read the case study
-                  </a>
-                )}
-                {r.repo && (
-                  <a class="link has-icon" href={r.repo}>
-                    <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
-                  </a>
-                )}
-              </p>
             </div>
           </li>
         ))
@@ -145,6 +159,22 @@ const schema = [
     gap: var(--s-9);
     margin-top: var(--s-9);
     list-style: none;
+  }
+  /* A year line: the year, then a hairline to the end of the page column, like every divider. */
+  .year {
+    display: flex;
+    align-items: center;
+    gap: var(--s-4);
+    margin-bottom: var(--s-6);
+    font-size: var(--step-0);
+    line-height: var(--step-0-lh);
+    font-weight: var(--w-control);
+    color: var(--ink-2);
+  }
+  .year::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--line-2);
   }
   .row {
     display: grid;
@@ -207,6 +237,10 @@ const schema = [
     }
   }
   .summary {
+    color: var(--ink-2);
+  }
+  /* "Planned:" reads as a label, a step brighter than the tools after it. */
+  .planned {
     color: var(--ink-2);
   }
   .links {

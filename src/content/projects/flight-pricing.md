@@ -1,7 +1,6 @@
 ---
 title: Flight pricing model
 summary: "When to book a US flight, worked out from a public Kaggle dataset of Expedia fares (31 GB) with PySpark, statistical tests and a fare model."
-order: 2
 start: 2026-01-01
 end: 2026-04-01
 team: Team of five, a course project at IIT Hyderabad

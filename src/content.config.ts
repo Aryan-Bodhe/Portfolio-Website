@@ -36,8 +36,9 @@ const projects = defineCollection({
       title: z.string(),
       /** One line: what it is, in plain words. Under the title on the slide and the case study. */
       summary: z.string(),
-      /** Position in the carousel, from 1. */
-      order: z.number().int().positive(),
+      /** Pinned projects come first everywhere, above the timeline, and All projects shows them on
+          a raised panel marked "Featured". The rest follow by date, newest first (src/lib/projects.ts). */
+      pinned: z.boolean().default(false),
       start: z.coerce.date(),
       /** Leave out while the work is ongoing: the dates then read "Jul 2026–now". */
       end: z.coerce.date().optional(),
@@ -49,6 +50,9 @@ const projects = defineCollection({
       /** True while the write-up isn't ready: Projects lists it with "Coming soon" and a short page
           that says so, and the home page's carousel leaves it out. */
       soon: z.boolean().default(false),
+      /** True for a design that wasn't built (the card servicing agent, a hackathon entry): its
+          case study lists the stack as "Planned stack", not "Built with". */
+      design: z.boolean().default(false),
       /** Code-drawn art shown until real screenshots or video exist. */
       art: z.enum(arts),
       /** Real screens from the project, shown in its case study, each with a caption that says what it shows. */

@@ -1,17 +1,18 @@
 ---
 /**
  * Projects: a looping carousel of large rounded slides, one per project, each opening its case
- * study. Lucy opens in the centre with the last project at the left and the next at the right,
- * smaller and dimmed (carousel.ts: buttons, arrow keys, drag, swipe, a click on a side slide; the
- * "1 of 5" count). It moves on by itself every --project-interval, timed by a ring on its pause
- * button. Without JavaScript it is a native scroller with snap points.
+ * study, in the site's order (src/lib/projects.ts). Lucy, pinned, opens in the centre with the last
+ * project at the left and the next at the right, smaller and dimmed (carousel.ts: buttons, arrow
+ * keys, drag, swipe, a click on a side slide; the "1 of 6" count). It moves on by itself every
+ * --project-interval, timed by a ring on its pause button. Without JavaScript it is a native
+ * scroller with snap points.
  * Until real screenshots exist, each slide shows the project's code-drawn art.
  */
-import { getCollection } from "astro:content";
+import { projectsInOrder } from "@/lib/projects";
 import HeroArt from "@/components/hero/HeroArt.astro";
 
 /* A project whose write-up is still to come is on Projects only. */
-const projects = (await getCollection("projects", (p) => !p.data.soon)).sort((a, b) => a.data.order - b.data.order);
+const projects = await projectsInOrder((p) => !p.data.soon);
 const total = projects.length;
 ---
 

@@ -257,7 +257,14 @@ test.describe("home", () => {
     await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await section.locator("[data-play]").click(); // no move on its own mid-test
     const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
-    expect(links).toEqual(["/projects/lucy/", "/projects/flight-pricing/", "/projects/novaplay/", "/projects/equation-solver/", "/projects/ball-tree/"]);
+    expect(links).toEqual([
+      "/projects/lucy/",
+      "/projects/card-servicing-agent/",
+      "/projects/flight-pricing/",
+      "/projects/novaplay/",
+      "/projects/equation-solver/",
+      "/projects/ball-tree/",
+    ]);
     const count = section.locator("[data-current]");
     const centre = section.locator("[data-slide].is-current h3");
     const slide = (title: string) => section.locator("[data-slide]").filter({ has: page.locator("h3", { hasText: title }) });
@@ -267,21 +274,21 @@ test.describe("home", () => {
     await expect(section.locator("[data-slide]:not([inert])")).toHaveCount(1);
     // The last project shows at the left of the opener, the next at its right.
     const [left, middle, right] = await Promise.all(
-      ["Ball tree k-NN", "Lucy", "Flight pricing model"].map((t) => slide(t).evaluate((el) => el.getBoundingClientRect().toJSON())),
+      ["Ball tree k-NN", "Lucy", "Card servicing agent"].map((t) => slide(t).evaluate((el) => el.getBoundingClientRect().toJSON())),
     );
     expect(left.right).toBeLessThan(middle.left);
     expect(right.left).toBeGreaterThan(middle.right);
     expect(right.left).toBeLessThan(page.viewportSize()!.width);
     // Going back from the first comes round to the last, and forward again.
     await section.locator("[data-prev]").click();
-    await expect(count).toHaveText("5");
+    await expect(count).toHaveText("6");
     await expect(centre).toHaveText("Ball tree k-NN");
     await section.locator("[data-next]").click();
     await expect(count).toHaveText("1");
     // A click on the slide at the right brings it to the centre (once the row has settled).
     await page.waitForFunction(() => [...document.querySelectorAll("#projects [data-slide]")].every((el) => !el.getAnimations().length));
     // (It is inert, so the click lands on the track; force skips Playwright's check for that.)
-    await slide("Flight pricing model").click({ position: { x: 12, y: 40 }, force: true });
+    await slide("Card servicing agent").click({ position: { x: 12, y: 40 }, force: true });
     await expect(count).toHaveText("2");
     // Arrow keys on the focused carousel.
     await section.locator("[data-track]").focus();
@@ -714,28 +721,33 @@ test.describe("pages", () => {
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
   });
 
-  test("/projects: the five case studies in the carousel's order, each with its code, then the one to come", async ({ page }) => {
+  test("/projects: Lucy pinned on top, then the rest newest first under their year lines", async ({ page }) => {
     await page.goto("/projects");
-    const titles = page.locator("main h2 a");
+    const titles = page.locator("main .title a");
     expect(await titles.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
       "/projects/lucy/",
+      "/projects/card-servicing-agent/",
       "/projects/flight-pricing/",
       "/projects/novaplay/",
       "/projects/equation-solver/",
       "/projects/ball-tree/",
-      "/projects/card-servicing-agent/",
     ]);
+    await expect(page.getByRole("link", { name: /^Read the case study: / })).toHaveCount(6);
+    // Every project with public code links it; the card servicing agent is a design, with none.
     await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
-    await expect(page.getByRole("link", { name: /^Read the case study: / })).toHaveCount(5);
-    // The card servicing agent's write-up is still to come: it says so, and has no code link.
-    const soon = page.locator(".row").last();
-    await expect(soon.locator(".tag")).toHaveText("Coming soon");
-    await expect(soon.getByRole("link", { name: "Read the preview: Card servicing agent" })).toHaveAttribute("href", "/projects/card-servicing-agent/");
-    await expect(soon.getByRole("link", { name: /^Code for / })).toHaveCount(0);
-    // Lucy's row, and only hers, is the featured one.
+    const items = page.locator(".rows > li");
+    await expect(items.nth(1).getByRole("link", { name: /^Code for / })).toHaveCount(0);
+    await expect(items.nth(1)).toContainText("Planned: Python, LangGraph");
+    // Lucy's row, and only hers, is the featured one, a section of its own above the timeline.
     await expect(page.locator(".row--featured")).toHaveCount(1);
     await expect(page.locator(".row--featured h2")).toHaveText("Lucy");
     await expect(page.locator(".row--featured")).toContainText("Featured");
+    await expect(page.locator(".tag", { hasText: "Coming soon" })).toHaveCount(0);
+    // The year lines: 2026 heads the timeline, and 2024 and 2025, a project each, share one.
+    await expect(page.locator(".year")).toHaveText(["2026", "2024–25"]);
+    await expect(items.nth(1).locator(".year")).toHaveText("2026");
+    await expect(items.nth(4).locator(".year")).toHaveText("2024–25");
+    await expect(page.getByRole("heading", { level: 3 })).toHaveCount(5);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     const results = await new AxeBuilder({ page }).analyze();
     const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
@@ -863,8 +875,9 @@ test.describe("pages", () => {
 });
 
 test.describe("case studies", () => {
-  const slugs = ["lucy", "flight-pricing", "novaplay", "equation-solver", "ball-tree", "card-servicing-agent"];
-  for (const slug of slugs.slice(0, -1)) {
+  const slugs = ["lucy", "card-servicing-agent", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
+  const nextOf = (slug: string) => slugs[(slugs.indexOf(slug) + 1) % slugs.length];
+  for (const slug of slugs.filter((s) => s !== "card-servicing-agent")) {
     test(`/projects/${slug} renders with its repo link and the next project`, async ({ page }) => {
       const errors: string[] = [];
       page.on("pageerror", (e) => errors.push(e.message));
@@ -872,20 +885,22 @@ test.describe("case studies", () => {
       expect(res?.status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
       await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveAttribute("href", /^https:\/\/github\.com\/Aryan-Bodhe\//);
-      const next = slugs[(slugs.indexOf(slug) + 1) % slugs.length];
-      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${next}/`);
+      await expect(page.locator(".facts")).toContainText("Built with");
+      await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${nextOf(slug)}/`);
       expect(errors).toEqual([]);
     });
   }
 
-  test("/projects/card-servicing-agent says its write-up is coming, with no code link, and leads back to Lucy", async ({ page }) => {
+  test("/projects/card-servicing-agent is a design: its stack is planned, and it has no code link", async ({ page }) => {
     const res = await page.goto("/projects/card-servicing-agent");
     expect(res?.status()).toBe(200);
     await expect(page.locator("h1")).toHaveText("Card servicing agent");
-    await expect(page.getByRole("heading", { name: "Coming soon" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "When a person takes over" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Coming soon" })).toHaveCount(0);
     await expect(page.locator(".facts")).toContainText("Planned stack");
+    await expect(page.locator(".facts")).toContainText("Aug 2026");
     await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveCount(0);
-    await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", "/projects/lucy/");
+    await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${nextOf("card-servicing-agent")}/`);
   });
 
   test("the project's name stays in view once its title scrolls away", async ({ page }) => {

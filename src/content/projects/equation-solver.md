@@ -1,7 +1,6 @@
 ---
 title: Handwritten equation solver
 summary: "Write a polynomial by hand and get its roots, step by step: a CNN reads each character and SymPy does the algebra. It took third prize at IIT Hyderabad’s Innov-⁠AI-⁠thon."
-order: 4
 start: 2025-02-01
 end: 2025-03-01
 team: Team of three, which I led
