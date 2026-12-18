@@ -737,6 +737,7 @@ test.describe("pages", () => {
     await expect(page.getByRole("link", { name: /^Code for / })).toHaveCount(5);
     const items = page.locator(".rows > li");
     await expect(items.nth(1).getByRole("link", { name: /^Code for / })).toHaveCount(0);
+    await expect(items.nth(1)).toContainText("Planned: Python, LangGraph");
     // Lucy's row, and only hers, is the featured one, a section of its own above the timeline.
     await expect(page.locator(".row--featured")).toHaveCount(1);
     await expect(page.locator(".row--featured h2")).toHaveText("Lucy");
