@@ -466,8 +466,8 @@ const GATE_MS = 400;
     }
   }
 
-  /* Stacked: the graph moves back into the console. The console's height is not locked
-     here, so it grows as the run plays: the answer and the gate take no space until they arrive. */
+  /* Stacked: the graph moves back into the console. The answer and the gate take no space until
+     they arrive; the run's finished height is kept for them (trace.ts), so nothing below moves. */
   @media (max-width: 1279px) {
     .intro,
     .console {

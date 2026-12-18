@@ -2,11 +2,18 @@
  * Plays the scripted agent runs in the "Ask my portfolio" scene.
  * Steps are server-rendered in their finished state (readable without JS);
  * a run resets them to pending and walks through plan → tool calls → answer.
+ *
+ * The first time the console comes into view, the questions play by themselves, in order: each
+ * waits until the answer before it has had time to be read, and the last one (booking a call)
+ * stays. A pointer over the console, keyboard focus inside it, or the console off screen holds the
+ * next question until they're gone; picking a question or Replay ends the sequence there.
  */
 import { copyEmail } from "./copy-email";
 import { GAP, LEAD, stepDuration } from "./trace-timing";
 
 const DWELL = 400; // ms the console stays in view before it plays by itself
+const READ_MIN = 2000; // ms a finished answer stays before the next question plays by itself...
+const READ_PER_WORD = 300; // ...or this for each of its words, if that is longer
 
 export function initTrace(): void {
   const root = document.querySelector<HTMLElement>("[data-trace]");
@@ -20,11 +27,10 @@ export function initTrace(): void {
   const graphs = [...root.querySelectorAll<SVGSVGElement>("[data-graph]")];
   const consoleEl = root.querySelector<HTMLElement>(".console");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
-  // Side by side, the console keeps its finished height during a run (the answer waits at the
-  // bottom); stacked, it simply grows, since only the footer sits below it. (Locking every run to
-  // the tallest one was tried: it pushed the answer below the fold on 768px-tall laptops, and a
+  // The console keeps the run's finished height while it plays (the answer waits at the bottom),
+  // so the page below it stays put as one question follows another. (Locking every run to the
+  // tallest one was tried: it pushed the answer below the fold on 768px-tall laptops, and a
   // console that changes height between questions grows downward, so nothing in view moves.)
-  const sideBySide = window.matchMedia("(min-width: 1280px)");
   const label = (id: string, text: string) => {
     for (const p of prompts) {
       const slot = p.querySelector<HTMLElement>("[data-run-label]");
@@ -75,7 +81,7 @@ export function initTrace(): void {
     if (live) live.textContent = `Run finished. ${answer}`;
   };
 
-  const play = (id: string) => {
+  const play = (id: string, then?: (list: HTMLOListElement) => void) => {
     clearTimers();
     const list = lists.find((l) => l.dataset.run === id);
     if (!list) return;
@@ -92,10 +98,8 @@ export function initTrace(): void {
     const steps = [...list.querySelectorAll<HTMLElement>("[data-step]")];
     list.classList.add("is-measuring");
     list.style.minHeight = "";
-    if (sideBySide.matches) {
-      steps.forEach((li) => setStep(li, "done"));
-      list.style.minHeight = `${list.offsetHeight}px`;
-    }
+    steps.forEach((li) => setStep(li, "done"));
+    list.style.minHeight = `${list.offsetHeight}px`;
     steps.forEach((li) => setStep(li, "pending"));
     void list.offsetHeight;
     list.classList.remove("is-measuring");
@@ -119,14 +123,59 @@ export function initTrace(): void {
       }, t);
       t += GAP;
     });
-    later(() => finish(list), t);
+    later(() => {
+      finish(list);
+      then?.(list);
+    }, t);
   };
+
+  // The questions in order, after the first one played by itself (see the top of this file).
+  let sequence = false;
+  let due = false; // the next question's turn has come, but something holds it
+  let seeing = false; // enough of the console is on screen to watch a run
+  let pointerIn = false;
+  let wait = 0;
+  const held = () => !seeing || pointerIn || root.contains(document.activeElement);
+  const advance = () => {
+    window.clearTimeout(wait);
+    const next = lists[lists.findIndex((l) => l.dataset.run === current) + 1]?.dataset.run;
+    if (!sequence || !next) {
+      sequence = due = false;
+      return;
+    }
+    due = held();
+    if (!due) play(next, read);
+  };
+  const read = (list: HTMLOListElement) => {
+    if (!sequence) return;
+    const words = (list.querySelector(".answer-text")?.textContent ?? "").trim().split(/\s+/).length;
+    wait = window.setTimeout(advance, Math.max(READ_MIN, words * READ_PER_WORD));
+  };
+  /** Something that held the next question has gone: it plays after a pause. */
+  const resume = (pause: number) => {
+    if (!due || held()) return;
+    window.clearTimeout(wait);
+    wait = window.setTimeout(advance, pause);
+  };
+  consoleEl?.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") pointerIn = true;
+  });
+  consoleEl?.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    pointerIn = false;
+    resume(READ_MIN);
+  });
+  root.addEventListener("focusout", (e) => {
+    if (!root.contains(e.relatedTarget as Node | null)) window.setTimeout(() => resume(READ_MIN));
+  });
 
   // A visitor's own choice always wins over the one-time autoplay below (tapping a question can
   // scroll the console into view, which must not restart the run they just started).
   const choose = (id: string) => {
     hasAutoplayed = true;
-    play(id);
+    sequence = due = false;
+    window.clearTimeout(wait);
+    play(id, showEnd);
     // Stacked layouts put the console below the questions: bring it up so the run is seen. Side
     // by side on a short screen, its foot (where the answer lands) can sit just below the fold:
     // bring that up instead.
@@ -136,6 +185,16 @@ export function initTrace(): void {
     if (box.top > window.innerHeight * 0.6) consoleEl.scrollIntoView({ behavior, block: "start" });
     else if (box.bottom > window.innerHeight && box.height <= window.innerHeight)
       consoleEl.scrollIntoView({ behavior, block: "nearest" });
+  };
+  // On a phone the console is taller than the screen, so the answer to a question someone picked
+  // can land below the fold: once it's in, bring it up, if they are still watching the console.
+  // (Not for the questions that play by themselves: the page doesn't move unasked.)
+  const showEnd = (list: HTMLOListElement) => {
+    const end = list.querySelector<HTMLElement>("[data-step]:last-child");
+    if (!end || !consoleEl) return;
+    const top = consoleEl.getBoundingClientRect().top;
+    if (top < 0 || top > window.innerHeight / 2) return;
+    end.scrollIntoView({ behavior: reduce.matches ? "auto" : "smooth", block: "nearest" });
   };
   prompts.forEach((p) => p.addEventListener("click", () => choose(p.dataset.prompt ?? "")));
   // The locked height equals the finished height, so it can stay after a run; a resize reflows the text.
@@ -147,29 +206,34 @@ export function initTrace(): void {
     if (btn) void copyEmail(btn);
   });
 
-  // Finished state is visible until the scene comes into view; then the first run plays once.
+  // Finished state is visible until the scene comes into view; then the questions play once.
   const first = lists[0];
   if (first) finish(first);
   if (live) live.textContent = "";
   // Start only once most of the console is on screen (all of it if it fits), so the run is seen,
   // and has stayed there a moment: a glide passing it on the way to another section shouldn't
-  // start it (stacked, the console then grows as it plays, above wherever the page went).
+  // start it. The same holds the next question while the console is away.
   let dwell = 0;
   new IntersectionObserver(
-    ([entry], observer) => {
-      if (hasAutoplayed) return;
+    ([entry]) => {
       window.clearTimeout(dwell);
       const needed = Math.min(0.8, (window.innerHeight * 0.7) / entry.boundingClientRect.height);
-      if (!entry.isIntersecting || entry.intersectionRatio < needed) return;
+      seeing = entry.isIntersecting && entry.intersectionRatio >= needed;
+      if (!seeing) return;
+      if (hasAutoplayed) {
+        resume(DWELL);
+        return;
+      }
       dwell = window.setTimeout(() => {
         if (hasAutoplayed) return;
         hasAutoplayed = true;
-        observer.disconnect();
         // Not while keyboard focus is inside: replaying would hide the focused control (the
         // answer's buttons fade out until the run reaches them). The finished run stays.
-        if (!reduce.matches && !root.contains(document.activeElement)) play(current);
+        if (reduce.matches || root.contains(document.activeElement)) return;
+        sequence = true;
+        play(current, read);
       }, DWELL);
     },
-    { threshold: [0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] },
+    { threshold: [0, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8] },
   ).observe(consoleEl ?? root);
 }

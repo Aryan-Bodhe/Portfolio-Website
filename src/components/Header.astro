@@ -7,7 +7,7 @@
  *
  * It sits at the top of the page and scrolls away with it; once it has, it slides back in on any
  * scroll up (or keyboard focus), so the other pages are never more than a flick away, and slides
- * out again while you read down. Back, it is a slim bar: the name alone, on less padding, so it
+ * out again while you read down. Back, it is a slim bar: the name and role, on less padding, so it
  * covers as little of the page as it can. Back at the top it is part of the page again.
  *
  * On a phone the links don't fit beside the name, so they wait behind a Menu button: a sheet over
@@ -181,10 +181,9 @@ const current = (href: string) => {
     margin-inline: auto;
   }
   /* Away from the top it is fixed to the screen: out of sight while reading down, back on a scroll
-     up. It is slimmer there (the role is hidden, the padding halves; it changes size only while
-     out of sight), and its band is the canvas, fading out over --header-fade below the links, so
-     whatever scrolls under it fades rather than being cut by an edge. No blur: frosted glass reads
-     as a template. */
+     up. It is slimmer there (the padding halves; it changes size only while out of sight), and its
+     band is the canvas, fading out over --header-fade below the links, so whatever scrolls under it
+     fades rather than being cut by an edge. No blur: frosted glass reads as a template. */
   .header[data-state="hidden"],
   .header[data-state="shown"] {
     position: fixed;
@@ -193,15 +192,6 @@ const current = (href: string) => {
   }
   .header[data-state="hidden"] {
     transform: translateY(calc(-100% - var(--header-fade)));
-  }
-  /* Hidden for the eye only: on the home page the byline is the h1, whose name stays whole. */
-  .header:not([data-state="top"]) .role {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
   .header::before {
     content: "";

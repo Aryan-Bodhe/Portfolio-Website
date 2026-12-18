@@ -95,6 +95,38 @@ export const runs: TraceRun[] = [
     ],
   },
   {
+    id: "approach",
+    prompt: `How does he approach a${NBSP}problem?`,
+    plan: "Check his training, then work built from first principles.",
+    steps: [
+      {
+        tool: "get_education",
+        ms: 64,
+        node: "education",
+        result: `Maths & Computing, IIT${NBSP}Hyderabad. JEE${NBSP}Advanced All-${WJ}India rank${NBSP}2,415.`,
+      },
+      {
+        tool: "find_project",
+        args: 'topic="from scratch"',
+        ms: 131,
+        node: "projects",
+        result: `A Ball Tree in C++ from the papers: k-${WJ}NN on digits at${NBSP}96%.`,
+      },
+      {
+        tool: "find_project",
+        args: 'topic="statistics"',
+        ms: 119,
+        node: "projects",
+        result: `6M flights: fares jump 9.4% in the last week; book 4–${WJ}6 weeks${NBSP}out.`,
+      },
+    ],
+    answer: "He wants to know why a method works before he builds on it.",
+    actions: [
+      { kind: "link", label: "See education", href: "/about/#education" },
+      { kind: "link", label: "Read about the Ball Tree", href: "/projects/ball-tree/" },
+    ],
+  },
+  {
     id: "hire",
     prompt: `Can he build an agent for my${NBSP}team?`,
     plan: "Match the request to past work, then check availability.",
@@ -118,38 +150,6 @@ export const runs: TraceRun[] = [
     actions: [
       { kind: "book" },
       { kind: "copy-email", label: "Copy email" },
-    ],
-  },
-  {
-    id: "thinking",
-    prompt: "How does he think?",
-    plan: "Check his training, then work built from first principles.",
-    steps: [
-      {
-        tool: "get_education",
-        ms: 64,
-        node: "education",
-        result: `Maths & Computing, IIT${NBSP}Hyderabad. JEE${NBSP}Advanced AIR${NBSP}2415.`,
-      },
-      {
-        tool: "find_project",
-        args: 'topic="from scratch"',
-        ms: 131,
-        node: "projects",
-        result: `A Ball Tree in C++ from the papers: k-${WJ}NN on digits at${NBSP}96%.`,
-      },
-      {
-        tool: "find_project",
-        args: 'topic="statistics"',
-        ms: 119,
-        node: "projects",
-        result: `6M flights: fares jump 9.4% in the last week; book 4–${WJ}6 weeks${NBSP}out.`,
-      },
-    ],
-    answer: "He wants to know why a method works before he builds on it.",
-    actions: [
-      { kind: "link", label: "See education", href: "/about/#education" },
-      { kind: "link", label: "Read about the Ball Tree", href: "/projects/ball-tree/" },
     ],
   },
 ];

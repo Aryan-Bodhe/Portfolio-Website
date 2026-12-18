@@ -132,6 +132,11 @@ const total = projects.length;
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     stroke-linecap: butt; /* a round cap draws a dot while the ring is still empty */
+    /* Hidden while paused: phones round an empty dash up to a hairline, a tick at 12 o'clock. */
+    visibility: hidden;
+  }
+  .is-autoplay .play .ring {
+    visibility: visible;
   }
   .is-autoplay .play .ring circle {
     animation: ring var(--project-interval) linear forwards;
