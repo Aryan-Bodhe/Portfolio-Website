@@ -104,27 +104,6 @@ if (portrait) {
   .art :global(svg.portrait) {
     display: none;
   }
-  /* Desktop: drawn at the hero's cover scale, the map's west coast ran under the end of its
-     slide's headline at most sizes (Los Angeles against "the", routes through "use it."). It keeps
-     its corner instead, the land's north-east at (1870, 100) in the artwork, where the cover scale
-     puts it (but at least --s-9 down, clear of the nav on a short screen), and is drawn only as
-     wide as the room above and beside the copy allows (997 is the land's width in the artwork).
-     That room is the larger of two fits: half the hero's width less 220px, and a third of its
-     width plus 58% of its height less 440px, since on a taller screen the headline sits lower.
-     Measured against the headline at 36 desktop sizes from 1024×640 to 2560×1440, either keeps
-     36px or more between them, and 40px or more from 1280px up. */
-  @media (min-width: 1024px) and (min-aspect-ratio: 1/1) {
-    .art--hero.art--routes :global(svg:not(.portrait)) {
-      --cover: max(100cqw / 1920, 100cqh / 1080); /* px per artwork unit, as slice draws it */
-      --unit: min(var(--cover), max(50cqw - 220px, 33cqw + 58cqh - 440px) / 997);
-      position: absolute;
-      top: calc(max(100 * var(--cover), var(--s-9)) - 100 * var(--unit));
-      right: calc(50 * (var(--cover) - var(--unit)));
-      width: calc(1920 * var(--unit));
-      height: calc(1080 * var(--unit));
-      max-width: none; /* the global reset caps svg at 100% */
-    }
-  }
   /* Slide frame: cover the box at 16:9 and slide the art sideways so its focal point (--fx) stays
      in view, never leaving an edge uncovered. A box wider than 16:9 crops the bottom instead,
      where every art is quietest. */

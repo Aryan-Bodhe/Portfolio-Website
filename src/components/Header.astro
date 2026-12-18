@@ -27,10 +27,11 @@ const pages: { href: string; label: string }[] = [
   // The full list: "All projects", since on the home page the dock's Projects goes to the
   // carousel on the same page, and the two would otherwise read as one link.
   { href: "/projects/", label: "All projects" },
-  // Aryan's call (18 Dec): without it a case study reached About only through the home page.
-  { href: "/about/", label: "About" },
   // Always there: until its first entry the page says the stories are on their way.
   { href: "/journal/", label: "Journal" },
+  // Aryan's call (18 Dec), after Journal: without it a case study reached About only through the
+  // home page.
+  { href: "/about/", label: "About" },
 ];
 /* Links end in a slash, the address each page is served at (Cloudflare redirects the bare one). */
 const current = (href: string) => {
@@ -263,7 +264,7 @@ const current = (href: string) => {
     white-space: nowrap;
   }
 
-  /* Phones and small tablets: under 700px the five links (Home, All projects, About, Journal and
+  /* Phones and small tablets: under 700px the five links (Home, All projects, Journal, About and
      Résumé) don't fit in a row beside the name ("All projects" broke over two lines at 600px).
      Without JavaScript they stack two by two. Home goes there, since the name beside it links
      home: a third row ran into the hero's progress bars, and four keep the block the height of
