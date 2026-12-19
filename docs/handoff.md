@@ -1106,6 +1106,73 @@ On `phase2/review-fixes`. Aryan collected two friends' reviews (his notes, not i
     - by design: the carousel's controls on the centre card's edge, the phone card's spare height above its button, the phone console keeping its finished height while a run plays, full-width answer buttons on phones, and the dock's narrower letters at 360px;
     - "Experience's photos empty at 768": the capture ran before they loaded; they load.
 
+## The journal's art: the aurora (19 Dec 2026)
+Branch `phase2/journal-art`. The journal had no art. It now opens under a night sky: the view north from Rohtang Pass on 11 May 2024, when the northern lights reached Ladakh. The details are in `docs/design.md`, in the journal paragraph and under Motion.
+
+**How it was chosen.** Drafts in `local/drafts/journal-art/` went through:
+- the pass by day;
+- the view with star trails;
+- a moonlit night;
+- a clear starry night;
+- the aurora.
+
+Aryan cut it to the starry night and the aurora, at 1×, 1.5× and 2× pace, and chose the aurora at 1.5×. The list will become an index of thumbnails, with each story on its own page, and the art works for both.
+
+**What his review changed:**
+- **The outline stays bright.** A dimmed skyline was tried, to calm the art behind the words; Aryan rejected it, because the bright outline is the look.
+- **The words stay on the first screen.** A layout that pushed them below the fold was rejected. The art takes the room above the heading instead, and the heading is capped at `min(--step-4, 11svh)`.
+- **The aurora spans the whole width.** It first moved only in the middle. Now every strip has its own wave and rise.
+- **No lag.** The full scene made the browser lag. Every moving part is now its own HTML box, animating only opacity or transform. Measured with Chrome's own counters at 1440×900, as main-thread share (median of three runs):
+
+  | | Before | After |
+  |---|---|---|
+  | Aurora, drawing in | 40–50% | 18–25% |
+  | Aurora, settled | 11.6% | 0.1% |
+
+  The starry night, before it was dropped, went from 21% to 0.1%.
+- **No gaps where the light meets the outline.** The aurora's rays now run on under the skyline, behind the land's black, so none show at any point of the rise.
+- **The caption stays on desktops, and ends at Ladakh.** The aside saying the aurora's shape is a guess is cut.
+
+**Licence.** The stars come from the HYG database, under CC BY-SA 4.0. The journal's footer credits it (the footer's new `credit` slot). The generated `src/assets/art/journal-aurora.json` carries the same licence in its `about` field. The terrain is SRTM, in the public domain.
+- If you'd rather have no credit line, the stars can come from the Yale Bright Star Catalogue instead. It is public domain, but has fewer faint stars, so the sky would thin out.
+
+**Fixed on the way:**
+- Under reduced motion, the ridges and the skyline used to stay hidden for their delay. Every animation now sits inside `prefers-reduced-motion: no-preference`.
+- A stray line at the bottom right, from a ridge closed inside the frame.
+
+**Tests.** Three new tests:
+- **Layout.** At 1210×643, 1366×768, 1440×900, 1920×1080, 2420×1286 and on a phone, it checks that:
+  - the skyline sits above the heading and never runs into the header's words (sampled along the path, since its highest peak is mid-page, between them);
+  - the caption shows on desktops only;
+  - the ways on are on the first screen;
+  - there is no sideways scroll.
+  - It also checks that the footer credits HYG and that the 404 has no art.
+- **Motion.** The life runs on the compositor, with one animation to a box, and under reduced motion the art is still and whole.
+- **Phones.** The journal's two ways on share a row, and the 404's three stack.
+
+**Checks:** `astro check` 0/0/0, the build, and Playwright 142 passed and 32 skipped. Screens are in `.screens/r89`. The halo shots are `*-halo.png`, and the phone ways on are `*-actions.png`. They are journal only, the coming-soon page and the list with a draft entry, from a drafts build kept in `local/`.
+
+**Asked on the way (Aryan):**
+- **A halo on the words.** Yes: the words over the land carry `--halo`, the page's black close round each letter. It is the share cards' device, and Experience's black plates do the same job. The ridge lines now stop short of the letters (they ran through "their way." on a 13-inch laptop), and since it is black on black, nothing glows.
+- **The button's size.** It is consistent: "See all projects" is the site's large button, 52px tall at 17px, the same as the hero's "See my projects" and Contact's "Book a 30-minute call". DevTools' fit-to-window view made it look bigger.
+- **"Get in touch" beside the button on phones.** Done. Two ways on now share a row on a phone, and go under each other only on a screen too narrow for both (320px). The 404's three still stack, since three would wrap into ragged rows. A test checks both.
+- **"Copied" for the footer's email.** It stays where it is, on the link you clicked. The feedback belongs where the action happened; a pill dropping from the top of the screen is far from a footer link, and it is a stock pattern.
+
+**Blind critique (r89):** "distinctive and well made". Three material items and six nits:
+- **Applied:**
+  - the caption's last line ("as Ladakh.") is no longer left short (`text-wrap: balance`);
+  - the two ways on side by side on phones (Aryan asked the same).
+- **Declined:**
+  - **The art cut hard at the page box on wide screens.** It follows the hero's rule, which is Aryan's call; r88 raised the same about the hero and was declined. A soft fade at the box's edges is possible if Aryan wants it.
+  - **More sky on short laptops, with the headline over more of the land.** Aryan asked for the ridges to stay off the words, with the art above them. At 1210×643 there's no room to give: the buttons are 51px from the foot. Fading the top of the aurora further is the dimming he turned down.
+  - **A "Journal" label above the line on phones.** It would be an eyebrow label, which the design rules ban. The line under the headline says what the page is, the tab is titled Journal, and the page is `noindex`.
+  - **The caption on phones.** Aryan asked for it on desktops, and phones aren't the focus (gate 3). It can come back later as one line under the buttons.
+  - **The caption aligned to the list's column, or raised to the art.** It sits at the bottom right, as the hero's caption does.
+  - **A straight slope at the lower left.** It's the real mountainside 400 m from the pass, and only shows when the screenshot is brightened 3.5 times.
+  - **The headline in three lines at 360px.** It comes from the line's 12ch measure, which the 404 shares.
+
+**Still yours to confirm:** the caption names Rohtang Pass. The drawing really is computed from the terrain north of it, at that place and hour.
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1115,9 +1182,9 @@ On `phase2/review-fixes`. Aryan collected two friends' reviews (his notes, not i
 - **Branches (18 Dec):** every merged branch is deleted, locally and on GitHub, after checking each matched its merged PR (the branches without a PR were all inside PR #2). Only `main` is left.
 
 ## Next steps
-1. **After launch:** check Search Console's sitemap status and request indexing of the home page (after the small-fixes PR, so Google picks up the new favicon); point GitHub (profile and README) and LinkedIn at the domain.
+1. **After launch: done.** The sitemap is in, the home page reindexed, and Google shows the favicon (19 Dec). GitHub and LinkedIn point at the domain.
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
-3. **Claude:** the rest of the art pass (Lucy's is done); page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
+3. **Claude:** the rest of the art pass (Lucy's and the journal's are done); page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
 

@@ -7,7 +7,10 @@
 import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import Footer from "@/components/Footer.astro";
+import JournalArt from "@/components/JournalArt.astro";
+import NewTab from "@/components/NewTab.astro";
 import Notice from "@/components/Notice.astro";
+import { newTab } from "@/lib/links";
 import { journalEntries, dayAndMonth, type JournalEntry } from "@/lib/journal";
 
 export function getStaticPaths() {
@@ -32,10 +35,13 @@ for (const e of entries) {
       <Notice
         heading="The first stories are on their way."
         lead="This is where I’ll write about life outside the work. Until the first one is up, have a look at what I’ve built."
-      />
+      >
+        <JournalArt slot="art" />
+      </Notice>
     ) : (
       <>
-        <header class="page head">
+        <header class="page head art-host">
+          <JournalArt />
           <h1 class="t-h1">Journal</h1>
           <p class="t-lead lead">What has happened outside the work, written down while I still remember it well.</p>
         </header>
@@ -75,13 +81,26 @@ for (const e of entries) {
     )
   }
 
-  <Footer slot="footer" />
+  <Footer slot="footer">
+    <Fragment slot="credit">
+      {" "}Stars from the <a href="https://github.com/astronexus/HYG-Database" {...newTab}>HYG database<NewTab /></a> by David Nash,{" "}
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/" {...newTab}>CC BY-SA 4.0<NewTab /></a>.
+    </Fragment>
+  </Footer>
 </Base>
 
 <style>
-  /* Clear the site header, which sits over the top of every page. */
+  /* The journal's art heads the list, from the top of the screen under the header, with the
+     title just under its skyline; the list starts below, a little way into the first screen. */
   .head {
-    padding-top: var(--page-top);
+    display: flex;
+    flex-direction: column;
+    min-height: 66svh;
+  }
+  @media (max-width: 560px), (max-aspect-ratio: 4/5) {
+    .head {
+      min-height: auto;
+    }
   }
   .lead {
     max-width: 40ch;

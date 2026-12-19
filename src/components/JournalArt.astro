@@ -1,0 +1,290 @@
+---
+/**
+ * The journal's art: the view north from Rohtang Pass on the night of 11 May 2024, when the
+ * northern lights reached as far south as Ladakh (drawn by scripts/gen-journal-art.mjs into
+ * src/assets/art/journal-aurora.json). It heads the journal: the coming-soon page now, the list
+ * once there are entries. Its stars come from the HYG database (CC BY-SA 4.0), which the journal's
+ * footer credits (the caption names only the scene: Aryan's call).
+ *
+ * Its parent is the page's head, a flex column with class `art-host` and the heading after this:
+ * the art takes the room the words leave above it (never less than the skyline needs to clear the
+ * header) and sets the drawing by its skyline, whose lowest point rests 70% of the way down that
+ * room, or at its foot when the room is short. So the skyline is always just above the heading, at
+ * any size or zoom, with the sky running up behind the header and the land running down behind the
+ * words, fading out. The drawing is as wide as the page box; phones crop it to its middle.
+ *
+ * It draws in once (the ridges, the skyline, the stars by brightness, then the aurora rising from
+ * the ridge, left to right), then lives: the brighter stars twinkle, a wave of light rolls across
+ * the aurora and its curtain rises and settles. Everything that keeps moving is its own HTML box
+ * animating opacity or transform, one animation per box, so the compositor plays it and the page
+ * never repaints. Under reduced motion it is still. Off screen it isn't drawn.
+ */
+import art from "@/assets/art/journal-aurora.json";
+---
+
+<div class="night" aria-hidden="true" style={`--aspect:${art.aspect};--low:${art.low};--rise:${art.rise}`}>
+  <div class="frame">
+    {art.stars.map((s) => <svg class="stars" viewBox={art.viewBox} style={`--b:${s.b}`} set:html={s.paths} />)}
+    {
+      art.twinkle.map(([l, t, w, o, b, tw, td]) => (
+        <i class="tw" style={`left:${l}%;top:${t}%;width:${w}%;--o:${o};--b:${b};--tw:${tw}s;--td:${td}s`}>
+          <i />
+        </i>
+      ))
+    }
+    {
+      art.strips.map(([l, t, w, h, x, r, viewBox, paths]) => (
+        <div class="strip" style={`left:${l}%;top:${t}%;width:${w}%;height:${h}%;--x:${x};--r:${r}`}>
+          <div class="wave">
+            <div class="lift">
+              <svg viewBox={String(viewBox)} preserveAspectRatio="none" set:html={String(paths)} />
+            </div>
+          </div>
+        </div>
+      ))
+    }
+    <svg class="land" viewBox={art.viewBox} set:html={art.land} />
+  </div>
+</div>
+<p class="caption">
+  The northern lights low over the ridges north of Rohtang Pass on 11&nbsp;May 2024, when the strongest solar storm in twenty years
+  carried them as far south as Ladakh.
+</p>
+
+<style>
+  /* The host: its own stacking context, so the art can sit behind the words, and the measure of
+     the page box's width. */
+  :global(.art-host) {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    container-type: inline-size;
+  }
+
+  .night {
+    /* the drawing's width: the page box (the host's content and its padding) */
+    --art-w: calc(100cqw + 2 * var(--page-x));
+    /* the foot of the header's words, which the skyline's peaks keep below */
+    --clear: calc(var(--header-h, var(--s-9)) - var(--s-5));
+    /* the least room the art takes: enough for the skyline under the header */
+    --min: calc(var(--clear) + var(--art-w) * var(--rise));
+    /* where the skyline's lowest point rests in a room with space to spare */
+    --rest: 70%;
+
+    /* The entrance, as first drafted, then played at 1.5 times that pace (Aryan's pick). The life
+       after it keeps its own pace. */
+    --pace: 1.5;
+    --t-ridge: 700ms;
+    --ridge-step: 55ms;
+    --t-skyline: 1.8s;
+    --at-skyline: 1.6s;
+    --t-star: 900ms;
+    --at-star: 1.6s;
+    --star-step: 260ms; /* later by this much for each magnitude fainter */
+    --t-rise: 2.2s;
+    --at-rise: 3s;
+    --rise-sweep: 1s; /* from the left edge to the right */
+    --t-wave: 9s;
+    --wave-span: 12s; /* how far apart the two edges are on the wave */
+    --wave-jitter: 1.5s; /* each strip a little off it, at random */
+    --t-lift: 13s;
+    --lift-span: 8s;
+    --lift-jitter: 4s;
+
+    position: relative;
+    z-index: -1;
+    flex: 1 0 var(--min);
+    margin-bottom: var(--s-6);
+    pointer-events: none;
+  }
+  /* the header's words over the stars */
+  .night::after {
+    content: "";
+    position: absolute;
+    inset: 0 calc(-1 * var(--page-x)) auto;
+    height: var(--header-h, var(--s-9));
+    background: linear-gradient(to bottom, rgb(0 0 0 / 0.78), rgb(0 0 0 / 0));
+  }
+
+  .frame {
+    position: absolute;
+    left: 50%;
+    top: clamp(var(--min), var(--rest), 100%);
+    width: var(--art-w);
+    aspect-ratio: 1 / var(--aspect);
+    translate: -50% calc(-100% * var(--low));
+    content-visibility: auto;
+  }
+  .stars,
+  .land {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  .stars {
+    fill: none;
+    stroke: var(--ink);
+    stroke-linecap: round;
+  }
+  .tw {
+    position: absolute;
+    aspect-ratio: 1;
+  }
+  .tw > i {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgb(255 255 255 / var(--o));
+  }
+  .strip,
+  .wave,
+  .lift {
+    position: absolute;
+    transform-origin: 50% 100%;
+  }
+  .wave,
+  .lift {
+    inset: 0;
+  }
+  .lift svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    overflow: visible;
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  /* The land fades out behind the words: the only layer that reaches them, as the rays and the
+     stars stop at the skyline. */
+  .land {
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 calc(var(--low) * 100% + 1.5%),
+      rgb(0 0 0 / 0.45) calc(var(--low) * 100% + 13%),
+      transparent calc(var(--low) * 100% + 30%)
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 calc(var(--low) * 100% + 1.5%),
+      rgb(0 0 0 / 0.45) calc(var(--low) * 100% + 13%),
+      transparent calc(var(--low) * 100% + 30%)
+    );
+  }
+  .land :global(.ridge) {
+    fill: var(--canvas);
+    stroke: var(--ink);
+    stroke-opacity: var(--o);
+    stroke-width: var(--w);
+    stroke-linejoin: round;
+  }
+  .land :global(.skyline) {
+    fill: none;
+    stroke: var(--ink);
+    stroke-opacity: 0.9;
+    stroke-width: 3.2;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+  }
+
+  .caption {
+    position: absolute;
+    right: var(--page-x);
+    bottom: var(--caption-bottom, 0);
+    max-width: 40ch;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+    text-wrap: balance;
+  }
+  /* The words over the land: a black halo, so its lines fade out round them. */
+  :global(.art-host > :is(h1, p)) {
+    text-shadow: var(--halo);
+  }
+
+  /* Phones and portrait screens: a band at the top, the drawing wider than the screen and cropped
+     to its middle, its skyline drawn heavier so it holds at that scale. The caption has no room
+     beside the words. */
+  @media (max-width: 560px), (max-aspect-ratio: 4/5) {
+    .night {
+      --art-w: max(100cqw + 2 * var(--page-x), 44rem);
+      flex: 0 0 auto;
+      height: max(var(--min), 36svh);
+    }
+    .land :global(.skyline) {
+      stroke-width: 5;
+    }
+    .caption {
+      display: none;
+    }
+  }
+
+  /* Entrances fill backwards only, so once played nothing is left on the box, and each moving
+     box has one animation: the compositor only takes an animation that has its box to itself. */
+  @keyframes show {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+  }
+  @keyframes twinkle {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: scaleY(0.35);
+    }
+  }
+  @keyframes wave {
+    50% {
+      opacity: 0.3;
+    }
+  }
+  @keyframes lift {
+    0%,
+    100% {
+      transform: scaleY(0.9);
+    }
+    50% {
+      transform: scaleY(1.14);
+    }
+  }
+  /* It moves only for those who haven't asked for less motion; otherwise it is still, drawn in full. */
+  @media (prefers-reduced-motion: no-preference) {
+    .land :global(.ridge) {
+      animation: show calc(var(--t-ridge) / var(--pace)) var(--ease-out) calc(var(--i) * var(--ridge-step) / var(--pace)) backwards;
+    }
+    .land :global(.skyline) {
+      animation: draw calc(var(--t-skyline) / var(--pace)) var(--ease-in-out) calc(var(--at-skyline) / var(--pace)) backwards;
+    }
+    .stars,
+    .tw {
+      animation: show calc(var(--t-star) / var(--pace)) var(--ease-out) calc((var(--at-star) + var(--b) * var(--star-step)) / var(--pace)) backwards;
+    }
+    /* a twinkling star fades in (its box), then twinkles (the dot inside), from where the fade ends */
+    .tw > i {
+      animation: twinkle var(--tw) var(--ease-in-out) calc((var(--at-star) + var(--t-star) + var(--b) * var(--star-step)) / var(--pace) + var(--td)) infinite;
+    }
+    /* each strip of the aurora rises from the ridge, left to right; inside it, a wave of light rolls
+       across the page and the curtain rises and settles, on periods that never line up */
+    .strip {
+      animation: rise calc(var(--t-rise) / var(--pace)) var(--ease-out) calc((var(--at-rise) + var(--x) * var(--rise-sweep)) / var(--pace)) backwards;
+    }
+    .wave {
+      animation: wave var(--t-wave) var(--ease-in-out) calc(var(--x) * -1 * var(--wave-span) - var(--r) * var(--wave-jitter)) infinite;
+    }
+    .lift {
+      animation: lift var(--t-lift) var(--ease-in-out) calc(var(--x) * var(--lift-span) - var(--t-lift) - var(--r) * var(--lift-jitter)) infinite;
+    }
+  }
+</style>

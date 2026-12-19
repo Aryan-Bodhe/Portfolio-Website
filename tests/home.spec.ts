@@ -899,6 +899,74 @@ test.describe("pages", () => {
     await expect(nav.getByRole("link", { name: "Journal" })).toHaveAttribute("href", "/journal/");
   });
 
+  test("journal: the aurora heads the page, its skyline just above the line and under the header, the ways on still on the first screen", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sizes are set here, a phone's among them");
+    // Aryan's 13.3-inch laptop at 100% (1210 × 643), a short laptop, desktops, and that laptop at 50%
+    for (const [width, height] of [[1210, 643], [1366, 768], [1440, 900], [1920, 1080], [2420, 1286], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/journal/");
+      const at = `${width} × ${height}`;
+      await expect(page.locator(".night"), at).toHaveAttribute("aria-hidden", "true");
+      const sky = (await page.locator(".night .skyline").boundingBox())!;
+      const line = (await page.locator("main h1").boundingBox())!;
+      expect(sky.y + sky.height, at).toBeLessThan(line.y);
+      // the skyline never runs up into the header's words (its highest peak is mid-page, between them)
+      const crossed = await page.evaluate(() => {
+        const path = document.querySelector<SVGPathElement>(".night .skyline")!;
+        const ctm = path.getScreenCTM()!;
+        const length = path.getTotalLength();
+        const points = Array.from({ length: 800 }, (_, i) => path.getPointAtLength((i / 799) * length).matrixTransform(ctm));
+        const words = [...document.querySelectorAll<HTMLElement>("header[data-header] > .byline, header[data-header] nav a, header[data-header] button")].filter((el) => el.offsetParent);
+        return words.filter((el) => { const r = el.getBoundingClientRect(); return points.some((p) => p.x >= r.left && p.x <= r.right && p.y <= r.bottom); }).map((el) => el.textContent!.trim());
+      });
+      expect(crossed, at).toEqual([]);
+      // the caption names the scene beside the words; a phone has no room for it
+      await expect(page.locator(".caption"), at).toBeVisible({ visible: width > 560 });
+      if ((await page.locator(".entry").count()) === 0) await expect(page.locator(".notice .actions"), at).toBeInViewport({ ratio: 1 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+    }
+    // its stars are HYG's, under a licence that asks for credit
+    await expect(page.getByRole("contentinfo").getByRole("link", { name: /HYG database/ })).toHaveAttribute("href", "https://github.com/astronexus/HYG-Database");
+    await page.goto("/no-such-page");
+    await expect(page.locator(".night")).toHaveCount(0);
+  });
+
+  test("on a phone, two ways on share a row (the journal's) and three stack (the 404's)", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a phone's layout");
+    const rows = async () => {
+      const tops = await page.locator(".notice .actions > *").evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+      return new Set(tops).size;
+    };
+    await page.goto("/journal/");
+    if ((await page.locator(".entry").count()) === 0) expect(await rows()).toBe(1);
+    await page.goto("/no-such-page");
+    expect(await rows()).toBe(3);
+  });
+
+  test("journal: the art's life runs on the compositor, one animation to a box, and under reduced motion it is still and whole", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the same art as on a desktop");
+    await page.goto("/journal/");
+    // Every animation that keeps going (twinkles, the aurora's wave and lift) is on an HTML box of
+    // its own and moves only opacity or transform, which the compositor plays without the page
+    // repainting; on one drawing of ~4,000 shapes they made Chrome repaint all of it every frame.
+    const life = await page.evaluate(() =>
+      document.getAnimations().flatMap((a) => {
+        const effect = a.effect as KeyframeEffect;
+        const box = effect.target;
+        if (!box?.closest(".night") || effect.getComputedTiming().iterations !== Infinity) return [];
+        const props = [...new Set(effect.getKeyframes().flatMap((k) => Object.keys(k)))].filter((p) => !["offset", "computedOffset", "easing", "composite"].includes(p));
+        return [{ html: box instanceof HTMLElement, alone: box.getAnimations().length === 1, props: props.join() }];
+      }),
+    );
+    expect(life.length).toBeGreaterThan(200);
+    expect(life.filter((l) => !l.html || !l.alone || !["opacity", "transform"].includes(l.props))).toEqual([]);
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/journal/");
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".night")).length)).toBe(0);
+    await expect(page.locator(".night .skyline")).toHaveCSS("stroke-dashoffset", "0px");
+  });
+
   test("every link to a page of the site ends in a slash, the address the page is served at", async ({ page }) => {
     // Cloudflare serves /projects/ and redirects /projects to it, which costs a round trip a click.
     for (const path of ["/", "/projects/", "/journal/", "/projects/lucy/", "/projects/card-servicing-agent/", "/nope"]) {
