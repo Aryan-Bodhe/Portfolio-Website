@@ -3,7 +3,9 @@
  * The header: who this is, on every page, and the site's other pages. The name and role are the
  * first thing read, so the role is never more than a glance away. On the home page they are the
  * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home.
- * The links are the same on every page, Home first.
+ * The links are the same on every page: only the places that aren't a section of the home page
+ * (the dock is that page's table of contents), so the two never repeat each other. The name is
+ * the way home.
  *
  * It sits at the top of the page and scrolls away with it; once it has, it slides back in on any
  * scroll up (or keyboard focus), so the other pages are never more than a flick away, and slides
@@ -15,23 +17,21 @@
  * get in touch under them. Without JavaScript there is no sheet, and the links stand two by two.
  */
 import Icon from "@/components/Icon.astro";
+import NewTab from "@/components/NewTab.astro";
 import { site } from "@/config/site";
+import { newTab } from "@/lib/links";
 
 const path = Astro.url.pathname.replace(/\/$/, "") || "/";
 const isHome = path === "/";
+/* Home and About went on 19 Dec: a friend's review found the header and the dock repeating each
+   other. About is a section of the home page (the dock reaches it), and the name goes home. */
 const pages: { href: string; label: string }[] = [
-  // The way back is a link like the others, not only the name: a visitor who arrived on a case
-  // study shouldn't have to guess that the name goes home. It shows on the home page too, marked
-  // as the current page like the others, so the set (and on phones its block) never changes.
-  { href: "/", label: "Home" },
   // The full list: "All projects", since on the home page the dock's Projects goes to the
-  // carousel on the same page, and the two would otherwise read as one link.
+  // carousel of featured ones on the same page. The only one-click way to the rest from a case
+  // study or the journal, which have no dock.
   { href: "/projects/", label: "All projects" },
   // Always there: until its first entry the page says the stories are on their way.
   { href: "/journal/", label: "Journal" },
-  // Aryan's call (18 Dec), after Journal: without it a case study reached About only through the
-  // home page.
-  { href: "/about/", label: "About" },
 ];
 /* Links end in a slash, the address each page is served at (Cloudflare redirects the bare one). */
 const current = (href: string) => {
@@ -67,7 +67,9 @@ const current = (href: string) => {
           </li>
         ))
       }
-      <li><a href={site.resumePath}>Résumé</a></li>
+      <li>
+        <a href={site.resumePath} {...newTab}>Résumé<NewTab /></a>
+      </li>
     </ul>
   </nav>
   <button class="btn menu-open" type="button" aria-haspopup="dialog" aria-controls="menu" data-menu-open>Menu</button>
@@ -92,13 +94,23 @@ const current = (href: string) => {
             </li>
           ))
         }
-        <li><a href={site.resumePath}>Résumé</a></li>
+        <li>
+          <a href={site.resumePath} {...newTab}>Résumé<NewTab /></a>
+        </li>
       </ul>
     </nav>
     <ul class="menu-elsewhere" role="list" aria-label="Elsewhere">
-      <li><a href={`mailto:${site.email}`}><Icon name="mail" />Email</a></li>
-      <li><a href={site.socials.github}><Icon name="github" />GitHub</a></li>
-      <li><a href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a></li>
+      <li>
+        <a href={`mailto:${site.email}`} data-copy-email={site.email} data-done-label="Copied"
+          ><Icon name="mail" /><span data-copy-label>Email</span></a
+        >
+      </li>
+      <li>
+        <a href={site.socials.github} {...newTab}><Icon name="github" />GitHub<NewTab /></a>
+      </li>
+      <li>
+        <a href={site.socials.linkedin} {...newTab}><Icon name="linkedin" />LinkedIn<NewTab /></a>
+      </li>
     </ul>
   </dialog>
 </header>
@@ -264,20 +276,15 @@ const current = (href: string) => {
     white-space: nowrap;
   }
 
-  /* Phones and small tablets: under 700px the five links (Home, All projects, Journal, About and
-     Résumé) don't fit in a row beside the name ("All projects" broke over two lines at 600px).
-     Without JavaScript they stack two by two. Home goes there, since the name beside it links
-     home: a third row ran into the hero's progress bars, and four keep the block the height of
-     the name over the role, so the header keeps the height the hero is laid out under, down to a
-     320px screen. */
+  /* Phones and small tablets: under 700px the links don't fit in a row beside the name ("All
+     projects" broke over two lines at 600px). Without JavaScript they stack two by two: two rows
+     keep the block the height of the name over the role, so the header keeps the height the hero
+     is laid out under, down to a 320px screen (a third row ran into the hero's progress bars). */
   @media (max-width: 699px) {
     .pages ul {
       display: grid;
       grid-template-columns: auto auto;
       gap: var(--s-2) var(--s-5);
-    }
-    .pages li:first-child {
-      display: none;
     }
     /* No padding, so the block stays the lockup's height; each link's target reaches into the gaps
        instead (28px tall, the rows' pitch, and clear of its neighbours'). */

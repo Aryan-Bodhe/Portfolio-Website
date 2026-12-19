@@ -6,6 +6,7 @@ end: 2026-03-01
 stack: [Python, PyQt6, LibVLC, QtWebEngine, libtorrent]
 repo: https://github.com/Aryan-Bodhe/NovaPlay
 art: pieces
+carousel: true
 ---
 
 ## Playback

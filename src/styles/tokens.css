@@ -75,17 +75,18 @@
   --s-11: 12rem;
 
   --page-x: clamp(20px, 5vw, 72px);
-  --page-max: 1440px;
-  --narrow: 56rem; /* a centred block narrower than the grid: the education ledger */
+  /* 1680, not 1440: on a 1920 screen 1440 left 312px each side, the header looking shrunk beside
+     art that runs to the edge (a friend's review, 19 Dec). Text keeps its own measure. */
+  --page-max: 1680px;
   --slide-max: 68rem; /* a project slide's widest */
   --slide-min-h: 25rem; /* a project slide's shortest on a desktop frame: its copy still fits */
-  --portrait-w-sm: 7.5rem; /* About's portrait on phones, small at the end of the title's row */
+  --portrait-w-sm: 7.5rem; /* a role's photo in Experience on phones, small at the end of its row */
   --role-photo-w: 20rem; /* a role's photo in Experience, under who and when (Experience.astro) */
   --gutter: clamp(16px, 2vw, 24px);
   --scene-y: clamp(88px, 11vw, 160px);
   --page-top: var(--s-10); /* a page's first words, clear of the header over it */
   --case-side-rest: 32rem; /* a case study's sticky side column less its art; on a short screen the art gets the rest */
-  --about-side-rest: 24rem; /* About's sticky side column less its photo, the same way */
+  --about-side-rest: 14rem; /* About's pinned column less its photo (the title, the header back over it), the same way */
   --dock-clear: 104px; /* room kept free above the floating dock */
   --dock-bottom: var(--s-5);
   --dock-h: 54px; /* 42px items + 5px padding each side + 1px border each side */

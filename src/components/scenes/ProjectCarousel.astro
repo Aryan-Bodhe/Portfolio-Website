@@ -3,7 +3,8 @@
  * Projects: a looping carousel of large rounded slides, one per project, each opening its case
  * study, in the site's order (src/lib/projects.ts). Lucy, pinned, opens in the centre with the last
  * project at the left and the next at the right, smaller and dimmed (carousel.ts: buttons, arrow
- * keys, drag, swipe, a click on a side slide; the "1 of 6" count). It moves on by itself every
+ * keys, drag, swipe, a click on a side slide; the "1 of 4" count). It shows the projects marked
+ * `carousel` (src/content.config.ts), the newest work; the rest are on All projects. It moves on by itself every
  * --project-interval, timed by a ring on its pause button. Without JavaScript it is a native
  * scroller with snap points.
  * A project with a scene photo shows it behind the copy; one without shows its code-drawn art.
@@ -15,21 +16,19 @@ import HeroArt from "@/components/hero/HeroArt.astro";
 import lucyScene from "@/assets/scenes/lucy.jpg";
 import flightScene from "@/assets/scenes/flight-pricing.jpg";
 import novaplayScene from "@/assets/scenes/novaplay.jpg";
-import solverScene from "@/assets/scenes/equation-solver.jpg";
-import ballTreeScene from "@/assets/scenes/ball-tree.jpg";
 
-/* A project whose write-up is still to come is on Projects only. */
-const projects = await projectsInOrder((p) => !p.data.soon);
+/* The projects marked for it; one whose write-up is still to come is on Projects only. */
+const projects = await projectsInOrder((p) => p.data.carousel && !p.data.soon);
 const total = projects.length;
 
 /* Scene photos, by project: generated pictures of the work in use. The site says so under the
-   carousel, and each alt text starts "A generated scene" (tests/home.spec.ts checks both). */
+   carousel, and each alt text starts "A generated scene" (tests/home.spec.ts checks both). The
+   equation solver's and the ball tree's stay in src/assets/scenes/, not imported (so not built)
+   while their projects are off the carousel; they took { light: true } and { focusX: "75%" }. */
 const scenes: Record<string, { src: ImageMetadata; alt: string; light?: boolean; focusX?: string }> = {
   lucy: { src: lucyScene, alt: "A generated scene: Lucy running in a terminal on a laptop at an evening desk, asking to run a shell command." },
   "flight-pricing": { src: flightScene, alt: "A generated scene: a passenger at a night window seat with the flight network map open on a laptop." },
   novaplay: { src: novaplayScene, alt: "A generated scene: a couple on a sofa, the NovaPlay logo on the TV." },
-  "equation-solver": { src: solverScene, light: true, alt: "A generated scene: a tablet on a desk with a handwritten quadratic and its roots." },
-  "ball-tree": { src: ballTreeScene, focusX: "75%", alt: "A generated scene: a ball tree drawn as glowing nested spheres, points clustered inside the smallest." },
 };
 const hasScenes = projects.some((p) => p.id in scenes);
 ---
@@ -420,12 +419,18 @@ const hasScenes = projects.some((p) => p.id in scenes);
     .projects.is-loop {
       display: flex;
       flex-direction: column;
+      container-type: inline-size; /* the track's cap below is worked out from its width */
     }
     /* The one row is the track's whole height, and each slide centres itself in it at its own
        height. Not a row sized by its slides: in a size container Safari sizes the row as if it
        were empty, which left every slide 0 tall (stretched) or outside the track. */
     .is-loop .track {
       flex: 1 0 var(--slide-min-h);
+      /* No taller than the slide at its widest, at 16:10. On a big screen the slide is held by its
+         width, and the spare height opened up above and below it, parting it from its caption
+         (123px at 2560×1440); the spare goes under the button instead, as in every frame. Never
+         under 30rem, where a short frame's 2:1 slide would take over. */
+      max-height: max(30rem, min(100cqw - 2 * (var(--page-x) + var(--peek)), var(--slide-max)) * 10 / 16);
       container-type: size;
       grid-template-rows: minmax(0, 1fr);
     }
@@ -436,7 +441,7 @@ const hasScenes = projects.some((p) => p.id in scenes);
   }
   /* A short frame (a 720–800px laptop screen) makes a short slide: it widens to 2:1, so the copy
      keeps its column, and the copy's spacing steps down to fit. */
-  @container track (max-height: 30rem) {
+  @container track (height < 30rem) {
     .is-loop .slide {
       --ratio: 50%; /* 2:1 */
       width: min(calc(100cqw - 2 * (var(--page-x) + var(--peek))), var(--slide-max), 100cqh * 2);

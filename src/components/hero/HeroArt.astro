@@ -95,8 +95,9 @@ if (portrait) {
       height: 58cqh;
       width: calc(58cqh * 16 / 9);
       max-width: none; /* the global reset caps svg at 100% */
-      /* centre the focal point, but never leave an uncovered edge */
-      transform: translateX(clamp(calc(100vw - 100%), calc(50vw - var(--fx) * 100%), 0px));
+      /* centre the focal point in the art's box (the page box, not the screen), but never leave
+         an uncovered edge */
+      transform: translateX(clamp(calc(100cqw - 100%), calc(50cqw - var(--fx) * 100%), 0px));
       /* no hard top edge under the caption */
       mask-image: linear-gradient(to bottom, transparent 0, #000 96px);
     }

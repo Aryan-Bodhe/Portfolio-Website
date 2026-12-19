@@ -2,9 +2,12 @@
 /**
  * The sign-off under every page: who, whether he's available, where else to find him, and a
  * colophon. The “Let’s talk” scene above it carries the calls to action, so the footer stays quiet.
+ * Email copies the address (see src/scripts/copy-email.ts); the other links open in a new tab.
  */
 import Icon from "@/components/Icon.astro";
+import NewTab from "@/components/NewTab.astro";
 import { site } from "@/config/site";
+import { newTab } from "@/lib/links";
 const year = new Date().getFullYear();
 ---
 
@@ -15,10 +18,20 @@ const year = new Date().getFullYear();
       <p class="availability">{site.availability}.</p>
     </div>
     <ul role="list" class="links">
-      <li><a href={`mailto:${site.email}`}><Icon name="mail" />Email</a></li>
-      <li><a href={site.socials.github}><Icon name="github" />GitHub</a></li>
-      <li><a href={site.socials.linkedin}><Icon name="linkedin" />LinkedIn</a></li>
-      <li><a href={site.resumePath}><Icon name="file" />Résumé</a></li>
+      <li>
+        <a href={`mailto:${site.email}`} data-copy-email={site.email} data-done-label="Copied"
+          ><Icon name="mail" /><span data-copy-label>Email</span></a
+        >
+      </li>
+      <li>
+        <a href={site.socials.github} {...newTab}><Icon name="github" />GitHub<NewTab /></a>
+      </li>
+      <li>
+        <a href={site.socials.linkedin} {...newTab}><Icon name="linkedin" />LinkedIn<NewTab /></a>
+      </li>
+      <li>
+        <a href={site.resumePath} {...newTab}><Icon name="file" />Résumé<NewTab /></a>
+      </li>
     </ul>
   </div>
   <div class="base t-meta">
@@ -26,6 +39,16 @@ const year = new Date().getFullYear();
     <p>Set in Mona Sans and built with Astro.</p>
   </div>
 </footer>
+
+<script>
+  // The home page's last frame and the footer share the last screen (global.css), so the frame
+  // needs the footer's height, which its links' wrapping sets.
+  const footer = document.querySelector<HTMLElement>("body > footer");
+  if (footer) {
+    const root = document.documentElement;
+    new ResizeObserver(() => root.style.setProperty("--footer-h", `${footer.offsetHeight}px`)).observe(footer);
+  }
+</script>
 
 <style>
   /* The hairline sits on the text column, like every other divider, not across the viewport. */

@@ -1072,6 +1072,40 @@ Also on `phase2/carousel-fit`. Lucy had the sparsest drawing on the site, a ten-
 - **NovaPlay's scene** is Aryan's updated picture (only the app's logo on the TV), its generator mark removed like the others.
 - **Checks:** `astro check` 0/0/0, build, Playwright 136 passed (one carousel autoplay test failed once under load in an earlier run and passed six runs on its own). Screens in `.screens/r86` and `.screens/r87` (with animation frames).
 
+## Friends' reviews: the header, About on the home page, Ask, links and big screens (19 Dec 2026)
+On `phase2/review-fixes`. Aryan collected two friends' reviews (his notes, not in the repo), Claude gave a verdict on each point, and he agreed to these, with his own changes on top.
+- **The header and the dock repeated each other.** The dock is the home page's table of contents, and the header holds only what isn't a section of it: All projects, Journal and Résumé. Home went (the name goes home), and so did About. "All projects" stayed: the carousel now shows four projects, and a case study or the journal has no dock.
+- **About is only on the home page.** `/about` redirects to `/#about` (a meta refresh with `noindex`, left out of the sitemap). The section is one row: the title and the standing photo on the mountain ledge, pinned on the left while the intro, the E-Cell and TEDx sentence, the languages and the education ledger (`#education`) go by. Aryan dropped the Atal Tunnel portrait ("only keep the standing photo there"). Its files left `src/assets/photos/`; the sources stay in `local/`.
+- **The carousel shows four projects:** Lucy, the card servicing agent, flight pricing and NovaPlay, each marked `carousel: true`. The equation solver and the ball tree are on All projects. Six slides at 7s made a 42s loop that few saw through.
+- **Ask my portfolio said too little about what was playing.** The intro now says it ("Watch an agent answer questions from my work, or pick one yourself."), each question offers "Ask", then shows "Answering" and "Answered", and the console's header line is the question being answered, with "2 scripted tool calls" beside Replay. A row of its own for the question made the frame taller than a 768px laptop, so it went.
+- **Email did nothing on click** on a computer without a mail app. The footer's and the phone menu's Email links copy the address and say "Copied" (`src/scripts/copy-email.ts`, one listener for the page).
+- **Links that leave the site open in a new tab,** with `rel="noopener"` and "(opens in a new tab)" for screen readers. That covers GitHub, LinkedIn, the booking page, the résumé and each project's code, and Markdown links too (`src/lib/new-tab-plugin.mjs`, a Sätteri plugin: Astro 7.5's Markdown processor doesn't take rehype plugins). `@astrojs/markdown-satteri` is now a direct dependency, pinned.
+- **Case studies and journal entries have a real back button,** an outline pill with a back chevron: "All projects" and "All entries" (Aryan found the old text link small and dim).
+- **The pause button's ring is brighter** (`--line-ui`).
+- **Big screens:**
+  - the page box is 1680px wide (it was 1440);
+  - on a desktop the type grows with a taller screen, up to 125% (1080p gets about 19px, 1200px-tall screens 20px). Centring each section's content was tried beside it, and Aryan chose the scaling;
+  - the last section and the footer share the last screen;
+  - the hero stops at the page box. Aryan, at 50% zoom, saw the hero's spiral run past the header into the margin, so the hero is capped at the box and its art is cut there; a test reads the margins' pixels beside it at 2560 and 3840 wide. Everything else keeps running to the screen's edge, as he asked once he'd seen it cropped: the proofs line, the sky and the comet, and the carousel's neighbours. (For a while the comet kept to the box too, and its head came to rest in the margin, still on screen; a test now checks it leaves the screen.)
+  - the type scaling pushed the hero's "that" into the ring at the end of Lucy's spiral from 1920×1200 up, so the headline's cap is now a share of the hero's width, not the screen's (19px clear, against 15px at 1440×900). A test holds the gap at five sizes.
+  - on a big screen the project card was held by its width and the spare height opened up around it, 123px between the card and its caption at 2560×1440 (192px on main). The track is now no taller than the widest card, and the spare goes under "See all projects".
+- **Held, by Aryan's call:**
+  - the hero stays at 7s a slide: longer and people scroll on without seeing the other slides, and the arrows and pause are there for reading;
+  - no database for the journal: Markdown in the repo does the job until there are live features;
+  - the page box stays a fixed 1680px. Claude suggested setting it in rem so it grows with the type (to 2100px at 2560×1440, margins 230px instead of 440), since between 1680 and about 1820 wide the type grows inside a box that doesn't, which is what pushed "that" into the ring. Aryan kept the fixed box: growing a little, then stopping with wider margins, is the right model, and the narrower look on a 27-inch screen stays.
+- **Known, and older than this branch:**
+  - the hero stops growing at 1200px tall, so on a 1080p screen at 50% zoom Ask shows under it;
+  - on a portrait monitor wider than the page box (a 4K screen turned upright) the hero art is drawn small at the top right.
+- **Checks:** `astro check` 0/0/0, build, Playwright 139 passed and 29 skipped. Screens in `.screens/r88`, with big-screen shots named `wide-*`.
+- **Blind critique (r88):**
+  - **Applied:** the gap between the project card and its caption on a big screen, and "that" against the spiral's ring (both above).
+  - **Declined:**
+    - "on big monitors the box cuts the art off like a rendering fault": Aryan asked for the hero's art to be cut at the box, and saw the rest run out; only the hero is cut now;
+    - the hero art drawn small on phones at Safari heights: the r86–87 call (cropped to fit, it lost its centre), and phones aren't the focus for now (gate 3);
+    - Lucy's terminal text behind the card's copy at 1366–1440: logged for Aryan since r84; the fix is a regenerated scene with the laptop in the right half;
+    - by design: the carousel's controls on the centre card's edge, the phone card's spare height above its button, the phone console keeping its finished height while a run plays, full-width answer buttons on phones, and the dock's narrower letters at 360px;
+    - "Experience's photos empty at 768": the capture ran before they loaded; they load.
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.

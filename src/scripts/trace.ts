@@ -7,7 +7,6 @@
  * waits the same short hold after the answer before it, and the last one (booking a call) stays. A pointer over the console, keyboard focus inside it, or the console off screen holds the
  * next question until they're gone; picking a question or Replay ends the sequence there.
  */
-import { copyEmail } from "./copy-email";
 import { GAP, LEAD, stepDuration } from "./trace-timing";
 
 const DWELL = 400; // ms the console stays in view before it plays by itself
@@ -21,6 +20,7 @@ export function initTrace(): void {
   const prompts = [...root.querySelectorAll<HTMLButtonElement>("[data-prompt]")];
   const lists = [...root.querySelectorAll<HTMLOListElement>("[data-run]")];
   const count = root.querySelector<HTMLElement>("[data-count]");
+  const question = root.querySelector<HTMLElement>("[data-question]");
   const live = root.querySelector<HTMLElement>("[data-live]");
   const replay = root.querySelector<HTMLButtonElement>("[data-replay]");
   // The graph is rendered twice (beside the console on wide screens, inside it on tablets).
@@ -34,7 +34,7 @@ export function initTrace(): void {
   const label = (id: string, text: string) => {
     for (const p of prompts) {
       const slot = p.querySelector<HTMLElement>("[data-run-label]");
-      if (slot) slot.textContent = p.dataset.prompt === id ? text : "Run";
+      if (slot) slot.textContent = p.dataset.prompt === id ? text : "Ask";
     }
   };
 
@@ -76,9 +76,9 @@ export function initTrace(): void {
     setNode("question", "done");
     steps.forEach((li) => setNode(li.dataset.node ?? "", "done"));
     // The console header's Replay is the one replay control; the chosen row reports its status.
-    label(list.dataset.run ?? "", "Done");
+    label(list.dataset.run ?? "", "Answered");
     const answer = list.querySelector(".answer-text")?.textContent ?? "";
-    if (live) live.textContent = `Run finished. ${answer}`;
+    if (live) live.textContent = `Answered. ${answer}`;
   };
 
   const play = (id: string, then?: (list: HTMLOListElement) => void) => {
@@ -89,6 +89,7 @@ export function initTrace(): void {
     lists.forEach((l) => (l.hidden = l !== list));
     prompts.forEach((p) => p.setAttribute("aria-pressed", String(p.dataset.prompt === id)));
     if (count) count.textContent = list.dataset.countLabel ?? "";
+    if (question) question.textContent = list.dataset.questionLabel ?? "";
 
     if (reduce.matches) {
       finish(list);
@@ -103,10 +104,10 @@ export function initTrace(): void {
     steps.forEach((li) => setStep(li, "pending"));
     void list.offsetHeight;
     list.classList.remove("is-measuring");
-    label(id, "Running");
+    label(id, "Answering");
     resetGraph();
     setNode("question", "done");
-    if (live) live.textContent = "Running…";
+    if (live) live.textContent = "Answering…";
 
     let t = LEAD;
     steps.forEach((li) => {
@@ -200,10 +201,7 @@ export function initTrace(): void {
   window.addEventListener("resize", () => lists.forEach((l) => (l.style.minHeight = "")), { passive: true });
   replay?.addEventListener("click", () => choose(current));
 
-  root.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
-    if (btn) void copyEmail(btn);
-  });
+  // Its Copy email button is handled with every copy control on the page (Base.astro).
 
   // Finished state is visible until the scene comes into view; then the questions play once.
   const first = lists[0];

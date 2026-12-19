@@ -14,8 +14,10 @@ import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
+import NewTab from "@/components/NewTab.astro";
 import Footer from "@/components/Footer.astro";
 import { monthRange, toolList } from "@/lib/format";
+import { newTab } from "@/lib/links";
 import { projectsInOrder } from "@/lib/projects";
 import { abs, breadcrumbs, personRef } from "@/lib/schema";
 
@@ -61,7 +63,9 @@ const schema = [
 <Base title={title} description={summary} type="article" {ogImage} ogImageAlt={`${title}: ${lede}`} {schema}>
   <article class="case" data-case>
     <header class="page head">
-      <a class="link back" href="/projects/">See all projects</a>
+      {/* A button, not a small grey link: a friend's review (19 Dec) missed the way back. Named
+          as the header names the page. */}
+      <a class="btn back" href="/projects/"><Icon name="back" />All projects</a>
       <h1 class="t-h1" data-case-title>{title}</h1>
     </header>
 
@@ -104,7 +108,7 @@ const schema = [
               repo && (
                 <div class="fact--wide">
                   <dt>Code</dt>
-                  <dd><a class="link has-icon" href={repo}><Icon name="github" />View it on GitHub</a></dd>
+                  <dd><a class="link has-icon" href={repo} {...newTab}><Icon name="github" />View it on GitHub<NewTab /></a></dd>
                 </div>
               )
             }
@@ -155,10 +159,10 @@ const schema = [
   .head {
     padding-top: var(--page-top);
   }
+  /* The chevron sits nearer the pill's rounded end, as a back control's does. */
   .back {
-    display: inline-block;
     margin-bottom: var(--s-6);
-    font-size: var(--step--1);
+    padding-left: calc(var(--control-px) - var(--s-1));
   }
   .body {
     display: grid;

@@ -1,60 +1,68 @@
 ---
 /**
- * About, on the home page: who Aryan is in two paragraphs (src/data/about-intro.md), his portrait,
- * his degree and IIT rank in one row, and the way on to /about, which has the rest: the story,
- * the full education ledger, languages and links. Kept light so the home page doesn't tell the
- * Expedia and Rainbow Money story a second time under Experience. Laid out on the Experience grid:
- * the title and portrait on columns 1–4, the words from column 6. On phones the portrait sits
- * small at the end of the title's row.
+ * About, on the home page, and the only About: the /about page was folded in on 19 Dec, after a
+ * friend's review found the header and the dock repeating each other (/about redirects here).
+ * On the Experience grid: the title and the one photo of him (standing on a mountain ledge) on
+ * columns 1–4, pinned there while the words go by on 6–12: who he is (src/data/about-intro.md),
+ * what else he did at IIT (src/data/about.md), the languages he speaks, and his education, the
+ * degree and the whole ledger of entrance-exam ranks, the IIT one first. The story /about told of
+ * Expedia and Rainbow Money isn't repeated: Experience, just above, tells it. On phones the photo
+ * is a square under the title, and the words follow.
  */
-import { getImage, Image } from "astro:assets";
+import { Image } from "astro:assets";
 import { Content as Intro } from "@/data/about-intro.md";
-import portrait from "@/assets/photos/portrait.jpg";
-import face from "@/assets/photos/portrait-face.jpg";
+import { Content as More } from "@/data/about.md";
+import photo from "@/assets/photos/mountains.jpg";
 import { degree, ranks } from "@/data/education";
 
-const iit = ranks[0]!;
-/* On phones and tablets the portrait is small, so it gets its own chest-up crop: the full-length
-   one left his face about 20px tall. */
-const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
+/** From the résumé, each whole on a line or in a column of its own: as a run-on list it wrapped
+    raggedly. */
+const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)", "Japanese (beginner)"];
 ---
 
 <section class="about scene" id="about" aria-labelledby="about-title">
   <div class="page grid">
     <div class="side">
       <h2 class="t-h2" id="about-title">About</h2>
-      {/* sizes can't read CSS variables: 7.5rem is --portrait-w-sm (tokens.css); on tablets the
-          side column is about a quarter of the page, and above that about a third. */}
-      <picture>
-        <source
-          media="(max-width: 1023px)"
-          srcset={small.srcSet.attribute}
-          sizes="(max-width: 767px) 7.5rem, 23vw"
-        />
-        <Image
-          class="portrait"
-          src={portrait}
-          alt="Aryan Bodhe in a light blue jacket, smiling at the camera, at the entrance to the Atal Tunnel in the Himalayas."
-          widths={[480, 960]}
-          sizes="30vw"
-        />
-      </picture>
+      <Image
+        class="photo"
+        src={photo}
+        alt="Aryan Bodhe in profile on a mountain ledge, prayer flags strung below him and clouds behind."
+        widths={[480, 720, 960]}
+        sizes="(max-width: 767px) 92vw, 30vw"
+      />
     </div>
     <div class="main">
-      <div class="prose intro">
+      <div class="prose words">
         <Intro />
+        <More />
       </div>
       <dl class="facts">
         <div>
-          <dt>Degree</dt>
-          <dd>{degree.award} in {degree.programme}<span class="detail">{degree.school}, {degree.years}</span></dd>
-        </div>
-        <div>
-          <dt>Entrance exam</dt>
-          <dd>{iit.exam}<span class="detail">{iit.result}</span></dd>
+          <dt>Languages</dt>
+          <dd>
+            <ul class="languages" role="list">{languages.map((l) => <li>{l}</li>)}</ul>
+          </dd>
         </div>
       </dl>
-      <a class="btn more" href="/about/">Read more about me</a>
+      {/* Its own id, so the Ask console's "See education" lands on it. */}
+      <section class="education" id="education" aria-labelledby="education-title">
+        <h3 class="t-h3" id="education-title">Education</h3>
+        <p class="degree">{degree.award} in {degree.programme}</p>
+        <p class="school">{degree.schoolFull}, {degree.years}</p>
+        <h4 class="ranks-title">Entrance exams</h4>
+        <dl class="ranks">
+          {
+            ranks.map((r) => (
+              <div class="rank">
+                <dt>{r.exam}</dt>
+                <dd class="result">{r.result}</dd>
+                <dd class="what">{r.what}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
     </div>
   </div>
 </section>
@@ -66,13 +74,15 @@ const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
     column-gap: var(--gutter);
     align-items: start;
   }
+  /* The title and the photo stay in view while the words go by, as a case study's art and facts
+     do (Aryan's ask, 19 Dec), and let go when the words end. */
   .side {
     grid-column: 1 / span 4;
+    position: sticky;
+    top: max(var(--s-6), var(--header-clear)); /* clear of the header when it's back (Header.astro) */
+    transition: top var(--dur-reveal) var(--ease-out);
   }
-  picture {
-    display: block;
-  }
-  .portrait {
+  .photo {
     display: block;
     width: 100%;
     height: auto;
@@ -81,85 +91,137 @@ const small = await getImage({ src: face, widths: [240, 480], format: "webp" });
     margin-top: var(--s-6);
     border-radius: var(--r-surface);
     background: var(--surface);
+    /* On a short screen the photo narrows to what the title leaves, so the pinned column fits. */
+    max-width: calc((100svh - var(--about-side-rest)) * 4 / 5);
   }
   .main {
     grid-column: 6 / -1;
     max-width: var(--measure);
   }
-  /* The opening paragraph is the introduction, set a step larger and in full white. */
-  .intro {
+  /* The opening paragraph is the introduction, set a step larger and in full white; the rest
+     reads on in grey. */
+  .words {
     color: var(--ink-2);
   }
-  .intro :global(p:first-child) {
+  .words :global(p:first-child) {
     color: var(--ink);
     font-size: var(--step-1);
     line-height: var(--step-1-lh);
     letter-spacing: var(--step-1-track);
   }
-  /* The degree and the IIT rank, side by side under a hairline: the pedigree a recruiter looks for,
-     without the whole ledger (that is on /about). */
-  /* Each fact is its name, then its detail on a line of its own, so "All-India rank 2,415" never
-     breaks from its number. Two side by side where the column has room for both, else stacked. */
+  /* Under a hairline, as the home page's facts were: the languages two by two (three and one
+     wrapped raggedly), one to a line on phones. */
   .facts {
-    display: grid;
-    /* 15rem holds each detail line on one line and keeps the pair side by side down to 1024, so
-       the section ends above the dock there; the degree's name may wrap. */
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: var(--s-4) var(--gutter);
     margin-top: var(--s-7);
     padding-top: var(--s-5);
     border-top: 1px solid var(--line-2);
   }
-  dt {
+  .facts dt {
     font-size: var(--step--1);
     line-height: var(--step--1-lh);
     color: var(--ink-3);
   }
-  dd {
+  .languages {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    gap: var(--s-1) var(--s-8);
+    margin-top: var(--s-1);
     color: var(--ink);
   }
-  .detail {
-    display: block;
+
+  /* Education: the degree a step up, then the ranks as a ledger. */
+  .education {
+    margin-top: var(--s-9);
+  }
+  .education h3 {
+    color: var(--ink);
+  }
+  .degree {
+    margin-top: var(--s-5);
+    color: var(--ink);
+    font-size: var(--step-1);
+    line-height: var(--step-1-lh);
+    letter-spacing: var(--step-1-track);
+  }
+  .school {
+    margin-top: var(--s-1);
     color: var(--ink-2);
+  }
+  .ranks-title {
+    margin-top: var(--s-6);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    font-weight: var(--w-meta);
+    color: var(--ink-3);
+  }
+  /* A ledger: each exam and its result on one line, what the exam is beneath, a hairline above
+     each. No closing rule: the section's end is enough. */
+  .ranks {
+    margin-top: var(--s-2);
+  }
+  .rank {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    column-gap: var(--s-4);
+    row-gap: var(--s-1);
+    align-items: baseline;
+    padding-block: var(--s-4);
+    border-top: 1px solid var(--line-2);
+  }
+  /* The rows are set at body size, a step under the degree, so the degree leads. In each row the
+     result is in full white and the exam's name in grey: the number is what a reader looks for. */
+  .rank dt,
+  .result {
+    font-size: var(--step-0);
+    line-height: var(--step-0-lh);
+    color: var(--ink-2);
+  }
+  .result {
+    color: var(--ink);
+    text-align: right;
     white-space: nowrap;
   }
-  .more {
-    margin-top: var(--s-7);
+  /* What the exam is, in meta type under it: a step down, so each row reads as one entry rather
+     than two equal grey lines. */
+  .what {
+    grid-column: 1 / -1;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
   }
 
-  /* Below 1024 the words start on column 5, so the portrait gives up a column: one gutter between
-     a photo's edge and the text crowded it. */
+  /* Below 1024 the words start on column 5, so the photo gives up a column: one gutter between its
+     edge and the text crowded it. */
   @media (max-width: 1023px) {
     .side {
       grid-column: 1 / span 3;
-    }
-    /* The chest-up crop (see the picture's source), so his face isn't a thumbnail's speck. */
-    .portrait {
-      aspect-ratio: 1;
     }
     .main {
       grid-column: 5 / -1;
     }
   }
+  /* Phones: one column, nothing pinned. The photo is a square at the column's width under the
+     title, cropped towards him (he stands right of centre). */
   @media (max-width: 767px) {
     .grid {
       display: block;
     }
-    /* The title and a small portrait share a row: the photo at the margin, its foot on the
-       title's last line. */
     .side {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: var(--s-5);
+      position: static;
     }
-    .portrait {
-      width: var(--portrait-w-sm);
+    .photo {
       aspect-ratio: 1;
-      margin-top: 0;
+      object-position: 60% 50%;
+      max-width: none;
     }
     .main {
       margin-top: var(--s-6);
+    }
+    .languages {
+      grid-template-columns: 1fr;
+    }
+    .education {
+      margin-top: var(--s-8);
     }
   }
 </style>

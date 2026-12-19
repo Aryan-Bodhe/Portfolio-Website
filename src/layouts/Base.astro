@@ -123,5 +123,9 @@ const graph = { "@context": "https://schema.org", "@graph": [person, website, ..
     <!-- Outside main, so the footer is the page's contentinfo landmark. -->
     <slot name="footer" />
     {dock && <Dock />}
+    <script>
+      import { listenForCopy } from "@/scripts/copy-email";
+      listenForCopy();
+    </script>
   </body>
 </html>
