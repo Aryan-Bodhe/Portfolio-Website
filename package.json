@@ -13,6 +13,7 @@
     "check": "astro check",
     "test": "playwright test",
     "art": "node scripts/gen-art.mjs",
+    "art:journal": "node scripts/gen-journal-art.mjs",
     "shots": "node scripts/shoot.mjs"
   },
   "dependencies": {

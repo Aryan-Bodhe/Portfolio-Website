@@ -3,6 +3,8 @@
  * The sign-off under every page: who, whether he's available, where else to find him, and a
  * colophon. The “Let’s talk” scene above it carries the calls to action, so the footer stays quiet.
  * Email copies the address (see src/scripts/copy-email.ts); the other links open in a new tab.
+ * A page that uses someone else's work under a licence asking for credit (the journal's stars)
+ * adds it to the colophon through the `credit` slot.
  */
 import Icon from "@/components/Icon.astro";
 import NewTab from "@/components/NewTab.astro";
@@ -36,7 +38,7 @@ const year = new Date().getFullYear();
   </div>
   <div class="base t-meta">
     <p>© {year} {site.name}</p>
-    <p>Set in Mona Sans and built with Astro.</p>
+    <p>Set in Mona Sans and built with Astro.<slot name="credit" /></p>
   </div>
 </footer>
 
@@ -102,6 +104,21 @@ const year = new Date().getFullYear();
       display: grid;
       grid-template-columns: repeat(2, max-content);
       gap: 0 var(--s-7);
+    }
+  }
+  .base a {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: var(--underline-offset);
+    text-decoration-color: var(--underline);
+    transition:
+      color var(--dur-hover) var(--ease-out),
+      text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .base a:hover {
+      color: var(--ink);
+      text-decoration-color: var(--ink);
     }
   }
   .base {

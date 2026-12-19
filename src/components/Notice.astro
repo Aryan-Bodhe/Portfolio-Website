@@ -1,7 +1,8 @@
 ---
 /**
  * A page with nothing to show yet, or nothing at this address: one screen, its line large and low
- * like a hero without its art, and the ways on. The 404 uses it, and so does any page that goes up
+ * like a hero (with art above it if the page passes one in the `art` slot: the journal's), and the
+ * ways on. The 404 uses it, and so does any page that goes up
  * before its content (the journal until its first entry): put the link out first, fill the page
  * later. The actions default to the rest of the work and a way to get in touch (the header has
  * Home); a page can pass its own.
@@ -12,9 +13,11 @@ interface Props {
 }
 
 const { heading, lead } = Astro.props;
+const hasArt = Astro.slots.has("art");
 ---
 
-<section class="notice page" aria-labelledby="notice-title">
+<section class:list={["notice page", { "art-host": hasArt }]} aria-labelledby="notice-title">
+  <slot name="art" />
   <h1 class="t-h1" id="notice-title">{heading}</h1>
   <p class="t-lead lead">{lead}</p>
   <div class="actions">
@@ -41,9 +44,25 @@ const { heading, lead } = Astro.props;
       padding-top: var(--page-top); /* clear of the header, as on All projects */
     }
   }
+  /* With art (the journal): it runs from the top of the screen, under the header, and takes the
+     room the words leave; the foot comes in and the line gives way on a short screen, as the hero's
+     does, so the art, the line and both ways on fit one laptop screen. */
+  .notice.art-host {
+    --caption-bottom: min(var(--scene-y), 8svh);
+    padding-top: 0;
+    padding-bottom: var(--caption-bottom);
+  }
+  @media (max-width: 560px), (max-aspect-ratio: 4/5) {
+    .notice.art-host {
+      padding-top: 0;
+    }
+  }
   h1 {
     max-width: 12ch;
     text-wrap: balance;
+  }
+  .art-host h1 {
+    font-size: min(var(--step-4), 11svh);
   }
   .lead {
     max-width: 36ch;
@@ -57,12 +76,16 @@ const { heading, lead } = Astro.props;
     gap: var(--s-3) var(--s-5);
     margin-top: var(--s-7);
   }
-  /* Phones stack the ways on, each at its own width, rather than wrapping them into ragged rows. */
+  /* Phones keep two ways on side by side (the journal's: Aryan's call), under each other only on a
+     screen too narrow for both. Three (the 404's) would wrap into ragged rows, so they stack, each at
+     its own width. */
   @media (max-width: 560px) {
     .actions {
+      row-gap: var(--s-4);
+    }
+    .actions:has(> :nth-child(3)) {
       flex-direction: column;
       align-items: flex-start;
-      gap: var(--s-4);
     }
   }
 </style>
