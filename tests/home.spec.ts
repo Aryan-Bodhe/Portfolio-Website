@@ -920,8 +920,15 @@ test.describe("pages", () => {
         return words.filter((el) => { const r = el.getBoundingClientRect(); return points.some((p) => p.x >= r.left && p.x <= r.right && p.y <= r.bottom); }).map((el) => el.textContent!.trim());
       });
       expect(crossed, at).toEqual([]);
-      // the caption names the scene beside the words; a phone has no room for it
-      await expect(page.locator(".caption"), at).toBeVisible({ visible: width > 560 });
+      // the caption names the scene: beside the words on a desktop, after them in one short line on a phone
+      await expect(page.locator(".caption"), at).toBeVisible();
+      if (width <= 560) {
+        const caption = (await page.locator(".caption").boundingBox())!;
+        const last = (await page.locator(".art-host > :not(.caption)").last().boundingBox())!;
+        expect(caption.y, at).toBeGreaterThan(last.y + last.height);
+        const lineHeight = await page.locator(".caption").evaluate((el) => parseFloat(getComputedStyle(el).lineHeight));
+        expect(caption.height, at).toBeLessThan(1.5 * lineHeight);
+      }
       if ((await page.locator(".entry").count()) === 0) await expect(page.locator(".notice .actions"), at).toBeInViewport({ ratio: 1 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
     }

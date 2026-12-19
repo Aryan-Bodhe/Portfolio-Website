@@ -1162,11 +1162,11 @@ Aryan cut it to the starry night and the aurora, at 1×, 1.5× and 2× pace, and
 - **Applied:**
   - the caption's last line ("as Ladakh.") is no longer left short (`text-wrap: balance`);
   - the two ways on side by side on phones (Aryan asked the same).
+  - a caption on phones, which Aryan asked to try after seeing the critique. It is one short line after the ways on: "Northern lights over Rohtang Pass, 11 May 2024." It fits one line from 360px up. Placed under the art instead, it read as a label on the headline.
 - **Declined:**
   - **The art cut hard at the page box on wide screens.** It follows the hero's rule, which is Aryan's call; r88 raised the same about the hero and was declined. A soft fade at the box's edges is possible if Aryan wants it.
   - **More sky on short laptops, with the headline over more of the land.** Aryan asked for the ridges to stay off the words, with the art above them. At 1210×643 there's no room to give: the buttons are 51px from the foot. Fading the top of the aurora further is the dimming he turned down.
   - **A "Journal" label above the line on phones.** It would be an eyebrow label, which the design rules ban. The line under the headline says what the page is, the tab is titled Journal, and the page is `noindex`.
-  - **The caption on phones.** Aryan asked for it on desktops, and phones aren't the focus (gate 3). It can come back later as one line under the buttons.
   - **The caption aligned to the list's column, or raised to the art.** It sits at the bottom right, as the hero's caption does.
   - **A straight slope at the lower left.** It's the real mountainside 400 m from the pass, and only shows when the screenshot is brightened 3.5 times.
   - **The headline in three lines at 360px.** It comes from the line's 12ch measure, which the 404 shares.

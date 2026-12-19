@@ -47,8 +47,11 @@ import art from "@/assets/art/journal-aurora.json";
   </div>
 </div>
 <p class="caption">
-  The northern lights low over the ridges north of Rohtang Pass on 11&nbsp;May 2024, when the strongest solar storm in twenty years
-  carried them as far south as Ladakh.
+  <span class="long">
+    The northern lights low over the ridges north of Rohtang Pass on 11&nbsp;May 2024, when the strongest solar storm in twenty
+    years carried them as far south as Ladakh.
+  </span>
+  <span class="short">Northern lights over Rohtang Pass, 11&nbsp;May 2024.</span>
 </p>
 
 <style>
@@ -190,6 +193,9 @@ import art from "@/assets/art/journal-aurora.json";
     stroke-dasharray: 1;
   }
 
+  .short {
+    display: none;
+  }
   .caption {
     position: absolute;
     right: var(--page-x);
@@ -207,7 +213,7 @@ import art from "@/assets/art/journal-aurora.json";
 
   /* Phones and portrait screens: a band at the top, the drawing wider than the screen and cropped
      to its middle, its skyline drawn heavier so it holds at that scale. The caption has no room
-     beside the words. */
+     beside the words, so a short one follows them, after the ways on. */
   @media (max-width: 560px), (max-aspect-ratio: 4/5) {
     .night {
       --art-w: max(100cqw + 2 * var(--page-x), 44rem);
@@ -218,7 +224,16 @@ import art from "@/assets/art/journal-aurora.json";
       stroke-width: 5;
     }
     .caption {
+      position: static;
+      order: 1;
+      max-width: none;
+      margin-top: var(--s-6);
+    }
+    .long {
       display: none;
+    }
+    .short {
+      display: inline;
     }
   }
 
