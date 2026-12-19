@@ -13,8 +13,10 @@
 import Base from "@/layouts/Base.astro";
 import ProjectThumb from "@/components/ProjectThumb.astro";
 import Icon from "@/components/Icon.astro";
+import NewTab from "@/components/NewTab.astro";
 import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
+import { newTab } from "@/lib/links";
 import { monthRange, toolList } from "@/lib/format";
 import { projectsInOrder, yearLines } from "@/lib/projects";
 import { abs, breadcrumbs } from "@/lib/schema";
@@ -104,8 +106,8 @@ const schema = [
                     </a>
                   )}
                   {r.repo && (
-                    <a class="link has-icon" href={r.repo}>
-                      <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span>
+                    <a class="link has-icon" href={r.repo} {...newTab}>
+                      <Icon name="github" />Code<span class="visually-hidden"> for {r.title}</span><NewTab />
                     </a>
                   )}
                 </p>
@@ -117,7 +119,7 @@ const schema = [
     </ol>
 
     <p class="rest">
-      <a class="link has-icon" href={site.socials.github}><Icon name="github" />Everything else is on GitHub</a>
+      <a class="link has-icon" href={site.socials.github} {...newTab}><Icon name="github" />Everything else is on GitHub<NewTab /></a>
     </p>
   </div>
 

@@ -2,6 +2,8 @@
 import { defineConfig, fontProviders } from "astro/config";
 import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
+import { satteri } from "@astrojs/markdown-satteri";
+import { newTabLinks } from "./src/lib/new-tab-plugin.mjs";
 import { readdirSync, readFileSync } from "node:fs";
 
 // Placeholder until the domain is bought; update in src/config/site.ts too.
@@ -25,8 +27,12 @@ export default defineConfig({
     mdx(),
     sitemap({ filter: (page) => journalLive || !new URL(page).pathname.startsWith("/journal/") }),
   ],
+  // /about was folded into the home page's About section on 19 Dec; old links and search results
+  // land there. A static build writes a page that moves on at once and asks not to be indexed.
+  redirects: { "/about": "/#about" },
   // Code blocks are set plain in Monaspace (docs/design.md): no syntax colours on a monochrome site.
-  markdown: { syntaxHighlight: false },
+  // Links that leave the site open in a new tab (src/lib/links.ts).
+  markdown: { syntaxHighlight: false, processor: satteri({ hastPlugins: [newTabLinks] }) },
   fonts: [
     {
       name: "Mona Sans",

@@ -11,7 +11,9 @@
  * screen it dims again, ready for the next visit. Without script or with reduced motion they are
  * simply all lit.
  */
+import NewTab from "@/components/NewTab.astro";
 import { booking, site } from "@/config/site";
+import { newTab } from "@/lib/links";
 import { NBSP } from "@/lib/format";
 
 const steps = [
@@ -59,8 +61,9 @@ const steps = [
 
     <div class="start">
       <div class="actions">
-        <a class="btn btn--solid btn--lg" href={booking.href}>
+        <a class="btn btn--solid btn--lg" href={booking.href} {...(booking.isCal ? newTab : {})}>
           {booking.isCal ? "Book a 30-minute call" : "Email me about a project"}
+          {booking.isCal && <NewTab />}
         </a>
         <button class="btn btn--lg" type="button" data-copy-email={site.email} data-done-label="Email copied">
           Copy email
@@ -72,11 +75,7 @@ const steps = [
 </section>
 
 <script>
-  import { copyEmail } from "@/scripts/copy-email";
-  document.querySelector("#contact")?.addEventListener("click", (e) => {
-    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-copy-email]");
-    if (btn) void copyEmail(btn);
-  });
+  // The Copy email button is handled with every copy control (Base.astro, copy-email.ts).
 
   // The steps play in order on every visit: each lights (data-lit) after the one before it has
   // had its turn, and once it has been on screen itself. A step seen means every step above it was

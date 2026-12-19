@@ -6,6 +6,7 @@ pinned: true
 stack: [Python, Strands Agents, LangSmith, OpenAI API]
 repo: https://github.com/Aryan-Bodhe/Lucy
 art: loop
+carousel: true
 ---
 
 ## What it is

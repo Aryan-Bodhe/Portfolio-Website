@@ -39,6 +39,9 @@ const projects = defineCollection({
       /** Pinned projects come first everywhere, above the timeline, and All projects shows them on
           a raised panel marked "Featured". The rest follow by date, newest first (src/lib/projects.ts). */
       pinned: z.boolean().default(false),
+      /** On the home page's projects carousel. Four at most, the newest work: a friend's review
+          (19 Dec) found six slides too many to sit through, so the older ones are on All projects. */
+      carousel: z.boolean().default(false),
       start: z.coerce.date(),
       /** Leave out while the work is ongoing: the dates then read "Jul 2026–now". */
       end: z.coerce.date().optional(),

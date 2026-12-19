@@ -256,6 +256,12 @@ html {
     min-height: 100svh;
     padding-block: clamp(var(--s-8), 11svh, var(--s-9)) var(--dock-clear);
   }
+  /* The last frame and the footer share the last screen: as a frame of its own, "Let's talk" left
+     most of a tall screen black between its buttons and the sign-off (a friend's review, 19 Dec).
+     Footer.astro sets --footer-h. */
+  main > section.scene:last-of-type {
+    min-height: calc(100svh - var(--footer-h, 0px));
+  }
 }
 
 /* Controls */
@@ -337,5 +343,17 @@ html {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/* A large desktop screen scales the type and spacing (everything set in rem) with its size: 100% up
+   to about 1440×900, 125% by 1920×1200. The frames were laid out for 800–900px-tall laptops, and on
+   a 1200px-tall screen the shorter ones (Ask, Let's talk) filled the top half and left the rest
+   black (a friend's review, 19 Dec). Centring each frame's content was tried beside it and
+   declined: every title then sat at a different height. Widths in px (the page, the gutters) stay
+   as they are. */
+@media (hover: hover) and (pointer: fine) and (orientation: landscape) and (min-width: 64rem) {
+  html {
+    font-size: clamp(100%, min(1.75svh, 1.1vw), 125%);
   }
 }

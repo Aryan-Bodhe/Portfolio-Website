@@ -1,10 +1,13 @@
 ---
 import { runs } from "@/data/traces";
 import { booking, site } from "@/config/site";
+import NewTab from "@/components/NewTab.astro";
+import { newTab } from "@/lib/links";
 import ToolGraph from "./ToolGraph.astro";
 
 const approveLabel = booking.isCal ? "Approve and book" : "Approve and email";
-const toolCount = (n: number) => `${n} tool ${n === 1 ? "call" : "calls"}`;
+/* "Scripted" in the console itself, at every width (docs/design.md, honesty in the trace). */
+const toolCount = (n: number) => `${n} scripted tool ${n === 1 ? "call" : "calls"}`;
 const callsIn = (run: (typeof runs)[number]) => run.steps.length + (run.gate ? 1 : 0);
 
 /* Pacing weights (trace.ts turns them into durations): plan, answer, approval gate. */
@@ -17,7 +20,10 @@ const GATE_MS = 400;
   <div class="page layout">
     <div class="intro">
       <h2 class="t-h2" id="ask-title">Ask my portfolio</h2>
-      <p class="t-lead">The agent is scripted. Every fact it returns is real. Pick a&nbsp;question.</p>
+      {/* Says what is playing and that it can be chosen: a friend's review (19 Dec) watched the
+          runs go by without knowing what they were. Two lines, so the frame still fits a 768px
+          laptop; that it's scripted is said in the console's count. */}
+      <p class="t-lead">Watch an agent answer questions from my work, or pick one&nbsp;yourself.</p>
       <div class="prompts" role="group" aria-label="Questions">
         {
           runs.map((run, i) => (
@@ -30,7 +36,7 @@ const GATE_MS = 400;
             >
               <span>{run.prompt}</span>
               <span class="prompt-run" aria-hidden="true" data-run-label>
-                Run
+                Ask
               </span>
             </button>
           ))
@@ -42,8 +48,11 @@ const GATE_MS = 400;
     </div>
 
     <div class="console" id="trace-console" role="region" aria-label="Scripted agent run">
+      {/* The run is named by the question it answers, as a trace tool names a run by its input:
+          with the runs playing by themselves, the list's "Answering" alone didn't say which one
+          (a friend's review, 19 Dec). It took the place of "Scripted run": the count says so. */}
       <div class="head">
-        <p class="kind">Scripted run</p>
+        <p class="asked" data-question>{runs[0].prompt}</p>
         <p class="count" data-count>{toolCount(callsIn(runs[0]))}</p>
         <button class="replay" type="button" data-replay>
           <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.5-3.5M3 2.2v2.9h2.9"></path></svg>
@@ -64,6 +73,7 @@ const GATE_MS = 400;
                 role="list"
                 data-run={run.id}
                 data-count-label={toolCount(callsIn(run))}
+                data-question-label={run.prompt}
                 hidden={r !== 0}
                 aria-label={`Steps for: ${run.prompt}`}
               >
@@ -108,8 +118,9 @@ const GATE_MS = 400;
                     <div class="actions">
                       {run.actions.map((a) =>
                         a.kind === "book" ? (
-                          <a class="btn btn--solid" href={booking.href}>
+                          <a class="btn btn--solid" href={booking.href} {...(booking.isCal ? newTab : {})}>
                             {approveLabel}
+                            {booking.isCal && <NewTab />}
                           </a>
                         ) : a.kind === "copy-email" ? (
                           <button class="btn" type="button" data-copy-email={site.email} data-done-label="Email copied">
@@ -225,27 +236,29 @@ const GATE_MS = 400;
   /* Right padding + Replay's own padding = --s-6, matching the left edge. */
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--s-4);
+    gap: 0 var(--s-4);
     padding: var(--s-2) var(--s-4) var(--s-2) var(--s-6);
     border-bottom: 1px solid var(--line);
   }
-  .kind,
-  .count {
-    white-space: nowrap;
-  }
-  .kind {
-    font-weight: var(--w-control);
-  }
-  .count {
-    flex: 1;
+  /* The question takes the room; the count and Replay keep to the right. Where the three don't
+     fit a line (a phone), the question has its own and the other two go under it. */
+  .asked {
+    flex: 1 1 14rem;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    padding-block: var(--s-2);
+    font-weight: var(--w-control);
+    text-wrap: balance;
+  }
+  .count {
+    flex: none;
+    white-space: nowrap;
     color: var(--ink-3);
   }
   .replay {
     flex-shrink: 0;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     gap: var(--s-2);
@@ -341,6 +354,7 @@ const GATE_MS = 400;
   .actions {
     grid-column: 2;
   }
+
   .result {
     display: grid;
     grid-template-rows: 1fr;

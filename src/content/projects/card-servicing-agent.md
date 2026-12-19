@@ -5,6 +5,7 @@ start: 2026-08-01
 end: 2026-08-01
 stack: [Python, LangGraph, Temporal, FastAPI, Presidio, OpenAI API, LangSmith, Redis, Amazon S3, Kubernetes]
 art: handoff
+carousel: true
 design: true
 ---
 

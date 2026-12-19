@@ -7,6 +7,7 @@ team: Team of five, a course project at IIT Hyderabad
 stack: [Python, PySpark, Parquet, scikit-learn, XGBoost, LightGBM, CatBoost]
 repo: https://github.com/Aryan-Bodhe/Expedia-Flight-Pricing-Analysis
 art: routes
+carousel: true
 shots:
   - src: ../../assets/shots/flight-all-routes.png
     alt: "A dark map of the United States crossed by thin teal lines between the airports, which are marked as red dots."

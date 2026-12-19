@@ -10,7 +10,7 @@
  * --project-interval); every move starts the ring again, so a slide someone picked gets the full
  * time. Keyboard focus inside, an off-screen carousel, a hidden tab or a drag hold the ring where
  * it is; hovering doesn't, since nothing would show why it stopped. The pause button stops it, and
- * reduced motion starts it paused. The "1 of 5" count is announced only while it is paused, so a
+ * reduced motion starts it paused. The "1 of 4" count is announced only while it is paused, so a
  * screen reader isn't interrupted every few seconds.
  *
  * Without this script the track stays a native scroller with snap points, which works by swipe,

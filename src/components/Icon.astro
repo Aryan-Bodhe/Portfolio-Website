@@ -6,9 +6,10 @@
  * so it doesn't read bigger than the square); mail and résumé are drawn to match them in weight
  * (1.5px strokes at 16px). The résumé page is narrow, so its box is too, and its gap to the label
  * matches the others. The star marks the featured project on Projects, beside the word "Featured".
+ * Back is the projects carousel's previous chevron, on the way back to a list.
  */
 interface Props {
-  name: "github" | "linkedin" | "mail" | "file" | "star";
+  name: "github" | "linkedin" | "mail" | "file" | "star" | "back";
 }
 const { name } = Astro.props;
 ---
@@ -47,6 +48,14 @@ const { name } = Astro.props;
   name === "star" && (
     <svg class="icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <path d="m8 1.4 1.98 4.1 4.52.62-3.29 3.15.81 4.48L8 11.6l-4.02 2.15.81-4.48L1.5 6.12l4.52-.62L8 1.4Z" stroke="currentColor" stroke-width="1" stroke-linejoin="round" />
+    </svg>
+  )
+}
+
+{
+  name === "back" && (
+    <svg class="icon icon--line" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M10 3 5 8l5 5" />
     </svg>
   )
 }

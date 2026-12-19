@@ -108,11 +108,11 @@ test.describe("home", () => {
 
     await page.locator("[data-prompt='hire']").click();
     await expect(page.locator("[data-prompt='hire']")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
+    await expect(page.locator("[data-count]")).toHaveText("3 scripted tool calls");
     const hire = page.locator("[data-run='hire']");
     await expect(hire.locator(".step--gate")).toHaveClass(/is-done/, { timeout: 8000 });
     await expect(hire.getByText("Waiting for your approval.")).toBeVisible();
-    await expect(hire.getByRole("link", { name: /^Approve and (book|email)$/ })).toHaveAttribute(
+    await expect(hire.getByRole("link", { name: /^Approve and (book|email)( \(opens in a new tab\))?$/ })).toHaveAttribute(
       "href",
       /^(mailto:|https:\/\/cal\.com\/)/,
     );
@@ -120,9 +120,13 @@ test.describe("home", () => {
     await page.locator("[data-prompt='approach']").click();
     const approach = page.locator("[data-run='approach']");
     await expect(approach.locator(".step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
-    await expect(page.locator("[data-count]")).toHaveText("3 tool calls");
+    await expect(page.locator("[data-count]")).toHaveText("3 scripted tool calls");
     await expect(approach.getByText(/JEE\sAdvanced All-\u2060?India rank\s2,415/)).toBeVisible();
     await expect(page.locator("[data-run='hire']")).toBeHidden();
+    // Its "See education" goes down the page to the ledger in About (once a separate page).
+    await approach.getByRole("link", { name: "See education" }).click();
+    await expect(page).toHaveURL(/#education$/);
+    await expect(page.locator("#education")).toBeInViewport();
   });
 
   test("trace: the questions play by themselves in order, ending on the booking run", async ({ page }) => {
@@ -154,9 +158,14 @@ test.describe("home", () => {
   test("trace: picking a question ends the sequence there", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() => document.querySelector("#trace-console")?.scrollIntoView({ block: "center" }));
-    await expect(page.locator("[data-prompt='shipped'] [data-run-label]")).toHaveText("Running");
+    await expect(page.locator("[data-prompt='shipped'] [data-run-label]")).toHaveText("Answering");
+    // The others offer themselves as questions to ask, and the log opens with the one it answers.
+    await expect(page.locator("[data-prompt='approach'] [data-run-label]")).toHaveText("Ask");
+    await expect(page.locator("#trace-console [data-question]")).toHaveText("What has Aryan shipped?");
     await page.locator("[data-prompt='approach']").click();
+    await expect(page.locator("#trace-console [data-question]")).toHaveText("How does he approach a\u00A0problem?");
     await expect(page.locator("[data-run='approach'] .step--answer")).toHaveClass(/is-done/, { timeout: 8000 });
+    await expect(page.locator("[data-prompt='approach'] [data-run-label]")).toHaveText("Answered");
     await page.waitForTimeout(5000);
     await expect(page.locator("[data-run='approach']")).toBeVisible();
     await expect(page.locator("[data-prompt='approach']")).toHaveAttribute("aria-pressed", "true");
@@ -190,7 +199,24 @@ test.describe("home", () => {
     await page.goto("/");
     const footer = page.locator("footer");
     await expect(footer.getByText("Open to freelance agent builds.")).toBeVisible();
-    await expect(footer.locator(".links a")).toHaveText(["Email", "GitHub", "LinkedIn", "Résumé"]);
+    // The links that leave the site say so to a screen reader, and open in a new tab.
+    await expect(footer.locator(".links a")).toHaveText(["Email", "GitHub (opens in a new tab)", "LinkedIn (opens in a new tab)", "Résumé (opens in a new tab)"]);
+    for (const a of await footer.locator(".links a[href^='http'], .links a[href$='.pdf']").all()) {
+      await expect(a).toHaveAttribute("target", "_blank");
+      await expect(a).toHaveAttribute("rel", "noopener");
+    }
+  });
+
+  test("footer: Email copies the address instead of opening a mail app, and says so", async ({ page, context, isMobile }) => {
+    test.skip(isMobile, "the clipboard needs a desktop browser's permissions here");
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/");
+    const email = page.locator("footer .links a[data-copy-email]");
+    await expect(email).toHaveAttribute("href", /^mailto:/); // still a mail link without JavaScript
+    await email.evaluate((a) => (a as HTMLElement).click());
+    await expect(email).toHaveText("Copied");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/@/);
+    expect(page.url()).not.toContain("mailto:");
   });
 
   test("dock links point at page sections", async ({ page }) => {
@@ -248,42 +274,52 @@ test.describe("home", () => {
     ]);
   });
 
-  test("about: the home page keeps it short, with the degree and IIT rank, and leads on to /about", async ({ page }) => {
-    await page.goto("/");
-    const about = page.locator("#about");
-    await expect(about.locator(".intro p")).toHaveCount(2);
-    await expect(about.locator("img.portrait")).toHaveAttribute("alt", /Aryan Bodhe/);
-    await expect(about.locator("dd")).toHaveText([/B\.Tech in Mathematics and\sComputing\s*IIT\sHyderabad/, /JEE\sAdvanced\s*All-\u2060?India rank 2,415/]);
-    // The story and the full ledger are on /about, not here.
-    await expect(about).not.toContainText("Expedia");
-    await expect(about.locator("#education")).toHaveCount(0);
-    await about.getByRole("link", { name: "Read more about me" }).click();
-    await expect(page).toHaveURL(/\/about\/?$/);
-    await expect(page.locator("h1")).toHaveText("About");
-  });
-
-  test("/about: the story, then education, the degree and then the entrance-exam ranks, the IIT one first", async ({ page }) => {
+  test("about: the only About, the intro and what else he did, then his education and every rank", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
-    await page.goto("/about");
-    await expect(page.locator(".lead p").first()).toContainText("I’m Aryan Bodhe");
-    await expect(page.locator(".story")).toContainText("COMET");
-    await expect(page.locator("img.photo")).toHaveAttribute("alt", /Aryan Bodhe/);
-    const section = page.locator("#education");
-    await expect(section.getByRole("heading", { level: 2 })).toHaveText("Education");
+    await page.goto("/");
+    const about = page.locator("#about");
+    await expect(about.locator(".words p").first()).toContainText("I’m Aryan Bodhe");
+    await expect(about.locator(".words")).toContainText("TEDxIITHyderabad");
+    // Experience, just above, tells the Expedia and Rainbow Money story: not again here.
+    await expect(about.locator(".words")).not.toContainText("Expedia");
+    // One photo, the one of him standing on the mountain ledge.
+    await expect(about.locator("img")).toHaveCount(1);
+    await expect(about.locator("img.photo")).toHaveAttribute("alt", /mountain ledge/);
+    await expect(about.locator(".languages li")).toHaveCount(4);
+    const section = about.locator("#education");
+    await expect(section.getByRole("heading", { level: 3 })).toHaveText("Education");
     await expect(section.locator(".degree")).toHaveText(/B\.Tech in Mathematics and\sComputing/);
     await expect(section.locator("dt")).toHaveText(["JEE\u00A0Advanced", "JEE\u00A0Main", "UGEE", "MHT-\u2060CET"]);
-    // The hackathon prize is the equation solver's, told in its line on its slide, not here.
+    // The hackathon prize is the equation solver's, told on its case study, not here.
     await expect(section).not.toContainText("Innov");
-    await expect(page.getByRole("link", { name: "GitHub" }).first()).toHaveAttribute("href", /github\.com\/Aryan-Bodhe/);
     expect(errors).toEqual([]);
   });
 
-  test("/about has no serious accessibility violations", async ({ page }) => {
-    await page.goto("/about");
-    const results = await new AxeBuilder({ page }).analyze();
-    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  test("about: the title and the photo stay in view while the words go by, then let go", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones run About as one column");
+    await page.goto("/");
+    const about = page.locator("#about");
+    const side = about.locator(".side");
+    const top = () => side.evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const to = (y: number) => about.evaluate((el, y) => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY + y, behavior: "instant" }), y);
+    await to(0);
+    const start = await top();
+    // Halfway through the words, the column is still where it was pinned, its photo whole on screen.
+    await to(400);
+    await expect.poll(top).toBeLessThanOrEqual(start);
+    expect(await top()).toBeGreaterThanOrEqual(0);
+    await expect(about.locator("img.photo")).toBeInViewport({ ratio: 1 });
+    // Past the ledger's end it goes with the section.
+    const main = await about.locator(".main").evaluate((el) => el.getBoundingClientRect().height);
+    await to(main + 200);
+    expect(await top()).toBeLessThan(0);
+  });
+
+  test("/about, the page About used to be, lands on the home page's About", async ({ page }) => {
+    await page.goto("/about/");
+    await expect(page).toHaveURL(/\/#about$/);
+    await expect(page.locator("#about")).toBeInViewport();
   });
 
   test("projects: a loop that opens on Lucy, with the last project at the left", async ({ page }) => {
@@ -293,14 +329,13 @@ test.describe("home", () => {
     // The trace above it changes height as it plays, which can move the section after the jump.
     await section.evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await section.locator("[data-play]").click(); // no move on its own mid-test
+    // The four newest, marked for it; the older two are on All projects only.
     const links = await section.locator("[data-slide] a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
     expect(links).toEqual([
       "/projects/lucy/",
       "/projects/card-servicing-agent/",
       "/projects/flight-pricing/",
       "/projects/novaplay/",
-      "/projects/equation-solver/",
-      "/projects/ball-tree/",
     ]);
     const count = section.locator("[data-current]");
     const centre = section.locator("[data-slide].is-current h3");
@@ -311,15 +346,15 @@ test.describe("home", () => {
     await expect(section.locator("[data-slide]:not([inert])")).toHaveCount(1);
     // The last project shows at the left of the opener, the next at its right.
     const [left, middle, right] = await Promise.all(
-      ["Ball tree k-NN", "Lucy", "Card servicing agent"].map((t) => slide(t).evaluate((el) => el.getBoundingClientRect().toJSON())),
+      ["NovaPlay", "Lucy", "Card servicing agent"].map((t) => slide(t).evaluate((el) => el.getBoundingClientRect().toJSON())),
     );
     expect(left.right).toBeLessThan(middle.left);
     expect(right.left).toBeGreaterThan(middle.right);
     expect(right.left).toBeLessThan(page.viewportSize()!.width);
     // Going back from the first comes round to the last, and forward again.
     await section.locator("[data-prev]").click();
-    await expect(count).toHaveText("6");
-    await expect(centre).toHaveText("Ball tree k-NN");
+    await expect(count).toHaveText("4");
+    await expect(centre).toHaveText("NovaPlay");
     await section.locator("[data-next]").click();
     await expect(count).toHaveText("1");
     // A click on the slide at the right brings it to the centre (once the row has settled).
@@ -428,7 +463,7 @@ test.describe("home", () => {
     for (const id of ["experience", "projects", "about", "contact"]) await expect(page.locator(`#${id}`)).toBeAttached();
     const contact = page.locator("#contact");
     await expect(contact.locator("h3")).toHaveText(["Scope", "Design", "Prototype", "Harden", "Hand over"]);
-    await expect(contact.getByRole("link", { name: /^(Book a 30-minute call|Email me about a project)$/ })).toHaveAttribute(
+    await expect(contact.getByRole("link", { name: /^(Book a 30-minute call|Email me about a project)( \(opens in a new tab\))?$/ })).toHaveAttribute(
       "href",
       /^(mailto:|https:\/\/cal\.com\/)/,
     );
@@ -711,6 +746,23 @@ test.describe("home", () => {
     expect(await states()).toEqual(["finished"]);
   });
 
+  test("desktop: on a screen wider than the page, the comet still crosses the whole screen and leaves it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a desktop monitor");
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.goto("/");
+    const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - 720));
+    await expect(page.locator("[data-experience]")).toHaveClass(/comet-on/);
+    const sky = await page.locator(".comet").evaluate((el) => el.getBoundingClientRect().toJSON());
+    expect([sky.left, sky.width]).toEqual([0, 2560]);
+    await page.evaluate(() =>
+      Promise.all([...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.finished)),
+    );
+    // Its head comes to rest past the screen's left edge, not in the margin beside the page (it
+    // stayed there, a ball of light, while the comet kept to the page's box).
+    expect(await page.locator(".comet-head").evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+  });
+
   test("has no serious accessibility violations", async ({ page }) => {
     await page.goto("/");
     const results = await new AxeBuilder({ page }).analyze();
@@ -770,20 +822,16 @@ test.describe("pages", () => {
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toHaveAttribute("href", "/");
     let nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/projects/lucy");
     nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
-    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
     await page.goto("/");
     nav = await pagesNav(page);
-    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
-    // About is in the set on every page, so a case study reaches it directly.
-    await expect(nav.getByRole("link")).toHaveText(["Home", "All projects", "Journal", "About", "Résumé"]);
-    await page.goto("/about/");
-    nav = await pagesNav(page);
-    await expect(nav.getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "page");
+    // Only the places that aren't a section of the home page: the dock reaches those, and the
+    // name goes home (a friend's review found Home and About repeating the dock).
+    await expect(nav.getByRole("link")).toHaveText(["All projects", "Journal", "Résumé (opens in a new tab)"]);
+    await expect(nav.getByRole("link", { name: /^Résumé/ })).toHaveAttribute("target", "_blank");
   });
 
   test("/projects: Lucy pinned on top, then the rest newest first under their year lines", async ({ page }) => {
@@ -853,7 +901,7 @@ test.describe("pages", () => {
 
   test("every link to a page of the site ends in a slash, the address the page is served at", async ({ page }) => {
     // Cloudflare serves /projects/ and redirects /projects to it, which costs a round trip a click.
-    for (const path of ["/", "/projects/", "/about/", "/journal/", "/projects/lucy/", "/projects/card-servicing-agent/", "/nope"]) {
+    for (const path of ["/", "/projects/", "/journal/", "/projects/lucy/", "/projects/card-servicing-agent/", "/nope"]) {
       await page.goto(path);
       const hrefs = await page.locator("a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
       // A file (/resume.pdf) or a place on the home page (/#projects) is served as it is.
@@ -865,7 +913,7 @@ test.describe("pages", () => {
   test("the header's links fit beside the name on every page; under 700px, a Menu button does, down to 320px", async ({ page }) => {
     for (const width of [320, 390, 699, 700, 1440]) {
       await page.setViewportSize({ width, height: 800 });
-      for (const path of ["/", "/projects", "/about", "/journal", "/projects/lucy"]) {
+      for (const path of ["/", "/projects", "/journal", "/projects/lucy"]) {
         await page.goto(path);
         const at = `${path} at ${width}px`;
         const byline = await page.locator("header[data-header] > .byline").boundingBox();
@@ -873,8 +921,8 @@ test.describe("pages", () => {
         await expect(beside, at).toBeInViewport({ ratio: 1 });
         expect((await beside.boundingBox())!.x, at).toBeGreaterThan(byline!.x + byline!.width);
         const links = (await pagesNav(page)).getByRole("link");
-        await expect(links).toHaveCount(5);
-        for (let i = 0; i < 5; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
+        await expect(links).toHaveCount(3);
+        for (let i = 0; i < 3; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
         // One row in the bar: "All projects" broke over two lines at 600px before the Menu took over.
         if (width >= 700) expect(new Set(await links.evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().height)))).size, at).toBe(1);
         if (width < 700) await page.keyboard.press("Escape");
@@ -990,6 +1038,98 @@ test.describe("pages", () => {
   });
 });
 
+/** The brightest value of any pixel in an area of the screen, 0 (black) to 255. */
+async function brightest(page: Page, clip: { x: number; y: number; width: number; height: number }) {
+  const png = (await page.screenshot({ clip })).toString("base64");
+  return page.evaluate(async (src) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${src}`;
+    await img.decode();
+    const g = new OffscreenCanvas(img.width, img.height).getContext("2d")!;
+    g.drawImage(img, 0, 0);
+    const px = g.getImageData(0, 0, img.width, img.height).data;
+    let max = 0;
+    for (let i = 0; i < px.length; i += 4) max = Math.max(max, px[i], px[i + 1], px[i + 2]);
+    return max;
+  }, png);
+}
+
+test.describe("big screens", () => {
+  // The art drawn in full and still, as it ends up.
+  test.use({ reducedMotion: "reduce" });
+
+  test("desktop: wider than the page, the hero stops at the page's box, its art cut between even black margins", async ({ page, isMobile }) => {
+    test.skip(isMobile, "a desktop monitor");
+    // A 27-inch monitor, and a 1080p one zoomed out to 50%.
+    for (const [width, height] of [[2560, 1440], [3840, 2160]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const hero = await page.locator(".hero").evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        return { width: r.width, height: r.height, left: r.left, right: r.right, page: document.documentElement.clientWidth };
+      });
+      expect(hero.width, `at ${width}px`).toBe(1680);
+      expect(Math.abs(hero.left - (hero.page - hero.right)), `at ${width}px`).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+      // Beside the hero is bare canvas: Lucy's spiral is cut at the box's edge.
+      for (const [x, w] of [[0, hero.left], [hero.right, hero.page - hero.right]]) {
+        expect(await brightest(page, { x, y: 0, width: w, height: hero.height }), `at ${width}px, x ${x}`).toBe(0);
+      }
+      // The header, back on a scroll up, keeps to the same box.
+      await page.goto("/projects/lucy/");
+      const end = await page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+      for (const y of [end - 400, end, end - 200]) {
+        await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
+        await page.waitForTimeout(100);
+      }
+      const header = page.locator("header[data-header]");
+      await expect(header).toHaveAttribute("data-state", "shown");
+      const bar = await header.evaluate((el) => el.getBoundingClientRect().toJSON());
+      expect([bar.left, bar.width]).toEqual([hero.left, 1680]);
+    }
+  });
+
+  test("desktop: the headline keeps clear of the ring at the end of Lucy's spiral, however big the screen", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones draw the spiral above the headline");
+    for (const [width, height] of [[1280, 800], [1440, 900], [1920, 1080], [1920, 1200], [2560, 1440]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      const gap = await page.locator("[data-slide].is-active").evaluate((slide) => {
+        // The ring is the largest yellow mark in the drawing (the dots on its tail are smaller).
+        const ring = [...slide.querySelectorAll("svg:not(.portrait) *")]
+          .filter((el) => /255, 225, 77/.test(getComputedStyle(el).stroke + getComputedStyle(el).fill))
+          .map((el) => el.getBoundingClientRect())
+          .sort((a, b) => b.width * b.height - a.width * a.height)[0];
+        const range = document.createRange();
+        range.selectNodeContents(slide.querySelector(".headline")!);
+        return Math.min(
+          ...[...range.getClientRects()].map((line) =>
+            Math.hypot(Math.max(ring.left - line.right, line.left - ring.right, 0), Math.max(ring.top - line.bottom, line.top - ring.bottom, 0)),
+          ),
+        );
+      });
+      expect(gap, `${width}×${height}`).toBeGreaterThanOrEqual(12);
+    }
+  });
+
+  test("desktop: a taller screen gets bigger type, so a page fills it the way it fills a laptop", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep the browser's size");
+    const rootSize = () => page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+    // A laptop keeps the browser's own 16px; 1080p and taller screens grow it, up to 125%.
+    for (const [width, height, size] of [[1440, 900, 16], [1280, 800, 16], [1920, 1080, 18.9], [1920, 1200, 20], [2560, 1440, 20]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      expect(await rootSize(), `${width}×${height}`).toBeCloseTo(size, 1);
+    }
+    // Held sideways, a narrow window, or upright: no scaling.
+    for (const [width, height] of [[1000, 1400], [900, 1100]]) {
+      await page.setViewportSize({ width, height });
+      await page.goto("/");
+      expect(await rootSize(), `${width}×${height}`).toBe(16);
+    }
+  });
+});
+
 test.describe("case studies", () => {
   const slugs = ["lucy", "card-servicing-agent", "flight-pricing", "novaplay", "equation-solver", "ball-tree"];
   const nextOf = (slug: string) => slugs[(slugs.indexOf(slug) + 1) % slugs.length];
@@ -1000,6 +1140,9 @@ test.describe("case studies", () => {
       const res = await page.goto(`/projects/${slug}`);
       expect(res?.status()).toBe(200);
       await expect(page.locator("h1")).toBeVisible();
+      // The way back is a button above the title, named as the header names the page.
+      await expect(page.locator("main .head a.btn")).toHaveText("All projects");
+      await expect(page.locator("main .head a.btn")).toHaveAttribute("href", "/projects/");
       await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveAttribute("href", /^https:\/\/github\.com\/Aryan-Bodhe\//);
       await expect(page.locator(".facts")).toContainText("Built with");
       await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${nextOf(slug)}/`);
@@ -1052,27 +1195,6 @@ test.describe("case studies", () => {
     await expect(isMobile ? header.getByRole("button", { name: "Menu" }) : header.getByRole("link", { name: "All projects" })).toBeVisible();
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     await expect(header).toHaveAttribute("data-state", "top");
-  });
-
-  test("/about: the title, the photo and the facts stay in view while the story is read", async ({ page, isMobile }) => {
-    test.skip(isMobile, "phones run the page as one column");
-    await page.goto("/about/");
-    const pinned = page.locator(".side .pinned");
-    await expect(pinned).toHaveCSS("opacity", "0"); // the h1 is still on screen
-    const top = () => page.locator(".side").evaluate((el) => Math.round(el.getBoundingClientRect().top));
-    const facts = () => page.locator(".facts").evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
-    for (const y of [300, 380]) {
-      await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), y);
-      await page.waitForTimeout(100); // two steps down: the header stays away
-    }
-    // Past the h1, "About" opens above the photo, as a case study's title does above its art.
-    await expect(pinned).toHaveCSS("opacity", "1");
-    await expect(pinned).toContainText("About");
-    await page.waitForTimeout(600); // the row has grown
-    const held = await top();
-    expect(held).toBeGreaterThanOrEqual(0);
-    expect(held).toBeLessThan(64);
-    expect(await facts()).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 
   test("the line under the pinned name fills as the story is read", async ({ page }) => {
@@ -1214,9 +1336,9 @@ test.describe("without JavaScript", () => {
     await page.goto("/projects/lucy");
     await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
     const links = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
-    // Home is left out: the name beside the block links home, and a third row hit the hero.
-    await expect(links).toHaveText(["All projects", "Journal", "About", "Résumé"]);
-    for (let i = 0; i < 4; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+    // Two rows, the name's height: a third hit the hero. The name beside the block links home.
+    await expect(links).toHaveText(["All projects", "Journal", "Résumé (opens in a new tab)"]);
+    for (let i = 0; i < 3; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toBeVisible();
   });
 });
