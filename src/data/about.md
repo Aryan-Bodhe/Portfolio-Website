@@ -1,4 +1,6 @@
-I’m Aryan, in my final year of Mathematics and Computing at IIT&nbsp;Hyderabad. I got hooked in the early days of ChatGPT and GitHub Copilot: it was clear this would be big, and I wanted to be part of it. I started by learning to work with LLMs, moved on to building agents with them, and I’m not done. Voice agents and how LLMs work inside are&nbsp;next.
+I’m Aryan, in my final year of Mathematics and Computing at IIT&nbsp;Hyderabad.
+
+I got hooked in the early days of generative AI models: it was clear this would be big, and I wanted to be part of it. I started by learning to work with LLMs, moved on to building agents with them, and I’m not done. Voice agents, vision models and how LLMs work inside are&nbsp;next.
 
 Once a project is mine, I don’t let go until it’s right. At Expedia, our agent answered in Slack as plain text. Nobody complained, but it read badly, so I rebuilt its answers with Slack’s Block Kit: tables, formatting, and a button that asks you to confirm before any action. This site is the latest example, and I’m still tweaking&nbsp;it.
 

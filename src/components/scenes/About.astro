@@ -5,7 +5,7 @@
  * On the Experience grid: the title and the one photo of him (standing on a mountain ledge) on
  * columns 1–4, pinned there while the words go by on 6–12: who he is, in his words
  * (src/data/about.md: how he got into agents, how he works, life away from the screen, then on to
- * the journal), the languages he speaks, and his education, the
+ * the journal), then his education, the
  * degree and the whole ledger of entrance-exam ranks, the IIT one first. The story /about told of
  * Expedia and Rainbow Money isn't repeated: Experience, just above, tells it. On phones the photo
  * is a square under the title, and the words follow.
@@ -14,10 +14,6 @@ import { Image } from "astro:assets";
 import { Content as Words } from "@/data/about.md";
 import photo from "@/assets/photos/mountains.jpg";
 import { degree, ranks } from "@/data/education";
-
-/** From the résumé, each whole on a line or in a column of its own: as a run-on list it wrapped
-    raggedly. */
-const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)", "Japanese (beginner)"];
 ---
 
 <section class="about scene" id="about" aria-labelledby="about-title">
@@ -36,14 +32,6 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
       <div class="prose words">
         <Words />
       </div>
-      <dl class="facts">
-        <div>
-          <dt>Languages</dt>
-          <dd>
-            <ul class="languages" role="list">{languages.map((l) => <li>{l}</li>)}</ul>
-          </dd>
-        </div>
-      </dl>
       {/* Its own id, so the Ask console's "See education" lands on it. */}
       <section class="education" id="education" aria-labelledby="education-title">
         <h3 class="t-h3" id="education-title">Education</h3>
@@ -97,8 +85,8 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     grid-column: 6 / -1;
     max-width: var(--measure);
   }
-  /* The opening paragraph is the introduction, set a step larger and in full white; the rest
-     reads on in grey. */
+  /* The opening line is the introduction, set a step larger and in full white; the rest reads on
+     in grey. One sentence: a whole paragraph at this size read as a slab (Aryan, 20 Dec). */
   .words {
     color: var(--ink-2);
   }
@@ -107,25 +95,6 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     font-size: var(--step-1);
     line-height: var(--step-1-lh);
     letter-spacing: var(--step-1-track);
-  }
-  /* Under a hairline, as the home page's facts were: the languages two by two (three and one
-     wrapped raggedly), one to a line on phones. */
-  .facts {
-    margin-top: var(--s-7);
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line-2);
-  }
-  .facts dt {
-    font-size: var(--step--1);
-    line-height: var(--step--1-lh);
-    color: var(--ink-3);
-  }
-  .languages {
-    display: grid;
-    grid-template-columns: repeat(2, max-content);
-    gap: var(--s-1) var(--s-8);
-    margin-top: var(--s-1);
-    color: var(--ink);
   }
 
   /* Education: the degree a step up, then the ranks as a ledger. */
@@ -215,9 +184,6 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     }
     .main {
       margin-top: var(--s-6);
-    }
-    .languages {
-      grid-template-columns: 1fr;
     }
     .education {
       margin-top: var(--s-8);

@@ -288,7 +288,6 @@ test.describe("home", () => {
     // One photo, the one of him standing on the mountain ledge.
     await expect(about.locator("img")).toHaveCount(1);
     await expect(about.locator("img.photo")).toHaveAttribute("alt", /mountain ledge/);
-    await expect(about.locator(".languages li")).toHaveCount(4);
     const section = about.locator("#education");
     await expect(section.getByRole("heading", { level: 3 })).toHaveText("Education");
     await expect(section.locator(".degree")).toHaveText(/B\.Tech in Mathematics and\sComputing/);

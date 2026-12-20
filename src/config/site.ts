@@ -54,7 +54,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "agents",
     headline: `I build AI agents that ask before they${NBSP}act.`,
-    sub: `I’m Aryan. My agents look things up on their own and wait for a person before they change anything. Final year at IIT${NBSP}Hyderabad, open to freelance${NBSP}builds.`,
+    sub: `I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT${NBSP}Hyderabad.`,
     cta: { label: "See my projects", href: "#projects" },
     art: "loop",
     caption: "One session of my coding agent, Lucy, as a spiral: a lap per turn of its loop, the last one still waiting for approval.",
@@ -70,7 +70,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "people",
     headline: `I build with the people who’ll use${NBSP}it.`,
-    sub: `At Rainbow Money I worked with the founders on three planning tools that thousands of people use. I start with something rough, ship it early, and keep shipping until it’s what they${NBSP}need.`,
+    sub: `At Rainbow Money I worked with the founders on three planning tools that thousands of people use. I start from their rough requirements and don’t stop until it’s ready for${NBSP}production.`,
     cta: { label: "Let’s talk", href: "#contact" },
     art: "routes",
     caption: `US flight routes, drawn from the airport data in my flight-${WJ}pricing project.`,
