@@ -145,7 +145,7 @@ export const runs: TraceRun[] = [
         result: `${site.availability}: a prototype in about a${NBSP}week.`,
       },
     ],
-    answer: `Yes. He built one for a team of on-call engineers, and takes freelance${NBSP}builds.`,
+    answer: `Yes. He shipped one to production for a team of on-call engineers, and takes on freelance${NBSP}builds.`,
     gate: { tool: "book_call", args: "minutes=30" },
     actions: [
       { kind: "book" },

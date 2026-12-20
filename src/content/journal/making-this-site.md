@@ -34,7 +34,7 @@ By round nine it was calling the site designer-made, and it had started to disag
 
 On the home page there’s a console where an agent answers questions about my work. It’s scripted, and it says so: each question plays back the agent’s tool calls and its answer, built only from facts on this site. Ask whether I can build an agent for your team, and it ends by asking to book a call, then waits for you.
 
-![The console on the home page after the question “Can he build an agent for my team?”: three scripted tool calls, the answer “Yes. He built one for a team of on-call engineers, and takes freelance builds.”, and a last step, book_call, marked with a yellow ring and waiting for approval, with buttons to approve and book or to copy the email address.](./making-this-site/ask-console.png "The console on the home page, after “Can he build an agent for my team?”")
+![The console on the home page after the question “Can he build an agent for my team?”: three scripted tool calls, the answer “Yes. He shipped one to production for a team of on-call engineers, and takes on freelance builds.”, and a last step, book_call, marked with a yellow ring and waiting for approval, with buttons to approve and book or to copy the email address.](./making-this-site/ask-console.png "The console on the home page, after “Can he build an agent for my team?”")
 
 For a while, the hero was going to show short AI-made clips of me in made-up scenes, such as paper planes in my room waiting for my signal. We got as far as the stills. Then I parked them. Every drawing here comes from my real work, and those were invented pictures of me. On a page that replaces LinkedIn, being believable counts for more than spectacle.
 
