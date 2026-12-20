@@ -66,7 +66,7 @@ export default defineConfig({
       },
     },
     // The journal's own type (docs/design.md), loaded only on its pages: Alegreya sets the stories,
-    // La Belle Aurore is the hand on polaroids, postcards and the signature, and Monaspace Radon,
+    // La Belle Aurore is the hand on polaroids and postcards, Allison signs the name, and Monaspace Radon,
     // Mona Sans's handwritten cousin, writes the back of each postcard.
     {
       name: "Alegreya",
@@ -87,6 +87,13 @@ export default defineConfig({
       provider: fontProviders.local(),
       fallbacks: ["cursive"],
       options: { variants: [{ weight: 400, style: "normal", display: "swap", src: ["./src/assets/fonts/LaBelleAurore-Regular-Latin.woff2"] }] },
+    },
+    {
+      name: "Allison",
+      cssVariable: "--font-allison",
+      provider: fontProviders.local(),
+      fallbacks: ["cursive"],
+      options: { variants: [{ weight: 400, style: "normal", display: "swap", src: ["./src/assets/fonts/Allison-Regular-Latin.woff2"] }] },
     },
     {
       name: "Monaspace Radon",

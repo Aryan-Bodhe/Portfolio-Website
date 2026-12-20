@@ -25,9 +25,10 @@
   /* Families (CSS variables provided by Astro's <Font />) */
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-code: var(--font-monaspace), ui-monospace, "SFMono-Regular", monospace;
-  /* Loaded on the journal's pages only: the story, the hand, and the back of a postcard */
+  /* Loaded on the journal's pages only: the story, the hand, the signature and the back of a postcard */
   --font-story: var(--font-alegreya), Georgia, serif;
   --font-hand: var(--font-aurore), cursive;
+  --font-signature: var(--font-allison), cursive; /* the name, signed */
   --font-postcard: var(--font-radon), var(--font-code);
 
   /* Type scale — size / line-height / tracking / weight / width */
