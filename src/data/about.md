@@ -1,4 +1,4 @@
-I’m Aryan, in my final year of Mathematics and Computing at IIT&nbsp;Hyderabad.
+I’m Aryan, in my final year of Mathematics and Computing at IIT&nbsp;Hyderabad. Here’s what you need to know about&nbsp;me.
 
 I got hooked in the early days of generative AI models: it was clear this would be big, and I wanted to be part of it. I started by learning to work with LLMs, moved on to building agents with them, and I’m not done. Voice agents, vision models and how LLMs work inside are&nbsp;next.
 
