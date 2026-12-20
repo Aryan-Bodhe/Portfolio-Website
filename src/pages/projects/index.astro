@@ -18,6 +18,7 @@ import Footer from "@/components/Footer.astro";
 import { site } from "@/config/site";
 import { newTab } from "@/lib/links";
 import { monthRange, toolList } from "@/lib/format";
+import { minRead } from "@/lib/reading";
 import { projectsInOrder, yearLines } from "@/lib/projects";
 import { abs, breadcrumbs } from "@/lib/schema";
 
@@ -28,6 +29,8 @@ const rows = projects.map((p) => ({
   title: p.data.title,
   summary: p.data.summary,
   when: monthRange(p.data.start, p.data.end),
+  /* How long its case study takes to read; a preview still to come has nothing to read yet. */
+  read: p.data.soon ? undefined : minRead(`${p.data.summary}\n\n${p.body}`, p.data.shots?.length),
   art: p.data.art,
   shot: p.data.cover === "shot" ? p.data.shots?.[0] : undefined,
   caseStudy: `/projects/${p.id}/`,
@@ -91,7 +94,10 @@ const schema = [
                   {r.soon && <p class="tag">Coming soon</p>}
                 </div>
                 <p class="summary">{r.summary}</p>
-                <p class="t-meta">{r.when}</p>
+                <p class="t-meta when">
+                  <span>{r.when}</span>
+                  {r.read && <span>{r.read}</span>}
+                </p>
                 <p class="t-meta">{r.planned && <span class="planned">Planned: </span>}{r.stack}</p>
                 <p class="links">
                   {/* The name says which case study; it starts with the visible words, so speech
@@ -240,6 +246,13 @@ const schema = [
   }
   .summary {
     color: var(--ink-2);
+  }
+  /* The dates and the case study's reading time, side by side with a gap and no separator, as
+     a journal entry's date and place are. */
+  .when {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s-4);
   }
   /* "Planned:" reads as a label, a step brighter than the tools after it. */
   .planned {

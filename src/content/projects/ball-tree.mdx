@@ -1,0 +1,43 @@
+---
+title: Ball tree k-NN
+summary: "A ball tree for fast nearest-neighbour search, built in C++, then taken past the brief to read handwritten digits at 96% accuracy."
+start: 2024-09-01
+end: 2024-12-01
+team: Team of four, which I led, for a Data Structures and Applications course at IIT Hyderabad
+stack: [C++, Python]
+repo: https://github.com/Aryan-Bodhe/Ball-Trees-Project
+art: balltree
+---
+
+import BallTreeFigure from "@/components/diagrams/BallTreeFigure.astro";
+
+## The brief
+A ball tree groups points into nested balls, so a nearest-neighbour search can skip any ball that can’t hold anything closer than what it has already found. Our data structures course asked us to build one and study how it behaves.
+
+The four of us met the professor every week. I led the team, choosing the approach and helping teammates get started, and wrote the C++ tree, its searches and the testbench. A teammate built a second tree in Python, the Ball*-&#8288;tree, which picks each split with principal component analysis.
+
+## Building it
+Each ball is centred on the coordinate-wise median of its points rather than the mean, so one stray point can’t drag the centre away from where the points are. Its radius reaches the farthest point.
+
+To split a ball, the tree looks for two points far apart: P<sub>1</sub>, the farthest from the median, then P<sub>2</sub>, the farthest from P<sub>1</sub>. Between them they span roughly the widest stretch of the data. Every point joins whichever pivot is nearer, each half gets its own ball, and the splitting repeats until a ball holds 50 points or fewer.
+
+## Searching it
+A search for the k nearest points keeps the best k found so far in a max-heap, with the worst of them on top. At each ball it measures d, the distance from the query to the ball’s centre. No point inside can be closer than d&#8239;−&#8239;r, so once d&#8239;−&#8239;r is longer than the k-&#8288;th best distance so far, the ball and everything in it are skipped. The bound always holds, so the search stays exact: it finds the same neighbours as checking every point, while looking at fewer of them. A range query uses the same test against its radius.
+
+<BallTreeFigure />
+
+## Past the brief
+The brief ended at the tree and generated points. One night, working on it, I wondered whether it could do more than find the neighbours of random points, and tried it on handwritten digits.
+
+Each MNIST digit is a 28×28 grey image, so it becomes a point in 784 dimensions, one per pixel. I built a tree over tens of thousands of MNIST’s digits; to read a new one, the search finds its 10 nearest and they vote. On 1,000 digits from MNIST’s test set, 96% came out right. Building the tree took four to five minutes on my laptop.
+
+The tree doesn’t change which neighbours are found, only how much of the data the search looks at, so the 96% is k-NN’s; the tree is there for speed.
+
+## If I picked it up again
+At 784 dimensions, distances between points bunch together, balls overlap more and a search can skip less. I’d project the digits onto their first 50 or so principal components before building the tree, which keeps most of what tells one digit from another and gives the tree more to skip, and I’d record how much of the data each search skips, before and after.
+
+The artwork on this page and on the home page is the same construction run on the two-&#8288;moons points, each ring a ball.
+
+## Reading
+- Stephen Omohundro, [Five balltree construction algorithms](https://steveomohundro.com/wp-content/uploads/2009/03/omohundro89_five_balltree_construction_algorithms.pdf) (1989)
+- [The Ball*-tree paper](https://arxiv.org/pdf/1511.00628) on arXiv (2015)

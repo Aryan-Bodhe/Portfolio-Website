@@ -1,0 +1,53 @@
+---
+/**
+ * The equation solver's pipeline, from the code (FINAL/model/Preprocessing/*, FINAL/RUNME.py,
+ * FINAL/post_processing.py, FINAL/compute_equation.py in Handwritten-Math-Equation-Solver), with
+ * the demo's equation walked through each stage: the same one as the screen at the end of the page
+ * and the page's artwork. Real text in HTML, in the shared diagram style (diagram.css); each step's
+ * example sits under its description, in ink.
+ */
+import "./diagram.css";
+---
+
+<figure class="diagram solver">
+  <ol class="flow">
+    <li class="node">
+      <span class="node-title">A handwritten line</span>
+      A photo, or a drawing from the web version’s canvas
+    </li>
+    <li class="edge">Straightened, cropped to the writing and turned black and white</li>
+    <li class="node node--strong">
+      <span class="node-title">Cut into characters</span>
+      One crop per connected stroke, read left to right, each scaled to 32×32
+    </li>
+    <li class="edge">Crops</li>
+    <li class="node node--strong">
+      <span class="node-title">Read each one</span>
+      A small CNN names each crop: a digit, x or y, or an operator
+      <span class="example">x&ensp;2&ensp;+&ensp;5&ensp;x&ensp;+&ensp;6&ensp;−&ensp;−&ensp;0</span>
+    </li>
+    <li class="edge">Tokens</li>
+    <li class="node">
+      <span class="node-title">Rebuild the equation</span>
+      Rules for polynomials: two bars in a row are an equals sign, and a digit straight after the variable is its power
+      <span class="example">x² + 5x + 6 = 0</span>
+    </li>
+    <li class="edge">An equation SymPy can parse</li>
+    <li class="node">
+      <span class="node-title">Solve, showing the working</span>
+      SymPy factorises it, or finds a rational root and divides it out, then solves
+      <span class="example">(x + 2)(x + 3) = 0, so x = −3 or x = −2</span>
+    </li>
+  </ol>
+  <figcaption>The pipeline, with the demo’s equation at each step. I built the cleaning and the cutting, and part of the rules; my teammates built the network and the solver.</figcaption>
+</figure>
+
+<style>
+  .example {
+    display: block;
+    margin-top: var(--s-2);
+    font-size: var(--step-0);
+    line-height: var(--step-0-lh);
+    color: var(--ink);
+  }
+</style>

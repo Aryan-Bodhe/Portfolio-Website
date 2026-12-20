@@ -1173,6 +1173,54 @@ Aryan cut it to the starry night and the aurora, at 1×, 1.5× and 2× pace, and
 
 **Still yours to confirm:** the caption names Rohtang Pass. The drawing really is computed from the terrain north of it, at that place and hour.
 
+## The content pass: deep case studies (20 Dec 2026)
+Branch `phase2/content-pass`. Aryan asked for the case studies to "get really technical", and to revise his projects while doing it. Each one was rebuilt from a questionnaire he answered (kept in `local/content/`, gitignored) and from a reading of its public repo.
+
+**The rules he set:**
+- A positive image on his own site: two or three considerations at most, written as choices with a next step, and no lists of flaws.
+- Real screenshots beside the diagrams, in the text where the words describe them.
+- Claude's one firm line, which he accepted: leave things out, but never state what the linked code contradicts. Every claim was checked against the repo, and the ones it didn't back were taken out.
+
+**What each page gained:**
+- **Lucy:** a diagram of one turn; the turn's LangSmith trace; the approval gate, with the reason it moved from the prompt into code; skills instead of a longer prompt; the token-counting fix, with the arithmetic; tracing; and six real terminal screens (the trace, the gate, an answer, sessions, login, doctor). The login paragraph covers how the API key is kept: read without echo, stored encrypted in the OS keychain.
+- **Card servicing agent:** two diagrams redrawn from his hackathon design (the architecture, and the service workflow ending in three outcomes), each followed by his original from the submission. A new section on where the model stops (the model talks, code decides, and tools that change an account wait for the policy engine). Three example rules, labelled as made up. A section on failures, labelled as thinking since the hackathon. The cost estimate now covers prompt caching. Temporal is out of the stack: it was in the deck by reputation only.
+- **Flight pricing:** the pipeline as a diagram, the booking-window chart, the Extended Isolation Forest explained, the three hypothesis tests with their numbers, the model table credited to teammates, and two map screens.
+- **NovaPlay:** why he built it (one window instead of a browser, a download manager and VLC, in his college hostel), a flow diagram, a screen of the app, the fullscreen fix, the ad blocker and the library. "Try it" is gone until the repo runs from a clone.
+- **Equation solver:** the pipeline with the demo's equation at each step, the cleaning he built, the smaller alphabet, the exponent rule that replaced the centreline, and the result.
+- **Ball tree:** the brief and how he took it past the brief to MNIST; a figure drawn by running the project's split and search rules on its two-moons data.
+
+**New pieces:**
+- `src/components/diagrams/`: one component per diagram, sharing `diagram.css` (boxes and labelled arrows in real text, so they reflow on phones and read as lists to a screen reader). Yellow appears only on the steps that wait on a person.
+- `src/components/Shot.astro`: a real screen in the text, at its own size or the column's, whichever is smaller. Its box is sized before the image loads, so lazy loading never shifts the page (a flaky test found the jump).
+- **Reading time** on every case study's facts, on All projects and on journal entries (`src/lib/reading.ts`): words at a study pace (180 a minute; 230 for the journal), plus time for each diagram and screen, rounded up to 1, 2, 5 or 10 minutes. Aryan chose the steps over exact minutes. Today: Lucy, flight pricing and the card servicing agent 10 min; NovaPlay, the solver and the ball tree 5.
+- Case studies are `.mdx` now, so a diagram or a screen can sit in the text.
+
+**Still open:**
+- Lucy's sessions listing skips sessions with no usage but still counts them, so its rows read 1, 4, 9. The screen on the site has the footer line cropped off and the number column cut out; nothing was redrawn. Once Lucy is fixed, retake the screen.
+- Lucy prints the model's Markdown as plain text, so the answer screen shows `###` and `**`. Worth rendering with Rich, then retaking that screen.
+- Both fixes, and NovaPlay's small ones, are listed in a `FIXES.md` in each repo on Aryan's PC, for later.
+
+**Blind critique of r91, and what came of it:**
+
+Applied:
+- Flight pricing scrolled sideways: a table is not narrowed by `.visually-hidden`'s 1px width, so the fare chart's hidden table widened the page. A `div` now does the hiding.
+- The card servicing workflow had "Declined" hanging off the risk step. As in the original, it now declines at the eligibility check, and two outcomes follow the risk score.
+- Lucy's sessions screen: the skipped numbers are cut out (above).
+
+Declined:
+- Reading times rounded to the nearest minute: Aryan chose the 1, 2, 5, 10 steps.
+- One architecture view instead of two: Aryan asked for the hackathon originals under the redraws.
+- The narrower LangSmith screen: screens are capped at their natural width so they never upscale.
+- Code blocks cut off at 390: they scroll sideways in their own box, as intended.
+
+Later:
+- Branch rows on phones: they stack and can read as a sequence. On desktop, no line shows the fan-out.
+- Every pipeline uses the same rounded boxes; straight pipelines could be numbered steps on hairlines.
+- NovaPlay's only screen is an idle window. The ones with something playing show film names.
+- Phone legibility of wide terminal screens, for example by opening them full size on tap.
+
+**Checks:** `astro check` 0/0/0, the build, and Playwright (counts in the PR). Screens are in `.screens/r91` (every case study, All projects and the journal, at 1440 and 390).
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1186,7 +1234,8 @@ Aryan cut it to the starry night and the aurora, at 1×, 1.5× and 2× pace, and
 2. **You, before sharing the site widely:** re-record or drop the résumé's NovaPlay demo link (the Rainbow Money title and the card servicing agent's month are settled).
 3. **Claude:** the rest of the art pass (Lucy's and the journal's are done); page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
-5. **Deferred:** hero videos (parked), a light theme, the first journal entry, the copy pass, project demo videos.
+5. **Deferred:** hero videos (parked), a light theme, project demo videos.
+6. **Next (20 Dec):** the content pass is done (above). Then the home page's content, and the first journal entry: the making of this site, in a story-like voice.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**

@@ -1,6 +1,7 @@
 ---
 /**
- * A project's case study, from src/content/projects/<slug>.md. The header is the title and its one
+ * A project's case study, from src/content/projects/<slug>.md (or .mdx, when it places a diagram
+ * from src/components/diagrams/ in its text). The header is the title and its one
  * line, so the write-up starts on the first screen. The side column (as in Experience) holds the
  * project's art at thumbnail size, then the facts, and both stay in view down the page; once the
  * title has scrolled away it comes back above the art, so the reader always knows which project
@@ -17,6 +18,7 @@ import Icon from "@/components/Icon.astro";
 import NewTab from "@/components/NewTab.astro";
 import Footer from "@/components/Footer.astro";
 import { monthRange, toolList } from "@/lib/format";
+import { readingTime } from "@/lib/reading";
 import { newTab } from "@/lib/links";
 import { projectsInOrder } from "@/lib/projects";
 import { abs, breadcrumbs, personRef } from "@/lib/schema";
@@ -32,6 +34,8 @@ export async function getStaticPaths() {
 const { project, next } = Astro.props;
 const { title, summary, start, end, team, stack, repo, art, soon, design, shots = [] } = project.data;
 const { Content } = await render(project);
+/* A preview that is still to come has nothing to read yet. */
+const reading = soon ? undefined : readingTime(`${summary}\n\n${project.body}`, shots.length);
 
 /* Its share card (scripts/og.mjs draws one per project) and what search engines read: an article
    about the project, by Aryan, with the code it describes. */
@@ -93,14 +97,22 @@ const schema = [
               <dd>{monthRange(start, end)}</dd>
             </div>
             {
-              team && (
+              reading && (
                 <div>
+                  <dt>Reading time</dt>
+                  <dd>{reading}</dd>
+                </div>
+              )
+            }
+            {
+              team && (
+                <div class="fact--wide">
                   <dt>Team</dt>
                   <dd>{team}</dd>
                 </div>
               )
             }
-            <div class:list={{ "fact--wide": team }}>
+            <div class="fact--wide">
               <dt>{soon || design ? "Planned stack" : "Built with"}</dt>
               <dd>{toolList(stack)}</dd>
             </div>
@@ -271,9 +283,14 @@ const schema = [
       transform: none;
     }
   }
+  /* When and the reading time share a row, the two short facts; the rest take a row each. */
   .facts {
     display: grid;
-    gap: var(--s-4);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-4) var(--gutter);
+  }
+  .fact--wide {
+    grid-column: 1 / -1;
   }
   dt {
     font-size: var(--step--1);
@@ -364,17 +381,9 @@ const schema = [
       margin-top: 0;
     }
     .facts {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      column-gap: var(--gutter);
       padding-bottom: var(--s-6);
       margin-bottom: var(--s-6);
       border-bottom: 1px solid var(--line-2);
-    }
-    /* Two by two, "View it on GitHub" broke over two lines with its mark beside neither, so Code
-       takes a row of its own; with a team beside When, so does Built with, rather than sitting
-       beside an empty cell. */
-    .fact--wide {
-      grid-column: 1 / -1;
     }
     .pinned-wrap {
       position: fixed;

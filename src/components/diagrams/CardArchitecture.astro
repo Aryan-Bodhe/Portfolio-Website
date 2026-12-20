@@ -1,0 +1,82 @@
+---
+/**
+ * The card servicing agent's architecture, redrawn from Aryan's hackathon design in the site's
+ * diagram style (diagram.css): the signed-in session and the scope guard in front, the agent's
+ * parts as tiles (the model talks and extracts; the workflow, the policy engine and the gated
+ * tools decide and act), then what it calls on: the bank's services, storage, and the experts it
+ * hands cases to. The experts are yellow: the one part of the system that waits on a person.
+ */
+import "./diagram.css";
+---
+
+<figure class="diagram">
+  <ol class="flow">
+    <li class="node">
+      <span class="node-title">The card member’s signed-&#8288;in session</span>
+      In the bank’s website or app, so the agent needs no sign-&#8288;in of its own
+    </li>
+    <li class="edge">Through the API gateway</li>
+    <li class="node">
+      <span class="node-title">Scope guard</span>
+      A small model call: is this one of the three requests? A mixed request is split into its parts; anything else gets a polite no
+    </li>
+    <li class="edge">In-&#8288;scope requests</li>
+    <li class="group">
+      <p class="group-label">The agent</p>
+      <ul class="tiles">
+        <li class="node">
+          <span class="node-title">The model</span>
+          Holds the conversation, asks for what’s missing and extracts the details as typed fields
+        </li>
+        <li class="node node--strong">
+          <span class="node-title">The workflow</span>
+          Fixed steps in LangGraph, with the state saved after each one
+        </li>
+        <li class="node node--strong">
+          <span class="node-title">The policy engine</span>
+          Eligibility and risk, as rules in code
+        </li>
+        <li class="node node--strong">
+          <span class="node-title">Tools</span>
+          Reads are open to the model; anything that changes an account waits for the policy engine’s yes
+        </li>
+        <li class="node">
+          <span class="node-title">Interventions</span>
+          Safety checks that watch every step of a run
+        </li>
+        <li class="node">
+          <span class="node-title">Context</span>
+          The conversation so far, and account data cached in Redis
+        </li>
+      </ul>
+    </li>
+    <li class="edge">Calls on</li>
+    <li>
+      <ul class="split">
+        <li class="branch">
+          <p class="branch-label">The bank’s services</p>
+          <div class="node">Identity, account history, card management and credit</div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">Storage</p>
+          <div class="node">The audit ledger on S3, conversation history, the cache and a knowledge base of past cases</div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">People</p>
+          <div class="node node--gate">
+            <span class="node-title">The bank’s experts</span>
+            Take over a case, with the whole conversation attached
+          </div>
+        </li>
+      </ul>
+    </li>
+  </ol>
+  <div class="notes">
+    <p class="branch-label">Watching it run</p>
+    <ul>
+      <li>LangSmith traces every run: the model’s decisions, tool calls and approvals</li>
+      <li>Request metrics and the card member’s feedback, to track how many requests close first time</li>
+    </ul>
+  </div>
+  <figcaption>The architecture. The model sits inside the agent, not over it: the workflow, the rules and the gated tools decide what happens to an account.</figcaption>
+</figure>

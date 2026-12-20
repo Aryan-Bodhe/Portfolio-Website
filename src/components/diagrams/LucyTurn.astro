@@ -1,0 +1,55 @@
+---
+/**
+ * One turn in Lucy, from the code (lucy/cli/app.py, lucy/agent/*): the prompt goes to the agent,
+ * which loops through tool calls until it has an answer; the editor, the shell and the Python REPL
+ * wait for a yes (yellow: the one thing here waiting on a person); then the answer and its usage
+ * line, and what every turn leaves behind. Real text in HTML, not a picture, so it reads at any
+ * width and a screen reader can follow it as a list. Its look is diagram.css, shared by every diagram.
+ */
+import "./diagram.css";
+---
+
+<figure class="diagram">
+  <ol class="flow">
+    <li class="node">You ask for something in the terminal.</li>
+    <li class="edge">The prompt, with the folder, date and time zone added</li>
+    <li class="group">
+      <p class="group-label">The agent loop, until it has an answer</p>
+      <ol class="flow">
+        <li class="node node--strong">
+          <span class="node-title">The agent</span>
+          GPT-&#8288;5.4-&#8288;mini on Strands Agents, with the system prompt and one skill
+        </li>
+        <li class="edge">Asks for a tool</li>
+        <li class="split split--lead">
+          <div class="branch">
+            <p class="branch-label">Editor, shell, Python REPL</p>
+            <div class="node node--gate">
+              <span class="node-title">Waits for your yes</span>
+              Yes and it runs. No and it doesn’t, and the agent is told.
+            </div>
+          </div>
+          <div class="branch">
+            <p class="branch-label">Clock, hand-&#8288;off, skills</p>
+            <div class="node">Runs straight away</div>
+          </div>
+        </li>
+        <li class="edge edge--back">The result goes back to the agent</li>
+      </ol>
+    </li>
+    <li class="edge">The answer</li>
+    <li class="node">
+      The reply, then one line: tokens in and out, time, context used, and what the turn cost
+    </li>
+  </ol>
+  <div class="notes">
+    <p class="branch-label">Every turn is written down</p>
+    <ul>
+      <li>The conversation, in the session’s own folder</li>
+      <li>Tokens and cost, added to the session’s totals by model</li>
+      <li>Logs tagged with the session and the request</li>
+      <li>If you turn it on, a trace in LangSmith: one thread per session</li>
+    </ul>
+  </div>
+  <figcaption>One turn in Lucy. On the first prompt of a session, a separate agent with no tools also writes the session’s title.</figcaption>
+</figure>

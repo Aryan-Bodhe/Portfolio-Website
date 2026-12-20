@@ -1,0 +1,35 @@
+---
+/**
+ * NovaPlay's one window, from finding something to watching it, from the code
+ * (interface/browser_panel.py, utils/adblocker.py, core/torrent_engine.py,
+ * interface/file_explorer.py with core/scanner.py, interface/player/): the browser tab hands magnet
+ * links to the torrent engine, downloads land in a folder the library scans, and the library opens
+ * files in a player tab. Real text in HTML, in the shared diagram style (diagram.css).
+ */
+import "./diagram.css";
+---
+
+<figure class="diagram">
+  <ol class="flow">
+    <li class="node">
+      <span class="node-title">A browser tab</span>
+      Chromium inside the app, with bookmarks, and NovaPlay’s own ad blocker checking every request a page makes
+    </li>
+    <li class="edge">A magnet link goes to the torrent engine instead of the page</li>
+    <li class="node node--strong">
+      <span class="node-title">The torrent engine</span>
+      libtorrent, running in the background so you can keep watching; the downloads panel updates every second
+    </li>
+    <li class="edge">Saved to the download folder</li>
+    <li class="node">
+      <span class="node-title">The library</span>
+      Folders you choose, the download folder among them, scanned on a background thread, with series sorted into seasons and episodes
+    </li>
+    <li class="edge">Pick something to watch</li>
+    <li class="node node--strong">
+      <span class="node-title">A player tab</span>
+      VLC’s engine in a new interface: audio delay, audio and subtitle tracks, subtitle files, and fullscreen with controls that get out of the way
+    </li>
+  </ol>
+  <figcaption>From finding something to watching it, in one window. Files already on disk start at the library, and players and pages are tabs, so several can be open at once.</figcaption>
+</figure>

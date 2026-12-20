@@ -1,0 +1,160 @@
+/*
+ * The shared look of a case study's diagrams (src/components/diagrams/*.astro): boxes and
+ * labelled arrows in real text, read top to bottom, so a diagram reads at any width and a screen
+ * reader follows it as a list. Every rule sits under .diagram, so these names can't reach the rest
+ * of the site. Monochrome, as the site is; yellow marks only a step waiting on a person.
+ *
+ * .flow        a list of steps, top to bottom: nodes, with an edge (a labelled arrow) between
+ * .node        a box: --strong for the step the diagram is about, --gate for one waiting on a person
+ * .edge        an arrow down the left with its label beside it; --back points up (a result returning)
+ * .group       a dashed box round steps that belong together, with a .group-label
+ * .split       branches side by side once the column is wide enough, each a .branch
+ * .tiles       parts of one whole, two to a row once the column is wide enough
+ * .notes       a ruled list under the flow, for what the steps leave behind
+ */
+.diagram {
+  margin-block: var(--s-7);
+  container-type: inline-size;
+}
+
+.diagram .flow {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.diagram .node {
+  margin: 0;
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-surface);
+  background: var(--surface);
+  font-size: var(--step--1);
+  line-height: var(--step--1-lh);
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+.diagram .node-title {
+  display: block;
+  color: var(--ink);
+  font-weight: var(--w-control);
+}
+.diagram .node--strong {
+  border-color: var(--line-ui);
+}
+/* Waiting on a person: the signal colour's one job. */
+.diagram .node--gate {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: var(--on-signal);
+}
+.diagram .node--gate .node-title {
+  color: var(--on-signal);
+}
+
+/* A connector: a line down the left with an arrowhead at its foot, its label beside it. */
+.diagram .edge {
+  position: relative;
+  margin-left: var(--s-5);
+  padding: var(--s-3) 0 var(--s-3) var(--s-4);
+  border-left: 1px solid var(--line-ui);
+  font-size: var(--step--1);
+  line-height: var(--step--1-lh);
+  color: var(--ink-3);
+}
+.diagram .edge::after {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--s-1) - 0.5px);
+  bottom: 0;
+  border: var(--s-1) solid transparent;
+  border-bottom: 0;
+  border-top: var(--s-2) solid var(--line-ui);
+}
+.diagram .edge--back::after {
+  top: 0;
+  bottom: auto;
+  border-top: 0;
+  border-bottom: var(--s-2) solid var(--line-ui);
+}
+
+.diagram .group {
+  padding: var(--s-4);
+  border: 1px dashed var(--line-ui);
+  border-radius: var(--r-media);
+}
+.diagram .group-label,
+.diagram .branch-label {
+  margin: 0 0 var(--s-3);
+  font-size: var(--step--1);
+  line-height: var(--step--1-lh);
+  font-weight: var(--w-meta);
+  color: var(--ink-3);
+}
+
+.diagram .split {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0;
+  padding: var(--s-3) 0 0;
+  list-style: none;
+}
+@container (min-width: 32rem) {
+  .diagram .split {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+  .diagram .split--lead {
+    grid-template-columns: 3fr 2fr;
+  }
+}
+
+.diagram .tiles {
+  display: grid;
+  gap: var(--s-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container (min-width: 32rem) {
+  .diagram .tiles {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.diagram .branch .node + .node {
+  margin-top: var(--s-3);
+}
+
+.diagram .notes {
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-2);
+}
+.diagram .notes ul {
+  display: grid;
+  gap: var(--s-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--step--1);
+  line-height: var(--step--1-lh);
+  color: var(--ink-2);
+}
+@container (min-width: 32rem) {
+  .diagram .notes ul {
+    grid-template-columns: 1fr 1fr;
+    column-gap: var(--s-5);
+  }
+}
+
+.diagram figcaption {
+  margin-top: var(--s-4);
+  font-size: var(--step--1);
+  line-height: var(--step--1-lh);
+  color: var(--ink-3);
+  text-wrap: pretty;
+}

@@ -2,11 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import { readdirSync, readFileSync } from "node:fs";
 
 // What search engines and link previews read. The head is the same on every screen, so this runs once.
-const projects = readdirSync("src/content/projects")
-  .filter((f) => f.endsWith(".md"))
-  .map((f) => f.replace(/\.md$/, ""));
+// A case study is Markdown, or MDX when it places a diagram in its text.
+const files = readdirSync("src/content/projects").filter((f) => /\.mdx?$/.test(f));
+const projects = files.map((f) => f.replace(/\.mdx?$/, ""));
 /** Projects with no public code (no `repo` in their frontmatter): the card servicing agent, a design. */
-const noCode = new Set(projects.filter((slug) => !/^repo: /m.test(readFileSync(`src/content/projects/${slug}.md`, "utf8"))));
+const noCode = new Set(files.filter((f) => !/^repo: /m.test(readFileSync(`src/content/projects/${f}`, "utf8"))).map((f) => f.replace(/\.mdx?$/, "")));
 
 const locs = (xml: string) => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
 const meta = (page: Page, property: string) => page.locator(`meta[property="${property}"]`);

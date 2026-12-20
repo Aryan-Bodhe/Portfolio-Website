@@ -786,6 +786,16 @@ test.describe("missing pages", () => {
 });
 
 test.describe("pages", () => {
+  test("All projects gives each case study's reading time beside its dates", async ({ page }) => {
+    await page.goto("/projects");
+    const rows = page.locator(".rows .text");
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+    for (let i = 0; i < count; i++) {
+      await expect(rows.nth(i).locator(".when")).toHaveText(/\d{4}.*\d+\s*min read/);
+    }
+  });
+
   test("desktop: on All projects, each wheel notch or key press brings the next project in whole", async ({ page, isMobile }) => {
     test.skip(isMobile, "phones keep plain momentum scrolling");
     await page.goto("/projects");
@@ -1220,6 +1230,8 @@ test.describe("case studies", () => {
       await expect(page.locator("main .head a.btn")).toHaveAttribute("href", "/projects/");
       await expect(page.getByRole("link", { name: "View it on GitHub" })).toHaveAttribute("href", /^https:\/\/github\.com\/Aryan-Bodhe\//);
       await expect(page.locator(".facts")).toContainText("Built with");
+      // How long the write-up takes, beside when the project ran.
+      await expect(page.locator(".facts")).toContainText(/Reading time\s*\d+\s*min/);
       await expect(page.getByRole("navigation", { name: "Next project" }).locator("a")).toHaveAttribute("href", `/projects/${nextOf(slug)}/`);
       expect(errors).toEqual([]);
     });
@@ -1291,7 +1303,7 @@ test.describe("case studies", () => {
   });
 
   test("real screens from a project end its write-up, each described", async ({ page }) => {
-    await page.goto("/projects/flight-pricing");
+    await page.goto("/projects/equation-solver");
     const region = page.getByRole("region", { name: "Screens from the project" });
     // In the write-up's column, after its last paragraph, not a second header.
     await expect(page.locator(".story").getByRole("region", { name: "Screens from the project" })).toHaveCount(1);
@@ -1302,12 +1314,36 @@ test.describe("case studies", () => {
     }
   });
 
+  test("a case study's diagrams and screens sit in its text, each described", async ({ page }) => {
+    const withScreens = ["lucy", "flight-pricing", "novaplay"];
+    for (const slug of [...withScreens, "ball-tree", "equation-solver"]) {
+      await page.goto(`/projects/${slug}`);
+      const prose = page.locator(".story .prose");
+      await expect(prose.locator("figure.diagram").first()).toBeVisible();
+      const shots = prose.locator("figure.shot-figure");
+      if (withScreens.includes(slug)) expect(await shots.count()).toBeGreaterThan(0);
+      for (const figure of await shots.all()) {
+        expect((await figure.locator("img").getAttribute("alt"))?.length).toBeGreaterThan(40);
+        await expect(figure.locator("figcaption")).not.toBeEmpty();
+      }
+    }
+  });
+
   test("no case study has serious accessibility violations", async ({ page }) => {
     for (const slug of slugs) {
       await page.goto(`/projects/${slug}`);
       const results = await new AxeBuilder({ page }).analyze();
       const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
       expect(serious.map((v) => `${slug} ${v.id}: ${v.nodes.length}`)).toEqual([]);
+    }
+  });
+
+  // A diagram's hidden data table once widened flight pricing past the screen.
+  test("no case study scrolls sideways", async ({ page }) => {
+    for (const slug of slugs) {
+      await page.goto(`/projects/${slug}/`);
+      const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(wide, `${slug} scrolls sideways`).toBe(0);
     }
   });
 });
