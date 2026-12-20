@@ -902,7 +902,9 @@ test.describe("pages", () => {
       await expect(page.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects/");
       await expect(robots).toHaveAttribute("content", "noindex");
     } else {
-      await expect(robots).toHaveCount(0);
+      // Indexable pages carry robots too (max-image-preview), just never noindex.
+      await expect(robots).not.toHaveAttribute("content", /noindex/);
+      await expect(page.locator(".entry a").first()).toHaveAttribute("href", /^\/journal\/[\w-]+\/$/);
     }
     await page.goto("/");
     const nav = await pagesNav(page);

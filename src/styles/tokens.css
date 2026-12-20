@@ -62,6 +62,9 @@
   --wdth-marquee: 125%;
 
   --measure: 68ch;
+  /* A story's column, at the entry's larger size: in Mona Sans a ch is a wide zero, so 68ch runs
+     to about 88 characters a line; 33em keeps a story near 70. */
+  --measure-story: 33em;
 
   /* Space (4px base) */
   --s-1: 0.25rem;

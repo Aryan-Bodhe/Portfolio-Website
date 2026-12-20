@@ -133,7 +133,7 @@ const schema = [
   }
   /* Long-form reading: a size up from the site's body text, in one column. */
   .body {
-    max-width: var(--measure);
+    max-width: var(--measure-story);
     margin-top: var(--s-8);
     font-size: var(--step-1);
     line-height: var(--step-0-lh);
@@ -150,7 +150,11 @@ const schema = [
     border-left: 2px solid var(--line-2);
     color: var(--ink);
   }
+  /* Full column width, its height from its own proportions (the width and height Astro writes
+     reserve the box; without height: auto the capped width squashed the picture). */
   .body :global(img) {
+    width: 100%;
+    height: auto;
     border-radius: var(--r-surface);
   }
   .neighbours {

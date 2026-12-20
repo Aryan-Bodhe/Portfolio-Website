@@ -1221,6 +1221,37 @@ Later:
 
 **Checks:** `astro check` 0/0/0, the build, and Playwright (counts in the PR). Screens are in `.screens/r91` (every case study, All projects and the journal, at 1440 and 390).
 
+## The first journal entry: making this site (20 Dec 2026)
+Branch `phase2/journal-making-of`, on top of `phase2/content-pass` (PR #22), which gives journal entries their reading time. Aryan asked for the journal's first entry to be the making of this site, written by Claude in an engaging, story-like voice rather than the case studies' technical one. He wants the journal looking as it should, so he can show it to people.
+
+- **The entry:** `src/content/journal/making-this-site.md`, published (no `draft`).
+  - It's written in Aryan's first person. It says he built the site with Claude Code and directed it, which is true, and the decisions it credits to him are his.
+  - **Its story:** why he wanted a site of his own; a brief of things not to do; one colour that means "waiting on a person"; treating the agent like a system (rules, handoff, a PR per change, tests, the blind critic); the critic's rounds 7–9 disagreeing about the phone art; the console (with a screenshot of its booking run) and the parked hero clips; launch and the friends' reviews; the aurora; what stayed his.
+  - Every fact comes from this file, `docs/design.md`, `docs/hero-video-brief.md` and the git log.
+  - It names no friend or teammate, and no company but LinkedIn, Cloudflare and Anthropic.
+- **Length:** about 1,045 words and one screenshot, which reads as 5 minutes at the journal's pace (230 a minute, plus 15 seconds for the picture). Adding about 45 words tips it to the next step, 10 minutes.
+- **The list with an entry in it** shows for the first time. Two side effects:
+  - the header's Journal link now leads somewhere real;
+  - the journal test's published branch, never run before, expected no robots tag at all, but indexable pages carry `max-image-preview`. It now checks for no `noindex`, and that the entry links with a trailing slash.
+- **Blind critique (r92), and what came of it:**
+  - Applied:
+    - **Lines ran to about 88 characters.** Mona Sans's `ch` is a wide zero, so `68ch` is wider than it sounds. The entry's column is now `--measure-story` (33em, about 70).
+    - **The entry was a wall of grey text that described the yellow without showing it.** A screenshot of the console's booking run now sits under the paragraph about it, with the yellow approval in frame. Images in an entry also got `height: auto`, since their capped width had squashed them.
+    - **Stock lines:** the summary's "the code was the easy part", "wasn't a clever prompt. It was…", "taste stops being something you can hand off" and "learn exactly once" are rewritten or cut.
+    - **The middle read like a product tour:** the Lucy aside, which needed an explanation, and the sky's performance numbers are cut.
+    - **Grammar:** the mail sentence's "which" pointed at the computer.
+    - **The yellow was explained three times;** now it's explained once, plus the ending.
+  - Declined:
+    - **The title as a label:** the journal's own template asks for a title that says what happened, not a teaser.
+    - **Subheads wrapping early on phones:** they are balanced (`text-wrap: balance`) by design.
+  - For Aryan: the list's subtitle (below).
+  - Later: case studies run to about 90 characters a line too, at `--measure` (`68ch`). Bringing them near 70 is a site-wide change, so it gets its own branch.
+- **For Aryan:**
+  - read it for voice;
+  - whether to name Claude Code;
+  - a cover photo, if he wants one (the schema takes `cover`);
+  - the journal's intro says it is for "what has happened outside the work", and this first entry is about work. The critique flagged the clash. The entry's last paragraph names it; changing the subtitle (for example, "outside the case studies") is his call.
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1235,7 +1266,7 @@ Later:
 3. **Claude:** the rest of the art pass (Lucy's and the journal's are done); page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, project demo videos.
-6. **Next (20 Dec):** the content pass is done (above). Then the home page's content, and the first journal entry: the making of this site, in a story-like voice.
+6. **Next (20 Dec):** the content pass (PR #22) and the first journal entry (above) are done. Next, the home page's content: Aryan will say what to change. Then the fixes listed in `FIXES.md` in the Lucy and NovaPlay repos, and the Lucy screens retaken after them.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**
