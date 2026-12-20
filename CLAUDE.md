@@ -18,7 +18,7 @@ Sources of truth:
   - `phase2/experience-section`
   - `chore/ci`
 - **Keep each PR to one concern,** small enough to review in one sitting. Fill in `.github/pull_request_template.md`.
-- **Before asking to push**, make sure all of these pass:
+- **Before asking to push**, make sure all of these pass (GitHub runs the first three again on every PR and every push to `main`: `.github/workflows/checks.yml`, the "Checks" tick on a PR):
   - `npx astro check`: 0 errors, 0 warnings, 0 hints.
   - `npm run build`: completes.
   - `npx playwright test`: all pass. The mobile hover test is skipped by design.
