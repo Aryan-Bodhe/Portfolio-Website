@@ -5,10 +5,10 @@
  *
  * The front is the entry's cover photo, full bleed, with a postmark, and across its foot a line in
  * the hand over a word or two in big block letters filled with the same photo, brighter, like the
- * old large-letter cards ("Greetings from" the place, or the entry's own words). Hover it, or tab to
- * it, and it turns over to the writing side in the site's dark: the summary in Monaspace Radon, a
- * stamp cut from the photo, the postmark again and the address lines. Its title, date and reading
- * time sit under it.
+ * old large-letter cards ("Greetings from" the place, or the entry's own words). Where something
+ * can hover, hover it or tab to it and it turns over to the writing side in the site's dark: the
+ * summary in Monaspace Radon, a stamp cut from the photo, the postmark again and the address lines.
+ * Its title, date and reading time sit under it.
  *
  * The card is a picture of the entry, hidden from screen readers: the link is named by its title,
  * and the summary follows it as text, read aloud everywhere and shown where nothing can hover.
@@ -107,9 +107,13 @@ const waves = [6, 18, 30, 42];
 <p class="summary">{summary}</p>
 
 <style>
+  /* Not selectable: on an iPhone a long press selected the whole card, and painted it in the
+     selection's yellow. */
   .postcard {
     display: block;
     border-radius: var(--r-surface);
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* The card: a 3 by 2 postcard, leaning a little, and measured in its own width (cqi), so it
@@ -138,20 +142,20 @@ const waves = [6, 18, 30, 42];
     -webkit-backface-visibility: hidden;
     box-shadow: 0 3cqi 5cqi -3cqi rgb(0 0 0 / 0.9);
   }
-  /* Turned over: by the pointer where there is one, by the keyboard anywhere. */
+  /* Turned over, by the pointer or the keyboard, only where something can hover. On a phone the
+     summary is printed under the card, and Safari's long press (its link preview) turned the card
+     over. */
   @media (hover: hover) {
-    .postcard:hover .card {
+    .postcard:is(:hover, :focus-visible) .card {
       rotate: 0deg;
     }
-    .postcard:hover .flip {
+    .postcard:is(:hover, :focus-visible) .flip {
       transform: rotateY(180deg);
     }
-  }
-  .postcard:focus-visible .card {
-    rotate: 0deg;
-  }
-  .postcard:focus-visible .flip {
-    transform: rotateY(180deg);
+    .postcard:is(:hover, :focus-visible) .back {
+      visibility: visible;
+      transition-delay: 0s;
+    }
   }
 
   /* The front: the photo, and the words across its foot. The big word sizes itself to fit. */
@@ -268,8 +272,13 @@ const waves = [6, 18, 30, 42];
     rotate: -12deg;
   }
 
-  /* The back: the writing side, in the site's dark. */
+  /* The back: the writing side, in the site's dark. Hidden while the card lies face up, so nothing
+     can show it through the front: Safari's long-press preview draws the card without 3D, ignores
+     backface-visibility, and showed the back, mirrored, over the front. It shows the moment the card
+     starts to turn, and hides once it has turned back. */
   .back {
+    visibility: hidden;
+    transition: visibility 0s linear var(--dur-flip);
     transform: rotateY(180deg);
     display: grid;
     grid-template-columns: 1.15fr 1fr;
@@ -408,6 +417,7 @@ const waves = [6, 18, 30, 42];
   @media (prefers-reduced-motion: reduce) {
     .card,
     .flip,
+    .back,
     .title {
       transition: none;
     }

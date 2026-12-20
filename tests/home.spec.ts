@@ -1003,16 +1003,31 @@ test.describe("pages", () => {
     // its big word draws its outline and shadow without a CSS filter: Safari drew only the last of a
     // chain of drop shadows, and on an iPhone the letters vanished into the photo
     for (const big of await first.locator(".big").all()) await expect(big).toHaveCSS("filter", "none");
+    // A long press on an iPhone selected the whole card in yellow, and Safari's link preview, drawn
+    // without 3D, showed the back mirrored over the front: the card isn't selectable, and its back
+    // is hidden while it lies face up.
+    await expect(first.locator(".postcard")).toHaveCSS("user-select", "none");
+    const back = first.locator(".back");
+    await expect(back).toHaveCSS("visibility", "hidden");
+    const turned = () => first.locator(".flip").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11);
+    expect(await turned()).toBeCloseTo(1);
     if (isMobile) {
-      // nothing to hover with: the summary is printed under the card
+      // nothing to hover with: the summary is printed under the card, and the card stays face up,
+      // even with focus
       await expect(first.locator(".summary")).toHaveCSS("position", "static");
       expect((await first.locator(".summary").boundingBox())!.height).toBeGreaterThan(20);
+      await first.locator(".postcard").focus();
+      expect(await turned()).toBeCloseTo(1);
+      await expect(back).toHaveCSS("visibility", "hidden");
     } else {
       await expect(first.locator(".summary")).toHaveCSS("position", "absolute");
-      const turned = () => first.locator(".flip").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11);
-      expect(await turned()).toBeCloseTo(1);
       await first.locator(".postcard").hover();
+      await expect(back).toHaveCSS("visibility", "visible");
       await expect.poll(turned).toBeCloseTo(-1);
+      // and it hides again only once the card is face up
+      await page.mouse.move(0, 0);
+      await expect.poll(turned).toBeCloseTo(1);
+      await expect(back).toHaveCSS("visibility", "hidden");
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
     const results = await new AxeBuilder({ page }).analyze();
