@@ -68,7 +68,8 @@ const waves = [6, 18, 30, 42];
           <text class="day" x="60" y="57">{stampDate(date)}</text>
           <text class="day" x="60" y="73">{date.getUTCFullYear()}</text>
         </svg>
-        <span class="big">{word}</span>
+        <span class="big edge">{word}</span>
+        {photo && <span class="big fill">{word}</span>}
         <span class="line">{line}</span>
       </div>
       <div class="face back">
@@ -185,9 +186,12 @@ const waves = [6, 18, 30, 42];
     inset: 0;
     background: linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.18) 48%, transparent 70%);
   }
-  /* The letters cut from the photo, aligned with it, a little brighter, with a white outline and a
-     shadow cast to the lower right. The outline is four drop shadows, not a text stroke, which in
-     Mona Sans traces each letter's overlapping parts. */
+  /* The big word, in two layers set exactly over each other. Under: the word in solid paper with a
+     stroke, its outer half the outline, and the shadow cast to the lower right. Over it: the same
+     word cut from the photo, aligned with it and a little brighter (a white wash in its background),
+     which covers the stroke's inner half, where Mona Sans's overlapping parts would show. No
+     filters: Safari drew only the last of a chain of drop shadows, and the letters vanished into
+     the photo on an iPhone. */
   .big {
     position: absolute;
     z-index: 1;
@@ -202,18 +206,25 @@ const waves = [6, 18, 30, 42];
     letter-spacing: 0.02em; /* a gap between the outlines, so no two letters merge on a phone */
     text-transform: uppercase;
     white-space: nowrap;
-    background: var(--photo) var(--pos) / cover;
+  }
+  .edge {
+    color: var(--paper);
+    -webkit-text-stroke: 0.56cqi var(--paper);
+    text-shadow: 0.9cqi 0.9cqi 0 rgb(0 0 0 / 0.7);
+  }
+  .fill {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.14) 0 0),
+      var(--photo) var(--pos) / cover;
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    filter: brightness(1.25) saturate(1.2) drop-shadow(0.28cqi 0 0 var(--paper)) drop-shadow(-0.28cqi 0 0 var(--paper))
-      drop-shadow(0 0.28cqi 0 var(--paper)) drop-shadow(0 -0.28cqi 0 var(--paper)) drop-shadow(0.9cqi 0.9cqi 0 rgb(0 0 0 / 0.7));
+    -webkit-text-fill-color: transparent;
   }
-  /* No photo: white letters on the dark card. */
-  .plain .big {
-    background: none;
+  /* No photo: white letters on the dark card, with their shadow. */
+  .plain .edge {
     color: var(--ink);
-    filter: drop-shadow(0.9cqi 0.9cqi 0 rgb(0 0 0 / 0.7));
+    -webkit-text-stroke: 0;
   }
   .line {
     position: absolute;

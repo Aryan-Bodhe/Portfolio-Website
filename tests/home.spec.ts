@@ -1000,6 +1000,9 @@ test.describe("pages", () => {
     await expect(first.locator(".card")).toHaveAttribute("aria-hidden", "true");
     const title = (await first.locator(".title").textContent())!.trim();
     await expect(first.getByRole("link")).toHaveAccessibleName(new RegExp(`^${title}`));
+    // its big word draws its outline and shadow without a CSS filter: Safari drew only the last of a
+    // chain of drop shadows, and on an iPhone the letters vanished into the photo
+    for (const big of await first.locator(".big").all()) await expect(big).toHaveCSS("filter", "none");
     if (isMobile) {
       // nothing to hover with: the summary is printed under the card
       await expect(first.locator(".summary")).toHaveCSS("position", "static");

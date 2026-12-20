@@ -15,6 +15,7 @@ Each entry is one Markdown file in `src/content/journal/`. The file name becomes
 - **summary** is one or two sentences, shown under the title in the list.
 - **draft: true** keeps an entry off the live site while you work on it. Remove the line, or set it to `false`, to publish.
 - **cover** is the photo on the front of the entry’s postcard in the list, as `cover: { src: ./photos/name.jpg, alt: "What the photo shows" }`, with the photo saved next to the entry. Add `position: "50% 30%"` if the crop cuts off what matters (across, then down). Without a cover the card is plain dark.
+- **signoff** is the closing line at the very end, over your signature: “Until next time,” unless you write another, as `signoff: "More soon,"`. Others that work: “Talk soon,”, “Take care,”, “Till then,”, “Cheers,”, “Signing off,”.
 - **postcard** is the words across the card’s front: a line in handwriting, then a word or two in big letters. It says “Greetings from” and the place unless you give it your own, as `postcard: { line: "Late nights at", word: "The desk" }`. Keep the big word short: the longer it is, the smaller the letters.
 
 ## The writing

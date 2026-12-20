@@ -88,6 +88,9 @@ const journal = defineCollection({
       /** The words across the postcard's front: a line in the hand, then a word or two in big letters.
           "Greetings from" and the place, unless the entry says otherwise ("Late nights at", "The desk"). */
       postcard: z.object({ line: z.string().optional(), word: z.string().optional() }).optional(),
+      /** The closing line over the signature at the end ("More soon,", "Take care,"). "Until next
+          time," unless the entry says otherwise. */
+      signoff: z.string().default("Until next time,"),
       draft: z.boolean().default(false),
     }),
 });
