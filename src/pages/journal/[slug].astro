@@ -75,7 +75,7 @@ const schema = [
     <div class="page">
       <div class="prose story">
         <Content />
-        <p class="signature"><span>Aryan</span></p>
+        <p class="signature"><span class="closing">Yours,</span><span class="name">Aryan</span></p>
       </div>
     </div>
 
@@ -341,18 +341,26 @@ const schema = [
     }
   }
 
-  /* Signed at the end, on the right, in the hand. */
+  /* Signed off at the end, on the right, in the hand, as a letter is: "Yours," and the name under
+     it, a little further right, the two leaning together. */
   .story .signature {
-    margin-top: 1.4em;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    margin-top: 1.6em;
     font-family: var(--font-hand);
-    font-size: 2.1em;
-    line-height: 1.4;
-    text-align: right;
+    line-height: 1.3;
     color: var(--ink);
-  }
-  .signature span {
-    display: inline-block;
     rotate: -4deg;
+    transform-origin: right center;
+  }
+  .closing {
+    margin-right: 2.6em;
+    font-size: 1.35em;
+    color: var(--ink-read);
+  }
+  .signature .name {
+    font-size: 2.1em;
   }
 
   /* The entries either side, as postcards. */

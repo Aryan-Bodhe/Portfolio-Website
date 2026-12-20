@@ -1,5 +1,5 @@
 /**
- * Scrolling on the home page and on All projects, when motion is welcome.
+ * Scrolling on the home page, All projects and the journal's list, when motion is welcome.
  *
  * Glides. An in-page link (the dock, the hero's buttons, the trace's actions) moves the page along
  * one curve, --ease-glide: it gathers speed, covers the distance fast, then slows into place. A
@@ -23,10 +23,12 @@
  *   notch made the proofs line judder). It stops at the frame's edge: the next gesture glides on,
  *   and so does scrolling on past the edge.
  * - Turning the wheel the other way during a glide turns the glide round.
- * Desktop blocks (All projects). The same, but the resting places are where a project comes wholly
- * into view: going down, the next project's foot just above the screen's foot (BLOCK_EDGE); going
- * up, the previous one's top just under the header's bar. So one notch or key press brings the next
- * project in whole, never half of it at the foot. The page's top and end are resting places too.
+ * Desktop blocks (All projects, the journal). The same, but the resting places are where a block
+ * comes wholly into view: going down, the next block's foot just above the screen's foot
+ * (BLOCK_EDGE); going up, the previous one's top just under the header's bar. So one notch or key
+ * press brings the next project, or the next row of postcards, in whole, never half of it at the
+ * foot. A block can be several elements, from the highest top to the lowest foot: a row of
+ * postcards, with its year when it's the year's first. The page's top and end are resting places too.
  * A trackpad, or a wheel that scrolls in fine steps, is left alone: the page scrolls natively under
  * it, everywhere. Its scrolling is already smooth and follows the finger, and a glide that runs on
  * while the finger is still moving feels like the page running away. Each gesture is judged by its
@@ -63,7 +65,7 @@ const GLIDE_MAX = 1400; // ...and no longer than this
  * A resting place: a frame's top, or for a frame taller than the screen, its end too; or a block's
  * top just under the header ("head") or its foot just above the screen's foot ("foot").
  */
-type Stop = { el: HTMLElement; edge: "top" | "end" | "head" | "foot" };
+type Stop = { el: HTMLElement | HTMLElement[]; edge: "top" | "end" | "head" | "foot" };
 type Glide = { kind: "glide"; dir: number; from: number; to: () => number; start: number; dur: number };
 /**
  * A carried-on glide: the page follows `to` as a spring, from the speed it had. Once scrolling has
@@ -149,11 +151,20 @@ function glideEase(): (x: number) => number {
   return n?.length === 4 ? bezier(n[0]!, n[1]!, n[2]!, n[3]!) : bezier(0.3, 0, 0.1, 1);
 }
 
-/** `blocks`: the page moves between these, as blocks (All projects), not between full-screen frames. */
-export function initGlide(blocks?: string): void {
+/**
+ * `blocks`: the page moves between these, as blocks, not between full-screen frames: a selector,
+ * one block to an element (All projects), or a function giving the blocks as groups of elements,
+ * measured again each time the page moves (the journal's rows, which change with the screen's width).
+ */
+export function initGlide(blocks?: string | (() => HTMLElement[][])): void {
   const root = document.documentElement;
   const frames = blocks ? [] : [...document.querySelectorAll<HTMLElement>("main > section, body > footer")];
-  const blockEls = blocks ? [...document.querySelectorAll<HTMLElement>(blocks)] : [];
+  const blockEls = (): HTMLElement[][] =>
+    typeof blocks === "function"
+      ? blocks()
+      : blocks
+        ? [...document.querySelectorAll<HTMLElement>(blocks)].map((el) => [el])
+        : [];
   const desktop = window.matchMedia("(hover: hover) and (pointer: fine)");
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const ease = glideEase();
@@ -166,8 +177,9 @@ export function initGlide(blocks?: string): void {
   // The header's bar comes back on any scroll up (Header.astro), so a block going up stops under it.
   const headerH = () => parseFloat(root.style.getPropertyValue("--header-h")) || 0;
   const placeOf = (s: Stop) => {
-    const top = topOf(s.el);
-    const foot = top + s.el.offsetHeight;
+    const els = Array.isArray(s.el) ? s.el : [s.el];
+    const top = Math.min(...els.map(topOf));
+    const foot = Math.max(...els.map((el) => topOf(el) + el.offsetHeight));
     if (s.edge === "head") return clampY(top - headerH() - BLOCK_EDGE);
     if (s.edge === "foot") return clampY(foot - window.innerHeight + BLOCK_EDGE);
     return clampY(s.edge === "top" ? top : foot - window.innerHeight);
@@ -336,7 +348,8 @@ export function initGlide(blocks?: string): void {
   });
 
   // ---- Desktop frames or blocks: the wheel and the scrolling keys ----
-  if (frames.length < 2 && blockEls.length < 2) return;
+  // Frames need two to move between; a block has the page's top and end either side of it.
+  if (blocks ? blockEls().length === 0 : frames.length < 2) return;
   const framed = () => desktop.matches && !reduce.matches;
 
   /**
@@ -346,13 +359,13 @@ export function initGlide(blocks?: string): void {
    * and by their top on the way up (`dir`), between the page's top and end.
    */
   const layout = (dir = 0) => {
-    if (blockEls.length) {
+    if (blocks) {
       const edges: Stop["edge"][] = dir > 0 ? ["foot"] : dir < 0 ? ["head"] : ["head", "foot"];
       const ends: Stop[] = [
         { el: root, edge: "top" },
         { el: root, edge: "end" },
       ];
-      const all = [...ends, ...blockEls.flatMap((el) => edges.map((edge): Stop => ({ el, edge })))];
+      const all = [...ends, ...blockEls().flatMap((el) => edges.map((edge): Stop => ({ el, edge })))];
       const stops = all.map((stop) => ({ y: placeOf(stop), stop })).sort((a, b) => a.y - b.y);
       return { stops, free: [] as { top: number; end: number }[] };
     }
@@ -374,7 +387,7 @@ export function initGlide(blocks?: string): void {
   const nextStop = (dir: number, y: number) => {
     const { stops } = layout(dir);
     // A block's resting place this close to where the page is would spend a gesture on nothing.
-    const near = blockEls.length ? BLOCK_EDGE : EDGE;
+    const near = blocks ? BLOCK_EDGE : EDGE;
     return dir > 0 ? stops.find((s) => s.y > y + near) : stops.findLast((s) => s.y < y - near);
   };
 

@@ -81,6 +81,25 @@ const order = new Map(entries.map((e, i) => [e.id, i]));
   </Footer>
 </Base>
 
+<script>
+  // On a desktop, one wheel notch or key press brings the next row of postcards wholly into view,
+  // its year with it when it's the year's first (glide.ts). Rows are read from where the cards sit,
+  // so they follow the screen's width: two cards to a row, or one.
+  import { initGlide } from "@/scripts/glide";
+  initGlide(() =>
+    [...document.querySelectorAll<HTMLElement>(".year")].flatMap((year) => {
+      const rows = new Map<number, HTMLElement[]>();
+      for (const entry of year.querySelectorAll<HTMLElement>(".entry")) {
+        const top = Math.round(entry.getBoundingClientRect().top);
+        rows.set(top, [...(rows.get(top) ?? []), entry]);
+      }
+      const [first, ...rest] = rows.values();
+      const title = year.querySelector<HTMLElement>(".year-title");
+      return first ? [title ? [title, ...first] : first, ...rest] : [];
+    }),
+  );
+</script>
+
 <style>
   /* The journal's art heads the list, from the top of the screen under the header, with the
      title just under its skyline; the cards start below, a little way into the first screen. */

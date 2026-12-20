@@ -1048,6 +1048,24 @@ test.describe("pages", () => {
     expect(await page.locator(".story h2, figcaption").evaluateAll((els) => els.filter((el) => el.textContent!.includes("\u00AD")).length)).toBe(0);
   });
 
+  test("desktop: on the journal, a wheel notch brings the next row of postcards in whole, its year with it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, 100);
+    expect(await restingY(page)).toBeGreaterThan(0);
+    const year = (await page.locator(".year-title").first().boundingBox())!;
+    const row = await page.locator(".year").first().locator(".entry").evaluateAll((els) =>
+      els.filter((el) => el.getBoundingClientRect().top === els[0]!.getBoundingClientRect().top).map((el) => el.getBoundingClientRect().bottom),
+    );
+    expect(year.y).toBeGreaterThanOrEqual(0);
+    for (const bottom of row) expect(bottom).toBeLessThanOrEqual(900);
+    // and back up to the top of the page
+    await page.keyboard.press("ArrowUp");
+    expect(await restingY(page)).toBe(0);
+  });
+
   test("every link to a page of the site ends in a slash, the address the page is served at", async ({ page }) => {
     // Cloudflare serves /projects/ and redirects /projects to it, which costs a round trip a click.
     for (const path of ["/", "/projects/", "/journal/", "/projects/lucy/", "/projects/card-servicing-agent/", "/nope"]) {
