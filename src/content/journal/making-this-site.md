@@ -2,6 +2,10 @@
 title: Making this site
 date: 2026-12-20
 summary: "I built this site in five days with an AI coding agent, and spent most of them deciding what it shouldn’t look like."
+cover:
+  src: ./making-this-site/cover.jpg
+  alt: "Lucy’s art from this site: a spiral of arcs, solid and dotted, round a white centre, with one yellow ring where a step waits for approval."
+postcard: { line: "Five days on", word: "This site" }
 ---
 
 It started on a Tuesday night in December, with an empty folder and a mildly embarrassing thought: the page that says the most about me online is a LinkedIn profile. LinkedIn chose how it looks, and it sits next to an ad.
@@ -30,7 +34,7 @@ By round nine it was calling the site designer-made, and it had started to disag
 
 On the home page there’s a console where an agent answers questions about my work. It’s scripted, and it says so: each question plays back the agent’s tool calls and its answer, built only from facts on this site. Ask whether I can build an agent for your team, and it ends by asking to book a call, then waits for you.
 
-![The console on the home page after the question “Can he build an agent for my team?”: three scripted tool calls, the answer “Yes. He has shipped this kind of agent.”, and a last step, book_call, marked with a yellow ring and waiting for approval, with buttons to approve and book or to copy the email address.](./making-this-site/ask-console.png)
+![The console on the home page after the question “Can he build an agent for my team?”: three scripted tool calls, the answer “Yes. He has shipped this kind of agent.”, and a last step, book_call, marked with a yellow ring and waiting for approval, with buttons to approve and book or to copy the email address.](./making-this-site/ask-console.png "The console on the home page, after “Can he build an agent for my team?”")
 
 For a while, the hero was going to show short AI-made clips of me in made-up scenes, such as paper planes in my room waiting for my signal. We got as far as the stills. Then I parked them. Every drawing here comes from my real work, and those were invented pictures of me. On a page that replaces LinkedIn, being believable counts for more than spectacle.
 

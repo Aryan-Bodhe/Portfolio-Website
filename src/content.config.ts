@@ -82,8 +82,12 @@ const journal = defineCollection({
       place: z.string().optional(),
       /** One or two sentences, shown in the list under the title. */
       summary: z.string(),
-      /** A photo at the top of the entry, with its description for screen readers. */
-      cover: z.object({ src: image(), alt: z.string() }).optional(),
+      /** The photo on the front of the entry's postcard in the list, with its description for screen
+          readers. `position` is where to keep in view when it's cropped ("50% 30%"; the middle by default). */
+      cover: z.object({ src: image(), alt: z.string(), position: z.string().optional() }).optional(),
+      /** The words across the postcard's front: a line in the hand, then a word or two in big letters.
+          "Greetings from" and the place, unless the entry says otherwise ("Late nights at", "The desk"). */
+      postcard: z.object({ line: z.string().optional(), word: z.string().optional() }).optional(),
       draft: z.boolean().default(false),
     }),
 });

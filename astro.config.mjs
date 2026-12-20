@@ -4,6 +4,7 @@ import mdx from "@astrojs/mdx";
 import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
 import { newTabLinks } from "./src/lib/new-tab-plugin.mjs";
+import { journalStory } from "./src/lib/journal-plugin.mjs";
 import { readdirSync, readFileSync } from "node:fs";
 
 // Placeholder until the domain is bought; update in src/config/site.ts too.
@@ -31,8 +32,9 @@ export default defineConfig({
   // land there. A static build writes a page that moves on at once and asks not to be indexed.
   redirects: { "/about": "/#about" },
   // Code blocks are set plain in Monaspace (docs/design.md): no syntax colours on a monochrome site.
-  // Links that leave the site open in a new tab (src/lib/links.ts).
-  markdown: { syntaxHighlight: false, processor: satteri({ hastPlugins: [newTabLinks] }) },
+  // Links that leave the site open in a new tab (src/lib/links.ts). Journal entries are typeset for
+  // reading: hyphens, the opening words, figures and polaroids (src/lib/journal-plugin.mjs).
+  markdown: { syntaxHighlight: false, processor: satteri({ hastPlugins: [newTabLinks, journalStory] }) },
   fonts: [
     {
       name: "Mona Sans",
@@ -62,6 +64,36 @@ export default defineConfig({
           { weight: 500, style: "normal", display: "swap", src: ["./src/assets/fonts/MonaspaceNeon-Medium-Latin.woff2"] },
         ],
       },
+    },
+    // The journal's own type (docs/design.md), loaded only on its pages: Alegreya sets the stories,
+    // La Belle Aurore is the hand on polaroids, postcards and the signature, and Monaspace Radon,
+    // Mona Sans's handwritten cousin, writes the back of each postcard.
+    {
+      name: "Alegreya",
+      cssVariable: "--font-alegreya",
+      provider: fontProviders.local(),
+      fallbacks: ["serif"],
+      options: {
+        variants: [
+          { weight: 400, style: "normal", display: "swap", src: ["./src/assets/fonts/Alegreya-Regular-Latin.woff2"] },
+          { weight: 400, style: "italic", display: "swap", src: ["./src/assets/fonts/Alegreya-Italic-Latin.woff2"] },
+          { weight: 500, style: "normal", display: "swap", src: ["./src/assets/fonts/Alegreya-Medium-Latin.woff2"] },
+        ],
+      },
+    },
+    {
+      name: "La Belle Aurore",
+      cssVariable: "--font-aurore",
+      provider: fontProviders.local(),
+      fallbacks: ["cursive"],
+      options: { variants: [{ weight: 400, style: "normal", display: "swap", src: ["./src/assets/fonts/LaBelleAurore-Regular-Latin.woff2"] }] },
+    },
+    {
+      name: "Monaspace Radon",
+      cssVariable: "--font-radon",
+      provider: fontProviders.local(),
+      fallbacks: ["monospace"],
+      options: { variants: [{ weight: 400, style: "normal", display: "swap", src: ["./src/assets/fonts/MonaspaceRadon-Regular-Latin.woff2"] }] },
     },
   ],
 });

@@ -4,12 +4,18 @@
  * colophon. The “Let’s talk” scene above it carries the calls to action, so the footer stays quiet.
  * Email copies the address (see src/scripts/copy-email.ts); the other links open in a new tab.
  * A page that uses someone else's work under a licence asking for credit (the journal's stars)
- * adds it to the colophon through the `credit` slot.
+ * adds it to the colophon through the `credit` slot, and a page set in more than Mona Sans names its
+ * faces with `faces`.
  */
 import Icon from "@/components/Icon.astro";
 import NewTab from "@/components/NewTab.astro";
 import { site } from "@/config/site";
 import { newTab } from "@/lib/links";
+interface Props {
+  /** The typefaces the colophon names. */
+  faces?: string;
+}
+const { faces = "Mona Sans" } = Astro.props;
 const year = new Date().getFullYear();
 ---
 
@@ -38,7 +44,7 @@ const year = new Date().getFullYear();
   </div>
   <div class="base t-meta">
     <p>© {year} {site.name}</p>
-    <p>Set in Mona Sans and built with Astro.<slot name="credit" /></p>
+    <p>Set in {faces} and built with Astro.<slot name="credit" /></p>
   </div>
 </footer>
 

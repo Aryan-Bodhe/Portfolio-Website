@@ -986,6 +986,68 @@ test.describe("pages", () => {
     await expect(page.locator(".night .skyline")).toHaveCSS("stroke-dashoffset", "0px");
   });
 
+  // The published entries, from the list (none until the first is up).
+  const journalLinks = async (page: Page) => {
+    await page.goto("/journal/");
+    return page.locator(".entry .postcard").evaluateAll((els) => els.map((el) => el.getAttribute("href")!));
+  };
+
+  test("journal: each entry is a postcard that turns over to its summary, named by its title", async ({ page, isMobile }) => {
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    const first = page.locator(".entry").first();
+    // the card is a picture of the entry: the link reads as the title, date and reading time
+    await expect(first.locator(".card")).toHaveAttribute("aria-hidden", "true");
+    const title = (await first.locator(".title").textContent())!.trim();
+    await expect(first.getByRole("link")).toHaveAccessibleName(new RegExp(`^${title}`));
+    if (isMobile) {
+      // nothing to hover with: the summary is printed under the card
+      await expect(first.locator(".summary")).toHaveCSS("position", "static");
+      expect((await first.locator(".summary").boundingBox())!.height).toBeGreaterThan(20);
+    } else {
+      await expect(first.locator(".summary")).toHaveCSS("position", "absolute");
+      const turned = () => first.locator(".flip").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11);
+      expect(await turned()).toBeCloseTo(1);
+      await first.locator(".postcard").hover();
+      await expect.poll(turned).toBeCloseTo(-1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test("journal: a story is read at 18px on any screen, justified where it's wide enough, with no serious accessibility violations", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sizes are set here, a phone's among them");
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    // Aryan's laptop at 100%, a big desktop (where the rest of the site scales up), and a phone
+    for (const [width, height] of [[1210, 643], [1920, 1200], [2560, 1440], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(links[0]);
+      const at = `${width} × ${height}`;
+      const p = page.locator(".story > p").first();
+      await expect(p, at).toHaveCSS("font-size", "18px");
+      await expect(p, at).toHaveCSS("text-align", width > 760 ? "justify" : "start");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+    }
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test("journal: hyphens are put in at build time, never inside a name, an address or a heading", async ({ page }) => {
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    await page.goto(links[0]);
+    const text = await page.locator(".story").evaluate((el) => el.textContent!);
+    expect(text).toContain("\u00AD");
+    // a capital after the first letter (LinkedIn), or a dot between letters (aryanbodhe.com)
+    const words = text.match(/[\p{L}\u00AD.]+/gu)!.filter((w) => w.includes("\u00AD"));
+    expect(words.filter((w) => /\p{Ll}\u00AD?\p{Lu}|\.\p{L}/u.test(w))).toEqual([]);
+    expect(await page.locator(".story h2, figcaption").evaluateAll((els) => els.filter((el) => el.textContent!.includes("\u00AD")).length)).toBe(0);
+  });
+
   test("every link to a page of the site ends in a slash, the address the page is served at", async ({ page }) => {
     // Cloudflare serves /projects/ and redirects /projects to it, which costs a round trip a click.
     for (const path of ["/", "/projects/", "/journal/", "/projects/lucy/", "/projects/card-servicing-agent/", "/nope"]) {

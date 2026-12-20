@@ -1,0 +1,18 @@
+---
+/**
+ * The journal's own fonts (docs/design.md), for Base's `head` slot on its pages only: Alegreya for
+ * the stories, La Belle Aurore for the hand, Monaspace Radon for the back of a postcard. A browser
+ * fetches a face only once text on the page uses it.
+ */
+import { Font } from "astro:assets";
+
+interface Props {
+  /** An entry's page: its story's regular face is fetched with the page, not after it. */
+  story?: boolean;
+}
+const { story = false } = Astro.props;
+---
+
+<Font cssVariable="--font-alegreya" preload={story ? [{ weight: 400, style: "normal" }] : false} />
+<Font cssVariable="--font-aurore" />
+<Font cssVariable="--font-radon" />
