@@ -1,0 +1,47 @@
+---
+title: Handwritten equation solver
+summary: "Write a polynomial by hand and get its roots, step by step: a CNN reads each character and SymPy does the algebra. It took third prize at IIT Hyderabad’s Innov-⁠AI-⁠thon."
+start: 2025-02-01
+end: 2025-03-01
+team: Team of three, which I led
+stack: [Python, PyTorch, OpenCV, SciPy, SymPy]
+repo: https://github.com/Aryan-Bodhe/Handwritten-Math-Equation-Solver
+art: solver
+shots:
+  - src: ../../assets/shots/equation-solver-result.png
+    alt: "A drawing canvas with x squared plus 5x plus 6 equals 0 written by hand, beside the ComputeX result panel: the equation, its factorised form (x + 2)(x + 3) = 0, and the solutions x = −3 and x = −2."
+    caption: "From the ComputeX demo, the canvas and the result side by side: a quadratic written by hand, then the equation the app read, its factorised form and both roots."
+---
+
+import SolverPipeline from "@/components/diagrams/SolverPipeline.astro";
+
+## The idea
+Our entry for Innov-&#8288;AI-&#8288;thon, the AI hackathon at Elan & Nvision, IIT Hyderabad’s festival: write an equation by hand and get the answer back with the working, not just the roots. We had a week.
+
+I led a team of three. I built the cleaning and the cutting into characters, and part of the rules that rebuild the equation. Leading meant the work around the model: finding training data and checking it for problems, testing what the model got wrong and working out how to improve it, and keeping the web version on track.
+
+<SolverPipeline />
+
+## Cleaning the image
+Handwriting rarely runs level. The cleaner outlines each character, fits a straight line through their centres and rotates the image by that line’s angle, so the writing sits flat. It then crops to the writing with a small margin and turns it black and white with Otsu’s method, which sets the cut-&#8288;off from the image’s own histogram, so it adapts to each photo’s ink and light.
+
+Each connected stroke then becomes one crop, read left to right, padded to a square and scaled to 32×32. Specks too small to be writing are dropped.
+
+## A smaller alphabet
+The model was the hard part. For most of the week it read single characters poorly: the first architecture wasn’t up to it, each training run took a long time, and a full set of handwritten letters and digits gave it look-&#8288;alikes such as T and 7 to confuse. So we narrowed the problem to what equations need, the ten digits, x and y, and the operators, 19 classes in all, and got that right first.
+
+The network that worked is small: three convolutional layers and two fully connected ones, trained with Adam. The learning rate came down from 0.01 to 0.001 when training kept overshooting. The breakthrough came with two days to go, and the rest of the pipeline was built in those two days.
+
+## Reading powers
+Our first exponent reader went by position: a character above the line’s centre was a power. It worked on neat writing, but when a line drifted up and down, the centre itself was wrong, and so was every call made from it. So we switched to a rule from the maths. In a polynomial written the usual way, coefficients come before the variable and powers after it, so a digit straight after the variable is its power: x2 reads as x², and 5x as 5 times x.
+
+An equals sign is two short bars, which the network reads as two minus signs, so two in a row become =, and a line with no = gets = 0. The rules also assume one variable: whichever letter the network reads most often becomes the variable everywhere, so a y misread for an x is put right.
+
+## Solving it
+SymPy does the algebra. The solver factorises the polynomial if it can and shows the factorised form. If it can’t, it tries the rational roots the coefficients allow, divides out the one that works, and solves what’s left. The answer comes back as steps, not just roots. This page’s artwork walks the same equation through the pipeline.
+
+## The result
+Third prize. The judges singled out its accuracy and the step-&#8288;by-&#8288;step working. My teammates also built a web version, ComputeX, where you draw on a canvas and the drawing goes through the same pipeline. It couldn’t be hosted publicly, but the screen below is from its demo.
+
+## If I built it again
+I’d read the line as a whole rather than one character at a time: a model that sees the layout, so powers and fractions come from where they sit, or a vision model that reads the line outright, with SymPy still doing the algebra and showing the working.

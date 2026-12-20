@@ -7,6 +7,7 @@
 import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import Footer from "@/components/Footer.astro";
+import { minRead, STORY_PACE } from "@/lib/reading";
 import JournalArt from "@/components/JournalArt.astro";
 import NewTab from "@/components/NewTab.astro";
 import Notice from "@/components/Notice.astro";
@@ -64,6 +65,7 @@ for (const e of entries) {
                       <p class="t-meta when">
                         <time datetime={e.data.date.toISOString().slice(0, 10)}>{dayAndMonth(e.data.date)}</time>
                         {e.data.place && <span>{e.data.place}</span>}
+                        <span>{minRead(`${e.data.summary}\n\n${e.body}`, e.data.cover ? 1 : 0, STORY_PACE)}</span>
                         {e.data.draft && <span class="draft">Draft</span>}
                       </p>
                       <h3 class="t-h3 title">

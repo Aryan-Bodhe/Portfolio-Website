@@ -1,0 +1,83 @@
+---
+title: Flight pricing model
+summary: "When to book a US flight, worked out from a public Kaggle dataset of Expedia fares (31 GB) with PySpark, statistical tests and a fare model."
+start: 2026-01-01
+end: 2026-04-01
+team: Team of five, a Business Analytics course project at IIT Hyderabad
+stack: [Python, PySpark, Parquet, pandas, statsmodels, isotree, scikit-learn, XGBoost, LightGBM, CatBoost, Dash, Plotly]
+repo: https://github.com/Aryan-Bodhe/Expedia-Flight-Pricing-Analysis
+art: routes
+carousel: true
+---
+
+import FlightPipeline from "@/components/diagrams/FlightPipeline.astro";
+import FareWindow from "@/components/diagrams/FareWindow.astro";
+import Shot from "@/components/Shot.astro";
+import allRoutes from "@/assets/shots/flight-all-routes.png";
+import layoverHubs from "@/assets/shots/flight-layover-hubs.png";
+
+## The question
+How are US domestic flights priced, and when should you book? Five of us worked from Expedia’s flight prices dataset on Kaggle: 31&nbsp;GB of CSV, 82&nbsp;million fares that searches on Expedia turned up between April and October 2022, between 16 major US airports.
+
+<FlightPipeline />
+
+## Getting 31 GB onto one machine
+pandas can’t hold 31&nbsp;GB, so I did the cleaning in PySpark, on one machine in local mode, 16 tasks at a time over 232 partitions.
+
+The raw data packs each itinerary’s legs into strings joined with `||`: departure and arrival times, airports, airlines, aircraft, distances and cabins. I split those into arrays, cast the numbers, with the literal text “None” read as missing first, and worked out what the data doesn’t say directly: the days between the search and the flight, the number of layovers, and the minutes spent waiting between legs. Durations arrive as ISO&nbsp;8601 text such as `PT2H29M`, so they’re parsed by pattern, with a missing hour or minute part read as zero. Dropping incomplete rows left 74.8&nbsp;million fares, saved as Parquet.
+
+From those I kept itineraries that are economy on every leg and drew a 1.1% random sample with a fixed seed: 821,337 fares, about 1&nbsp;GB in memory. That is small enough for pandas, the tests and every model.
+
+## Setting aside the odd fares
+I used an Extended Isolation Forest. An isolation forest finds outliers by cutting the data at random until every point stands alone: an ordinary fare sits in a crowd and takes many cuts to separate, while an odd one is cut off in a few. The extended version cuts at random angles instead of along one feature at a time, so it catches fares that are only strange in combination.
+
+It looked at the fare, the flight’s length and the days left before departure together: a high fare is normal for a long flight tomorrow but out of line for a short hop weeks away. The 2% it scored as most anomalous, 16,427 fares, were set aside. Removing them and tuning the models lifted CatBoost’s R² from 0.65 to 0.72 and cut its RMSE from $112 to&nbsp;$92.
+
+## What the data says
+I ran the three hypothesis tests, on the fares left after the filter.
+
+**Book about a month out.** Fares bottom out from about four weeks before departure and climb through the last fortnight. A regression that holds the flight’s length, its stops, the airline and the day of the week steady puts the cheapest point at about 38 days out, with prices rising faster the closer the flight gets.
+
+<FareWindow />
+
+**Non-stop usually isn’t dearer.** Across every fare, with the flight’s length, the booking window and the fare type held steady, flying non-stop added just $0.80, and not significantly (p&nbsp;=&nbsp;0.07). To look closer, I compared non-stop and connecting fares in 585 like-for-like scenarios: the same route, airline and fare type, with at least 30 fares on each side, using Welch’s t-test. In 85.6% of them, non-stop wasn’t significantly more expensive. In the other 84, it cost $34 more on average and up to $98, on American from Philadelphia to San Francisco. American charged that premium in a quarter of its scenarios and JetBlue in almost as many; Delta and Alaska in none.
+
+**Airlines price in tiers.** On the ten busiest routes, with the route, the booking window, the fare type, the length and the stops held steady, each airline sits at a clear distance from American:
+
+| Airline | Against American |
+|---|---|
+| Alaska | +$94 |
+| Delta | +$86 |
+| Sun Country | +$56 |
+| United | +$30 |
+| JetBlue | −$37 |
+| Frontier | −$122 |
+
+That squares with the non-stop test: Delta and Alaska charged no non-stop premium, but their fares sit higher across the board.
+
+## The model
+My teammates built the features and the models. The features include each airport’s average fare by month and by booking window, the month as a sine and a cosine, and combined features such as the cost of a long layover; a PCA screen trimmed 35 candidates to 32. Four tree ensembles were trained on 80% of the fares and tested on the rest, each tuned with a randomised search on a sample of the training set, so the search fit in memory.
+
+| Model | Test R² | Test RMSE |
+|---|---|---|
+| Random forest | 0.77 | $82.94 |
+| XGBoost | 0.74 | $87.73 |
+| LightGBM | 0.72 | $92.07 |
+| CatBoost | 0.72 | $91.75 |
+| Elastic net (linear) | 0.55 | $116.72 |
+
+The trees beat the linear model by a wide margin: flight data is full of features that move together, and errors that grow with the price. The random forest leaned most on the distance, then Basic Economy, the flight’s length and the number of layovers.
+
+## The map
+I built an interactive map in Dash and Plotly to see the network before modelling it. It has eight layers: every route, the top hubs, the busiest routes, each airline’s airports, routes by length of haul, the layover hubs, fares against the average for their distance, and flights by cabin. Legs flown 90 times or fewer are hidden, so the busy network isn’t lost in a tangle of one-off routes. The routes in this page’s artwork are drawn from its airport data.
+
+<Shot src={allRoutes} alt="A dark map of the United States crossed by thin teal lines between the airports, which are marked as red dots.">
+  Every route in the data. Airports grow with their traffic.
+</Shot>
+
+<Shot src={layoverHubs} alt="The map with five airports highlighted in yellow and labelled with their layover counts: Chicago O’Hare 58,122, Atlanta 53,916, Charlotte 40,790, Houston Bush 31,882 and Los Angeles 31,437.">
+  Where travellers change planes: Chicago O’Hare, Atlanta and Charlotte lead the layover hubs.
+</Shot>
+
+## If I picked it up again
+I’d model the whole price curve for a route over the days before departure, and test it on searches made after the ones it learned from. That is the question a traveller actually asks: given what fares look like today, will this one go up?

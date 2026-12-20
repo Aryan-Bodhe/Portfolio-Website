@@ -1,0 +1,232 @@
+---
+/**
+ * How the ball tree splits and how a search skips balls, drawn by running the project's own rules
+ * (lib/MedianSplitConstruction.cpp and lib/KNN.cpp in Ball-Trees-Project) on its two-moons
+ * dataset: the same 100 points as this page's artwork (scripts/data/moons-2d.csv).
+ *
+ * Left, the first split: the median m, the pivots P1 (farthest from m) and P2 (farthest from P1),
+ * each point on the side of its nearer pivot (filled or hollow), the root's ball dashed and the two
+ * children's balls solid. Right, a search for the 3 points nearest q against the four balls two
+ * levels down: the dashed ring reaches the fifth nearest, and a ball is skipped (dotted, its points
+ * dimmed) when d − r, the closest any of its points could be to q, is longer than that ring.
+ *
+ * Both panels share one viewport, so they're at the same scale. The circles are SVG and scale with
+ * the panel; the labels are HTML placed over it in percentages, so they keep the site's type size.
+ */
+import "./diagram.css";
+import moonsCsv from "../../../scripts/data/moons-2d.csv?raw";
+
+type P = { x: number; y: number };
+const points: P[] = moonsCsv
+  .trim()
+  .split(/\r?\n/)
+  .slice(1)
+  .map((row) => {
+    const [x, y] = row.split(",").map(Number);
+    return { x, y };
+  });
+
+const dist = (a: P, b: P) => Math.hypot(a.x - b.x, a.y - b.y);
+const median = (set: P[]): P => {
+  const mid = (values: number[]) => {
+    const v = [...values].sort((a, b) => a - b);
+    const k = v.length;
+    return k % 2 ? v[(k - 1) / 2] : (v[k / 2 - 1] + v[k / 2]) / 2;
+  };
+  return { x: mid(set.map((p) => p.x)), y: mid(set.map((p) => p.y)) };
+};
+const farthest = (set: P[], from: P) => set.reduce((best, p) => (dist(p, from) > dist(best, from) ? p : best), set[0]);
+const ball = (set: P[]) => {
+  const c = median(set);
+  return { c, r: dist(farthest(set, c), c), set };
+};
+const split = (set: P[]) => {
+  const m = median(set);
+  const p1 = farthest(set, m);
+  const p2 = farthest(set, p1);
+  const near: P[] = [];
+  const far: P[] = [];
+  for (const p of set) (dist(p, p1) <= dist(p, p2) ? near : far).push(p);
+  return { m, p1, p2, near, far };
+};
+
+/* The first split. */
+const root = ball(points);
+const first = split(points);
+const children = [ball(first.near), ball(first.far)];
+const nearSide = new Set(first.near);
+
+/* A search: the 5 nearest to q, tested against the balls two levels down. */
+const K = 3;
+const q: P = { x: 2.25, y: 0.65 };
+const nearest = new Set([...points].sort((a, b) => dist(a, q) - dist(b, q)).slice(0, K));
+const kth = Math.max(...[...nearest].map((p) => dist(p, q)));
+const leaves = [first.near, first.far].flatMap((set) => {
+  const s = split(set);
+  return [ball(s.near), ball(s.far)];
+});
+const tested = leaves.map((b) => ({ ...b, skipped: dist(q, b.c) - b.r > kth }));
+const skippedPoints = new Set(tested.filter((b) => b.skipped).flatMap((b) => b.set));
+const opened = tested.filter((b) => !b.skipped).length;
+const ordinal = (n: number) => ["zeroth", "first", "second", "third", "fourth", "fifth"][n] ?? `${n}th`;
+const word = (n: number) => ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"][n] ?? String(n);
+/* The skipped ball that came closest to being opened carries the d − r segment. */
+const closest = tested.filter((b) => b.skipped).sort((a, b) => dist(q, a.c) - a.r - (dist(q, b.c) - b.r))[0];
+const gap = dist(q, closest.c) - closest.r;
+const edge: P = {
+  x: q.x + ((closest.c.x - q.x) * gap) / dist(q, closest.c),
+  y: q.y + ((closest.c.y - q.y) * gap) / dist(q, closest.c),
+};
+
+/* One viewport for both panels, in data units, drawn at 100 SVG units to one data unit. */
+const view = { x: -1.5, y: -1.3, w: 4.2, h: 3.1 };
+const S = 100;
+const X = (x: number) => (x - view.x) * S;
+const Y = (y: number) => (view.y + view.h - y) * S;
+const at = (p: P) => `left: ${((p.x - view.x) / view.w) * 100}%; top: ${((view.y + view.h - p.y) / view.h) * 100}%`;
+const box = `0 0 ${view.w * S} ${view.h * S}`;
+const shape = `aspect-ratio: ${view.w} / ${view.h}`;
+---
+
+<figure class="diagram balls">
+  <div class="panels">
+    <div class="panel">
+      <p class="branch-label">The first split</p>
+      <div class="plot" style={shape} aria-hidden="true">
+        <svg viewBox={box}>
+          <circle class="ball ball--parent" cx={X(root.c.x)} cy={Y(root.c.y)} r={root.r * S} />
+          {children.map((b) => <circle class="ball" cx={X(b.c.x)} cy={Y(b.c.y)} r={b.r * S} />)}
+          <line class="reach" x1={X(first.p2.x)} y1={Y(first.p2.y)} x2={X(first.p1.x)} y2={Y(first.p1.y)} />
+          {points.map((p) => <circle class:list={["pt", { "pt--hollow": !nearSide.has(p) }]} cx={X(p.x)} cy={Y(p.y)} r="3.5" />)}
+          <circle class="pivot" cx={X(first.p1.x)} cy={Y(first.p1.y)} r="8" />
+          <circle class="pivot" cx={X(first.p2.x)} cy={Y(first.p2.y)} r="8" />
+          <path class="mark" d={`M${X(first.m.x) - 6} ${Y(first.m.y)}h12M${X(first.m.x)} ${Y(first.m.y) - 6}v12`} />
+        </svg>
+        <span class="label label--above" style={at(first.m)}>m</span>
+        <span class="label label--right" style={at(first.p1)}>P<sub>1</sub></span>
+        <span class="label label--left" style={at(first.p2)}>P<sub>2</sub></span>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="branch-label">A search for the {word(K)} points nearest q</p>
+      <div class="plot" style={shape} aria-hidden="true">
+        <svg viewBox={box}>
+          {tested.map((b) => <circle class:list={["ball", { "ball--skipped": b.skipped }]} cx={X(b.c.x)} cy={Y(b.c.y)} r={b.r * S} />)}
+          {
+            points.map((p) => (
+              <circle class:list={["pt", { "pt--dim": skippedPoints.has(p), "pt--found": nearest.has(p) }]} cx={X(p.x)} cy={Y(p.y)} r="3.5" />
+            ))
+          }
+          <circle class="ring" cx={X(q.x)} cy={Y(q.y)} r={kth * S} />
+          <line class="gap" x1={X(q.x)} y1={Y(q.y)} x2={X(edge.x)} y2={Y(edge.y)} />
+          <path class="mark mark--q" d={`M${X(q.x) - 7} ${Y(q.y)}h14M${X(q.x)} ${Y(q.y) - 7}v14`} />
+        </svg>
+        <span class="label label--right" style={at(q)}>q</span>
+        <span class="label label--left" style={at(edge)}>d&#8239;−&#8239;r</span>
+      </div>
+    </div>
+  </div>
+  <figcaption>
+    The first split, on this project’s two-&#8288;moons points: P<sub>1</sub> is the point farthest from the median m, and P<sub>2</sub> the point farthest from P<sub>1</sub>; each point joins the nearer pivot (filled or hollow), and each half gets its own ball. In the search, the dashed ring reaches q’s {ordinal(K)}-&#8288;nearest point so far. No point in a ball is closer to q than d&#8239;−&#8239;r, so {word(tested.length - opened)} of the {word(tested.length)} balls (dotted) are skipped unopened.
+  </figcaption>
+</figure>
+
+<style>
+  .panels {
+    display: grid;
+    gap: var(--s-6);
+  }
+  @container (min-width: 32rem) {
+    .panels {
+      grid-template-columns: 1fr 1fr;
+      gap: var(--s-5);
+    }
+  }
+  .plot {
+    position: relative;
+  }
+  .plot svg {
+    display: block;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    overflow: visible;
+  }
+  .ball {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 1.25;
+  }
+  .ball--parent {
+    stroke: var(--line-ui);
+    stroke-dasharray: 6 5;
+  }
+  .ball--skipped {
+    stroke: var(--line-ui);
+    stroke-dasharray: 1.5 5;
+    stroke-linecap: round;
+  }
+  .reach {
+    stroke: var(--line-ui);
+    stroke-width: 1.25;
+    stroke-dasharray: 1.5 5;
+    stroke-linecap: round;
+  }
+  /* A 2px canvas ring keeps neighbouring points apart. */
+  .pt {
+    fill: var(--ink-2);
+    stroke: var(--canvas);
+    stroke-width: 1.5;
+  }
+  .pt--hollow {
+    fill: var(--canvas);
+    stroke: var(--ink-2);
+    stroke-width: 1.25;
+  }
+  .pt--dim {
+    fill: var(--line-ui);
+  }
+  .pt--found {
+    fill: var(--ink);
+  }
+  .pivot {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .mark {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .ring {
+    fill: none;
+    stroke: var(--ink-2);
+    stroke-width: 1.25;
+    stroke-dasharray: 4 4;
+  }
+  .gap {
+    stroke: var(--ink);
+    stroke-width: 1.5;
+  }
+  .label {
+    position: absolute;
+    font-size: var(--step--1);
+    line-height: 1;
+    color: var(--ink);
+    white-space: nowrap;
+    /* A canvas backing, so a circle passing behind a label doesn't strike through it. */
+    padding: var(--s-1);
+    background: var(--canvas);
+    border-radius: var(--r-pill);
+  }
+  .label--right {
+    translate: var(--s-3) -50%;
+  }
+  .label--left {
+    translate: calc(-100% - var(--s-3)) -50%;
+  }
+  .label--above {
+    translate: -50% calc(-100% - var(--s-3));
+  }
+  
+</style>

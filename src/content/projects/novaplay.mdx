@@ -1,0 +1,49 @@
+---
+title: NovaPlay
+summary: "A desktop media player with its own browser and torrent client, so finding, downloading and watching happen in one app."
+start: 2026-02-01
+end: 2026-03-01
+stack: [Python, PyQt6, libVLC, QtWebEngine, libtorrent, guessit]
+repo: https://github.com/Aryan-Bodhe/NovaPlay
+art: pieces
+carousel: true
+---
+
+import NovaPlayFlow from "@/components/diagrams/NovaPlayFlow.astro";
+import Shot from "@/components/Shot.astro";
+import windowShot from "@/assets/shots/novaplay-window.png";
+
+## Why I built it
+In my college hostel, watching something meant switching between three apps: a browser to find it, Free Download Manager to fetch it and VLC to play it. I wanted one window for all three. VLC plays almost anything, but its interface has barely changed in years, so NovaPlay keeps VLC’s engine and puts a modern interface around it.
+
+It was also my first app built mostly with an AI coding assistant, to see how far that goes on a real desktop app.
+
+<NovaPlayFlow />
+
+## One window
+<Shot src={windowShot} alt="NovaPlay’s window with nothing playing: on the left a library panel listing four folders, two of them pinned; on the right a Player tab and a Google tab, with the NovaPlay logo in the empty player.">
+NovaPlay with nothing playing: the library on the left, pinned folders first, and a player tab beside a browser tab. Downloads and settings sit in the narrow bar at the far left.
+</Shot>
+
+The layout borrows from code editors: a narrow bar switches the side panel between the library and downloads, and players and web pages open as tabs. A link that would open a new window opens a tab instead, and keyboard shortcuts cover the tabs and playback.
+
+## The player
+libVLC decodes the video and draws it straight into a native surface inside the Qt window, so NovaPlay plays whatever VLC can. Around it sit the controls VLC keeps in menus: audio delay in 100&nbsp;ms steps, audio and subtitle tracks, loading a subtitle file, and volume past 100%.
+
+Fullscreen took two attempts. In a window, video played fine; in fullscreen, only the sound came through, over a black screen. The first fix rebuilt the video on a new fullscreen layer and jumped back to the same moment. The one that stuck leaves the video where it is: the whole window goes fullscreen, everything but the video hides, and the controls float above it in a translucent window of their own, since ordinary Qt widgets can’t draw over VLC’s surface. They hide after four seconds without the mouse moving.
+
+## Finding and fetching
+The browser is Chromium, through QtWebEngine, with a bookmarks bar and every page shown dark. Anything typed that isn’t an address becomes a Google search.
+
+NovaPlay has its own ad blocker. It reads nine public filter lists in the EasyList and uBlock Origin formats, cached for a day, and checks every request Chromium makes before it leaves the app. Plain domain rules sit in a set, matched by walking up the host’s parent domains; the rest compile to patterns. It also hides ad slots with CSS and blocks pop-&#8288;ups, apart from a short list of sign-&#8288;in and payment sites.
+
+A magnet link clicked on any page goes to the torrent engine rather than the browser. The engine runs libtorrent in the background, so watching carries on while it downloads. If libtorrent isn’t installed, NovaPlay still runs, with only torrents switched off. This page’s artwork is a torrent as libtorrent tracks it: pieces it has, pieces arriving and pieces still to&nbsp;come.
+
+## The library
+Pick folders and NovaPlay scans them on a background thread, so the window stays responsive while it works. guessit reads each file name for its season and episode, so a series folder shows up as seasons and episodes in order, and everything else as plain folders and files. Pinned folders stay at the top, and a refresh or a change in settings scans again.
+
+## What’s next
+- Subtitle timing, beside the audio delay.
+- Picking up unfinished downloads after a restart.
+- Asking before a link starts a download.
+- Further out: subtitles generated in any language, sharper low-&#8288;resolution video, and voices separated from background sound.

@@ -44,7 +44,7 @@ await page.addStyleTag({
 await shoot("public/og.png");
 
 mkdirSync("public/og", { recursive: true });
-const projects = readdirSync("src/content/projects").filter((f) => f.endsWith(".md")).map((f) => f.slice(0, -3));
+const projects = readdirSync("src/content/projects").filter((f) => /\.mdx?$/.test(f)).map((f) => f.replace(/\.mdx?$/, ""));
 for (const slug of projects) {
   await page.goto(`${base}/projects/${slug}/`, { waitUntil: "networkidle" });
   await page.addStyleTag({

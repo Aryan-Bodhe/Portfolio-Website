@@ -1,0 +1,71 @@
+---
+/**
+ * The card servicing agent's service workflow, redrawn from Aryan's hackathon design in the
+ * site's diagram style (diagram.css): redact and classify, gather what's missing, fetch the
+ * context each kind of request needs, check eligibility (declining there if it fails), score the
+ * risk, then one of two outcomes. Passing a case to a person is yellow: the one outcome that waits
+ * on a person.
+ */
+import "./diagram.css";
+---
+
+<figure class="diagram">
+  <ol class="flow">
+    <li class="node">
+      <span class="node-title">A request comes in</span>
+      Names, card numbers and other personal details are swapped for placeholders before the model sees them
+    </li>
+    <li class="edge">One of the three kinds?</li>
+    <li class="node">
+      <span class="node-title">Gather</span>
+      The agent asks for anything missing, then extracts the details as typed fields, checked against the bank’s records
+    </li>
+    <li class="edge">Fetched by kind</li>
+    <li>
+      <ul class="split">
+        <li class="branch">
+          <p class="branch-label">Fee reversal</p>
+          <div class="node">Profile, payment history, past fees and waivers</div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">Credit limit</p>
+          <div class="node">Profile, credit profile and spending patterns</div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">Replacement card</p>
+          <div class="node">Profile, the card’s status and history, and the delivery address</div>
+        </li>
+      </ul>
+    </li>
+    <li class="edge">Context in hand</li>
+    <li class="node node--strong">
+      <span class="node-title">Eligible?</span>
+      The policy engine checks the request against the bank’s rules. If it isn’t eligible, it’s declined there, with the reason in plain words
+    </li>
+    <li class="edge">Eligible</li>
+    <li class="node node--strong">
+      <span class="node-title">How risky?</span>
+      A risk score, from the bank’s own risk engine where it has one
+    </li>
+    <li class="edge">One of two outcomes</li>
+    <li>
+      <ul class="split">
+        <li class="branch">
+          <p class="branch-label">Low risk</p>
+          <div class="node">
+            <span class="node-title">Carried out</span>
+            A case ID, the change made through the bank’s API, and the card member told
+          </div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">High risk, or stuck</p>
+          <div class="node node--gate">
+            <span class="node-title">Passed to a person</span>
+            With the whole conversation as one record
+          </div>
+        </li>
+      </ul>
+    </li>
+  </ol>
+  <figcaption>How a request moves. A request the scope guard rejects gets a polite no; one whose account details can’t be fetched goes to a person. Every step is written to the audit ledger as it happens.</figcaption>
+</figure>

@@ -30,7 +30,7 @@ const experience = defineCollection({
  * Frontmatter feeds the projects carousel and the case study's header; the body is the case study.
  */
 const projects = defineCollection({
-  loader: glob({ pattern: "*.md", base: "./src/content/projects" }),
+  loader: glob({ pattern: "*.{md,mdx}", base: "./src/content/projects" }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),

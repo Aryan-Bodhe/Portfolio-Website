@@ -1,0 +1,46 @@
+---
+/**
+ * The flight pricing pipeline, from the notebooks (01. Dataset/second.ipynb and sampling.ipynb,
+ * 04. EDA/isolation_forest.ipynb, 05. Hypothesis Testing, 08. Non Linear Modelling, the Flightmap
+ * app): 31 GB of CSV cleaned in PySpark, sampled down to fit in memory, then three uses of the
+ * sample side by side. Real text in HTML, in the shared diagram style (diagram.css).
+ */
+import "./diagram.css";
+---
+
+<figure class="diagram">
+  <ol class="flow">
+    <li class="node">
+      <span class="node-title">Expedia fares on Kaggle</span>
+      31&nbsp;GB of CSV: 82.1&nbsp;million fares found by searches in 2022, one itinerary a row
+    </li>
+    <li class="edge">PySpark on one machine, 16 tasks at a time</li>
+    <li class="node node--strong">
+      <span class="node-title">Clean and unpack</span>
+      Incomplete rows dropped, 74.8&nbsp;million left. Each leg’s packed fields split apart, durations turned into minutes, and the days to departure, the layovers and the wait between legs worked out
+    </li>
+    <li class="edge">Saved as Parquet</li>
+    <li class="node node--strong">
+      <span class="node-title">Sample</span>
+      Economy only, a 1.1% random sample: 821,337 fares, small enough for one machine’s memory
+    </li>
+    <li class="edge">Used three ways</li>
+    <li>
+      <ul class="split">
+        <li class="branch">
+          <p class="branch-label">What the data says</p>
+          <div class="node">Outliers set aside, then three hypothesis tests: the booking window, the non-&#8288;stop premium and airline price tiers</div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">The fare model</p>
+          <div class="node">32 features, outliers set aside, then four tree ensembles, each tuned and tested on a held-&#8288;out fifth</div>
+        </li>
+        <li class="branch">
+          <p class="branch-label">The map</p>
+          <div class="node">An interactive map in Dash and Plotly, with eight layers over the route network</div>
+        </li>
+      </ul>
+    </li>
+  </ol>
+  <figcaption>The pipeline. I built the Spark stages, the outlier filter, the hypothesis tests and the map; teammates built the features and the models.</figcaption>
+</figure>

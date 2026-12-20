@@ -1,0 +1,45 @@
+---
+/**
+ * A real screen from a project, placed in a case study's text where the words describe it (in an
+ * .mdx case study), with a caption that says what it shows. Shown at its own size or the column's,
+ * whichever is smaller, so a narrow screenshot isn't blown up past its pixels. Its box is sized
+ * before it loads, so lazy loading never shifts the page.
+ */
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+}
+
+const { src, alt } = Astro.props;
+const widths = [...new Set([Math.min(700, src.width), Math.min(1400, src.width)])];
+---
+
+<figure class="shot-figure">
+  <Image class="shot" {src} {alt} {widths} sizes={`(min-width: 1024px) min(${src.width}px, 50vw), min(${src.width}px, 92vw)`} style={`--natural: ${src.width}px`} />
+  <figcaption><slot /></figcaption>
+</figure>
+
+<style>
+  .shot-figure {
+    margin-block: var(--s-7);
+  }
+  /* A definite width before the image loads, so its box (and the page below it) doesn't jump. */
+  .shot {
+    display: block;
+    width: 100%;
+    max-width: var(--natural);
+    height: auto;
+    border-radius: var(--r-surface);
+    background: var(--surface);
+  }
+  figcaption {
+    margin-top: var(--s-3);
+    text-wrap: pretty;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+</style>

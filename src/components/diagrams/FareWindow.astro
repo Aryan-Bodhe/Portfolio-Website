@@ -1,0 +1,174 @@
+---
+/**
+ * The average economy fare by how many days before departure it was found, from the hypothesis
+ * notebook's booking-window bins (05. Hypothesis Testing/hypotesting.ipynb cells 21–23, plotted in
+ * 00. Plots/h3_booking_window.png), on the 804,896 fares left after the outliers were set aside.
+ *
+ * One series, so no legend. Points joined by a line, left to right as departure nears, on a scale
+ * that starts at $320 rather than zero: a line chart's job is the shape, and from zero a 9% climb
+ * would look flat. The cheapest window and the last week carry their values; every point shows its
+ * own on hover, and the numbers are also a table for screen readers. Monochrome: the last week, the
+ * point of the chart, is in ink, the rest in grey.
+ */
+import "./diagram.css";
+import { WJ } from "@/lib/format";
+
+const windows = [
+  { days: "43+", fare: 331 },
+  { days: `29–${WJ}42`, fare: 331 },
+  { days: `22–${WJ}28`, fare: 338 },
+  { days: `15–${WJ}21`, fare: 341 },
+  { days: `8–${WJ}14`, fare: 350 },
+  { days: `0–${WJ}7`, fare: 362 },
+];
+const lo = 320;
+const hi = 370;
+/** The floor is drawn too, as the chart's baseline. */
+const ticks = [320, 330, 340, 350, 360];
+/** Height on the scale, 0 at the floor to 1 at the top. */
+const v = (fare: number) => (fare - lo) / (hi - lo);
+const x = (i: number) => ((i + 0.5) / windows.length) * 100;
+const points = windows.map((w, i) => `${x(i)},${(1 - v(w.fare)) * 100}`).join(" ");
+const cheapest = Math.min(...windows.map((w) => w.fare));
+---
+
+<figure class="diagram fares">
+  <!-- A table ignores the 1px width of .visually-hidden and would widen the page, so a div hides it. -->
+  <div class="visually-hidden">
+  <table>
+    <caption>Average economy fare by days before departure</caption>
+    <thead><tr><th scope="col">Days before departure</th><th scope="col">Average fare</th></tr></thead>
+    <tbody>
+      {windows.map((w) => <tr><th scope="row">{w.days}</th><td>${w.fare}</td></tr>)}
+    </tbody>
+  </table>
+  </div>
+
+  <div class="chart" aria-hidden="true">
+    <div class="plot">
+      {ticks.map((t) => <span class="tick" style={`--v: ${v(t)}`}><span class="tick-label">${t}</span></span>)}
+      <svg class="line" viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points={points} /></svg>
+      <ol class="points">
+        {
+          windows.map((w, i) => (
+            <li class:list={["point", { "point--last": i === windows.length - 1, "point--low": w.fare === cheapest && i === 1 }]} style={`--v: ${v(w.fare)}`}>
+              <span class="dot" />
+              <span class="value">${w.fare}</span>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+    <ol class="axis">
+      {windows.map((w) => <li>{w.days}</li>)}
+    </ol>
+    <p class="axis-title">Days before departure</p>
+  </div>
+  <figcaption>The average economy fare by how far ahead it was found. It bottoms out at $331 from about four weeks out, then climbs through the last fortnight: the final week averages $362, $31 (9.4%) more.</figcaption>
+</figure>
+
+<style>
+  .chart {
+    --plot-h: calc(var(--s-10) * 2);
+    padding-left: var(--s-7);
+  }
+  .plot {
+    position: relative;
+    height: var(--plot-h);
+  }
+  /* Recessive gridlines, each with its value at the left. */
+  .tick {
+    position: absolute;
+    inset-inline: 0;
+    bottom: calc(var(--v) * 100%);
+    border-top: 1px solid var(--line-2);
+  }
+  .tick-label {
+    position: absolute;
+    right: calc(100% + var(--s-2));
+    translate: 0 -50%;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+  .line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    overflow: visible;
+  }
+  .line polyline {
+    fill: none;
+    stroke: var(--ink-3);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round;
+  }
+  .points {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  /* Each point owns its whole column, so the hover target is far bigger than the dot. */
+  .point {
+    position: relative;
+  }
+  .dot {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--v) * 100%);
+    width: var(--s-3);
+    height: var(--s-3);
+    translate: -50% 50%;
+    border: 2px solid var(--canvas);
+    border-radius: var(--r-pill);
+    background: var(--ink-2);
+  }
+  .value {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--v) * 100% + var(--s-4));
+    translate: -50% 0;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    font-weight: var(--w-control);
+    color: var(--ink);
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity var(--dur-hover) var(--ease-out);
+  }
+  .point--last .dot {
+    width: var(--s-4);
+    height: var(--s-4);
+    background: var(--ink);
+  }
+  .point--last .value,
+  .point--low .value,
+  .point:hover .value {
+    opacity: 1;
+  }
+  .axis {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin: var(--s-3) 0 0;
+    padding: 0;
+    list-style: none;
+    text-align: center;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-2);
+  }
+  .axis-title {
+    margin-top: var(--s-2);
+    text-align: center;
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-3);
+  }
+</style>

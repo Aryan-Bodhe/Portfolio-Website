@@ -1,0 +1,111 @@
+---
+title: Lucy
+summary: "A modular coding agent harness for the terminal. It reads and edits code and runs commands, and it asks before anything that can change your machine."
+start: 2026-07-01
+pinned: true
+stack: [Python, Strands Agents, OpenAI API, LangSmith, OpenTelemetry, Rich]
+repo: https://github.com/Aryan-Bodhe/Lucy
+art: loop
+carousel: true
+---
+
+import LucyTurn from "@/components/diagrams/LucyTurn.astro";
+import Shot from "@/components/Shot.astro";
+import approval from "@/assets/shots/lucy-approval.png";
+import trace from "@/assets/shots/lucy-trace.png";
+import answer from "@/assets/shots/lucy-answer.png";
+import sessions from "@/assets/shots/lucy-sessions.png";
+import login from "@/assets/shots/lucy-login.png";
+import doctor from "@/assets/shots/lucy-doctor.png";
+
+## Why I built it
+After building an agent at Expedia, I wanted to go deeper into how agents are put together, on a real library ecosystem rather than hand-rolled glue. So I set out to build the kind of tool Claude Code and Codex are: a coding agent in the terminal, to learn what makes one hold up in daily use.
+
+The aim is a harness where the model, the tools and the skills are parts you can swap. Today it runs on GPT-&#8288;5.4-&#8288;mini: the newest model that follows instructions well at a price I can run every day. The full-size models cost too much for daily use, and older minis dropped in quality.
+
+## How a turn runs
+Each prompt goes to one agent, built on Strands Agents, with the working folder, the date and the time zone added, so it knows where it is and when. The date matters more than it sounds: without it, a model answers as if it were still its training year. The agent then loops. It asks for a tool, gets the result back and decides again, until it can answer.
+
+<LucyTurn />
+
+Here is one real turn, asking Lucy whether its own README is well written:
+
+<Shot src={trace} alt="A LangSmith trace of one turn: three event-loop cycles. The first holds a GPT-5.4-mini call of 3,236 tokens, then a shell run of 2.15 seconds and a skill read of 0.09 seconds. The second holds a call of 4,102 tokens, then the editor at 1.97 seconds. The third holds a final call of 5,184 tokens.">
+  The turn in LangSmith: three trips round the loop. The model finds the README with the shell and loads a skill, reads the file in the editor, then answers.
+</Shot>
+
+And the line Lucy printed under the answer:
+
+```text
+Input=12143 Output=379 Time=10.72s Context_used=1.24% Cost=$0.004074
+```
+
+## The approval gate
+My first version asked for approval the way many agents do: a hand-off tool, and a line in the system prompt telling the model to check with me before anything risky. It didn't hold. The model didn’t reliably ask at the moments that mattered, because an instruction in a prompt is a request, not a rule.
+
+So the gate moved into code. Strands runs a handler before every tool call, and Lucy’s checks the tool’s name: the editor, the shell and the Python REPL can’t run until you say yes. Say no and the agent is told it was refused, so it can try another way. The tools’ own consent prompts are switched off, so there is exactly one gate, and it’s Lucy’s.
+
+<Shot src={approval} alt="Lucy in the terminal, running the editor tool. A yellow box reads: Lucy wants to invoke a tool. Tool: editor. Command: view, then the path to AGENTS.md. Press Enter, y or yes to approve, or Escape, n or no to deny.">
+  The gate in the terminal: the tool and the exact command, waiting for a yes.
+</Shot>
+
+Two choices came with it. The gate works per tool, so even viewing a file waits for a yes: safe by default, and the next step is to let reads through while writes and commands still ask. And the agent calls one tool at a time. Strands can run tools in parallel, but approval boxes arriving together overlapped in the terminal interface, so parallel calls wait for the move to a Textual interface.
+
+## Skills instead of a longer prompt
+The system prompt goes with every request, so everything in it is paid for on every turn and crowds the context. Lucy keeps it short: a bare “hello” costs 3,042 input tokens, system prompt and tool definitions included. Specialist instructions live in Agent Skills, which the agent loads only when a task needs them. The first, `system-operations`, covers how to inspect a machine before changing it: which package manager it uses, whether a service is running, when `sudo` is warranted, and when to stop retrying and explain the error instead. A new workflow ships as a skill, without touching the agent.
+
+Strands lets the model drive the workflow, which made Lucy quick to build. The cost is that steering it takes instructions, and instructions cost tokens. For flows that must run the same way every time, I’d reach for a graph that enforces the steps, which is how I designed the [card servicing agent](/projects/card-servicing-agent/).
+
+## Counting tokens honestly
+Every answer ends with a usage line: tokens in and out, time, context used, and what the turn cost.
+
+<Shot src={answer} alt="Lucy in the terminal answering “check the Agents.md in this repo and tell me is it well written?”: yes, well written overall, with what works, the main drawbacks and a verdict. Under it, a rule with the usage line: Input=9782 Output=220 Time=2.58s Context_used=2.45% Cost=$0.002019.">
+  An answer in the terminal, with its usage line underneath.
+</Shot>
+
+Each session also keeps running totals by model, and `lucy sessions` lists past sessions with their titles and what each cost.
+
+<Shot src={sessions} alt="The output of lucy sessions: a list of saved sessions, each with its title, a short ID, its start time and date, and its cost, such as Repository README Review, 09:17 on 20 Dec 2026, $0.0164.">
+  Past sessions, each titled from its first prompt, with when it started and what it cost.
+</Shot>
+
+Getting that number right took a fix. Costs were climbing fast even on trivial prompts, so I worked one turn out by hand against the price list, and it didn’t match. Strands’ accumulated usage covers every call the agent has made since it was created, and Lucy was adding it to the session’s totals each turn, counting every earlier turn again. The meter now reads only the latest invocation, which still covers all of a turn’s model calls. Cached input is billed once, at the cache rate: OpenAI counts cached tokens inside the input count, so adding them on top would bill them twice.
+
+In the README turn traced above, the three model calls came to 12,522 tokens (3,236 + 4,102 + 5,184), exactly Lucy’s 12,143 in and 379 out. About 10,000 of those input tokens were read from OpenAI’s prompt cache at a tenth of the price, so the turn cost $0.0041 rather than about $0.011.
+
+## Tracing
+Tracing is off by default. `lucy tracing on` sends the agent’s OpenTelemetry spans to LangSmith, where each session is one thread of model calls, tool calls and token counts. Lucy tags every span with its session and request IDs as strings, because OpenTelemetry drops attribute values of other types without an error. It ignores `LANGSMITH_*` environment variables, so credentials exported for another project can never redirect its traces, and it tells you on screen whenever a session is being traced.
+
+## Built to be changed
+- The agent, the terminal interface, sessions and the command line are separate modules.
+- Each session belongs to the folder it started in and keeps its own transcript, usage and logs. A second agent, with no tools, titles the session from its first prompt, so that request never enters the coding agent’s history.
+- 229 tests run offline on every push, on Python 3.12, 3.13 and&nbsp;3.14.
+
+## What’s next
+- A Textual interface, so approvals can arrive in parallel.
+- A persistent shell, so `sudo` is granted once per session and the working folder carries over between commands.
+- Reads that pass the gate, while writes and commands still ask.
+- More model providers, including models running on your own machine.
+- Resuming a session where it left off. Transcripts keep the conversation’s text so far, not its tool calls.
+
+## Try it
+Needs Python 3.12 or newer and an OpenAI API key.
+
+```sh
+pipx install \
+  git+https://github.com/aryan-bodhe/lucy.git
+lucy login
+lucy
+```
+
+`lucy login` reads your key without echoing it, so a pasted key never shows on screen or in the terminal’s scrollback, and stores it encrypted in your operating system’s keychain, through Python’s keyring library, never in a plain config file. `lucy logout` deletes it.
+
+<Shot src={login} alt="The output of lucy login: a Lucy Setup box saying Lucy uses OpenAI with gpt-5.4-mini and needs an OpenAI API key, a link to create one, the prompt for the key with nothing shown after it, and Setup complete.">
+  Signing in: the key is pasted, but never shown.
+</Shot>
+
+`lucy doctor` checks the install in nine steps, from the Python version to the API key and tracing.
+
+<Shot src={doctor} alt="The output of lucy doctor: nine checks, each ticked: Lucy 1.0.0, Python 3.14.4, Git, the PATH, the logs folder, the internet connection, the API key, the environment and tracing, then a summary: 9 passed, Lucy is ready to use.">
+  What a successful install looks like: all nine checks pass.
+</Shot>
