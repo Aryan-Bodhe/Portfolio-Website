@@ -3,15 +3,15 @@
  * About, on the home page, and the only About: the /about page was folded in on 19 Dec, after a
  * friend's review found the header and the dock repeating each other (/about redirects here).
  * On the Experience grid: the title and the one photo of him (standing on a mountain ledge) on
- * columns 1–4, pinned there while the words go by on 6–12: who he is (src/data/about-intro.md),
- * what else he did at IIT (src/data/about.md), the languages he speaks, and his education, the
+ * columns 1–4, pinned there while the words go by on 6–12: who he is, in his words
+ * (src/data/about.md: how he got into agents, how he works, life away from the screen, then on to
+ * the journal), the languages he speaks, and his education, the
  * degree and the whole ledger of entrance-exam ranks, the IIT one first. The story /about told of
  * Expedia and Rainbow Money isn't repeated: Experience, just above, tells it. On phones the photo
  * is a square under the title, and the words follow.
  */
 import { Image } from "astro:assets";
-import { Content as Intro } from "@/data/about-intro.md";
-import { Content as More } from "@/data/about.md";
+import { Content as Words } from "@/data/about.md";
 import photo from "@/assets/photos/mountains.jpg";
 import { degree, ranks } from "@/data/education";
 
@@ -34,8 +34,7 @@ const languages = ["English (professional)", "Marathi (native)", "Hindi (fluent)
     </div>
     <div class="main">
       <div class="prose words">
-        <Intro />
-        <More />
+        <Words />
       </div>
       <dl class="facts">
         <div>

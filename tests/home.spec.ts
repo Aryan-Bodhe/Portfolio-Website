@@ -274,15 +274,17 @@ test.describe("home", () => {
     ]);
   });
 
-  test("about: the only About, the intro and what else he did, then his education and every rank", async ({ page }) => {
+  test("about: the only About, in his words, then his education and every rank", async ({ page }) => {
     const errors: string[] = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await page.goto("/");
     const about = page.locator("#about");
-    await expect(about.locator(".words p").first()).toContainText("I’m Aryan Bodhe");
-    await expect(about.locator(".words")).toContainText("TEDxIITHyderabad");
-    // Experience, just above, tells the Expedia and Rainbow Money story: not again here.
-    await expect(about.locator(".words")).not.toContainText("Expedia");
+    await expect(about.locator(".words p").first()).toContainText("I’m Aryan,");
+    // Experience, just above, tells COMET's story: About tells one of his own from there, without
+    // naming it again (Aryan, 20 Dec: COMET was told too often).
+    await expect(about.locator(".words")).not.toContainText("COMET");
+    // it ends by pointing to the journal, where the rest of the personal side goes
+    await expect(about.locator(".words p").last().getByRole("link", { name: "journal" })).toHaveAttribute("href", "/journal/");
     // One photo, the one of him standing on the mountain ledge.
     await expect(about.locator("img")).toHaveCount(1);
     await expect(about.locator("img.photo")).toHaveAttribute("alt", /mountain ledge/);

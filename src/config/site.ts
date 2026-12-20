@@ -13,7 +13,7 @@ export const site = {
   role: "AI engineer",
   url: "https://aryanbodhe.com", // bought 17 Dec 2026, on Cloudflare (also astro.config.mjs)
   description:
-    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He led the build of COMET at Expedia, an agent that monitors, diagnoses and safely remediates Airflow pipelines, and graduates from IIT Hyderabad in 2027.",
+    "Aryan Bodhe is an AI engineer who builds agents that ask before they act. He built COMET at Expedia, an agent that monitors, diagnoses and safely remediates Airflow pipelines, and graduates from IIT Hyderabad in 2027.",
   email: "aryan.bodhe.career@gmail.com",
   /** Cal.com booking link for a 30-minute call. Set it to null and the UI falls back to email. */
   calUrl: "https://cal.com/aryan-bodhe-ozwras/30min" as string | null,
@@ -54,7 +54,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "agents",
     headline: `I build AI agents that ask before they${NBSP}act.`,
-    sub: `I’m Aryan. I shipped one at Expedia, and I take on freelance agent builds alongside my final year at IIT${NBSP}Hyderabad.`,
+    sub: `I’m Aryan. My agents look things up on their own and wait for a person before they change anything. Final year at IIT${NBSP}Hyderabad, open to freelance${NBSP}builds.`,
     cta: { label: "See my projects", href: "#projects" },
     art: "loop",
     caption: "One session of my coding agent, Lucy, as a spiral: a lap per turn of its loop, the last one still waiting for approval.",
@@ -62,7 +62,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "comet",
     headline: `COMET diagnoses and fixes 106 Airflow${NBSP}pipelines.`,
-    sub: `I led its build at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
+    sub: `I built it at Expedia: about $0.10 a request, answers in roughly 15 seconds, and incident triage time down${NBSP}20%.`,
     cta: { label: "Read about COMET", href: "#experience" },
     art: "pipelines",
     caption: "COMET’s 106 pipelines as a field of graphs: one has failed, and COMET is diagnosing it.",
@@ -70,7 +70,7 @@ export const heroSlides: HeroSlide[] = [
   {
     id: "people",
     headline: `I build with the people who’ll use${NBSP}it.`,
-    sub: `On-call engineers at Expedia, the founders at Rainbow Money, a professor emailing his class. I start from their day, then ship what they${NBSP}need.`,
+    sub: `At Rainbow Money I worked with the founders on three planning tools that thousands of people use. I start with something rough, ship it early, and keep shipping until it’s what they${NBSP}need.`,
     cta: { label: "Let’s talk", href: "#contact" },
     art: "routes",
     caption: `US flight routes, drawn from the airport data in my flight-${WJ}pricing project.`,
