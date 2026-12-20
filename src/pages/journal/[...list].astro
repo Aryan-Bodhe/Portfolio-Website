@@ -1,18 +1,19 @@
 ---
 /**
- * The journal's list: every entry, newest first, under its year. Until the first entry is published
+ * The journal's list: every entry as a postcard, two to a row, newest first, under its year (docs/
+ * design.md, Journal). Until the first entry is published
  * (drafts count in `astro dev` and `make drafts`), the page says the stories are on their way, in
  * the 404's layout, and stays out of search results; the list replaces it by itself.
  */
-import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import Footer from "@/components/Footer.astro";
-import { minRead, STORY_PACE } from "@/lib/reading";
 import JournalArt from "@/components/JournalArt.astro";
+import JournalFonts from "@/components/JournalFonts.astro";
 import NewTab from "@/components/NewTab.astro";
 import Notice from "@/components/Notice.astro";
+import Postcard from "@/components/Postcard.astro";
 import { newTab } from "@/lib/links";
-import { journalEntries, dayAndMonth, type JournalEntry } from "@/lib/journal";
+import { journalEntries, type JournalEntry } from "@/lib/journal";
 
 export function getStaticPaths() {
   return [{ params: { list: undefined } }];
@@ -24,6 +25,8 @@ for (const e of entries) {
   const y = e.data.date.getUTCFullYear();
   years.set(y, [...(years.get(y) ?? []), e]);
 }
+// Each card's place in the whole list, for its tilt.
+const order = new Map(entries.map((e, i) => [e.id, i]));
 ---
 
 <Base
@@ -31,6 +34,7 @@ for (const e of entries) {
   description="Aryan Bodhe’s journal: what has happened outside the work, written down as it happens."
   noindex={entries.length === 0}
 >
+  <JournalFonts slot="head" />
   {
     entries.length === 0 ? (
       <Notice
@@ -57,21 +61,7 @@ for (const e of entries) {
                 <ol class="entries" role="list">
                   {list.map((e) => (
                     <li class="entry">
-                      {e.data.cover && (
-                        <a class="cover" href={`/journal/${e.id}/`} tabindex="-1" aria-hidden="true">
-                          <Image src={e.data.cover.src} alt="" widths={[640, 1200]} sizes="(min-width: 1024px) 50vw, 92vw" />
-                        </a>
-                      )}
-                      <p class="t-meta when">
-                        <time datetime={e.data.date.toISOString().slice(0, 10)}>{dayAndMonth(e.data.date)}</time>
-                        {e.data.place && <span>{e.data.place}</span>}
-                        <span>{minRead(`${e.data.summary}\n\n${e.body}`, e.data.cover ? 1 : 0, STORY_PACE)}</span>
-                        {e.data.draft && <span class="draft">Draft</span>}
-                      </p>
-                      <h3 class="t-h3 title">
-                        <a href={`/journal/${e.id}/`}>{e.data.title}</a>
-                      </h3>
-                      <p class="summary">{e.data.summary}</p>
+                      <Postcard entry={e} index={order.get(e.id)} />
                     </li>
                   ))}
                 </ol>
@@ -91,9 +81,28 @@ for (const e of entries) {
   </Footer>
 </Base>
 
+<script>
+  // On a desktop, one wheel notch or key press brings the next row of postcards wholly into view,
+  // its year with it when it's the year's first (glide.ts). Rows are read from where the cards sit,
+  // so they follow the screen's width: two cards to a row, or one.
+  import { initGlide } from "@/scripts/glide";
+  initGlide(() =>
+    [...document.querySelectorAll<HTMLElement>(".year")].flatMap((year) => {
+      const rows = new Map<number, HTMLElement[]>();
+      for (const entry of year.querySelectorAll<HTMLElement>(".entry")) {
+        const top = Math.round(entry.getBoundingClientRect().top);
+        rows.set(top, [...(rows.get(top) ?? []), entry]);
+      }
+      const [first, ...rest] = rows.values();
+      const title = year.querySelector<HTMLElement>(".year-title");
+      return first ? [title ? [title, ...first] : first, ...rest] : [];
+    }),
+  );
+</script>
+
 <style>
   /* The journal's art heads the list, from the top of the screen under the header, with the
-     title just under its skyline; the list starts below, a little way into the first screen. */
+     title just under its skyline; the cards start below, a little way into the first screen. */
   .head {
     display: flex;
     flex-direction: column;
@@ -113,102 +122,38 @@ for (const e of entries) {
     gap: var(--s-9);
     margin-block: var(--s-9) var(--scene-y);
   }
-  /* The year holds the left of the page and stays in view beside its entries. */
-  .year {
-    display: grid;
-    grid-template-columns: repeat(12, minmax(0, 1fr));
-    column-gap: var(--gutter);
-    align-items: start;
-  }
+  /* Each year a line across the page, its number at the start, then its postcards two to a row. */
   .year-title {
-    grid-column: 1 / span 4;
-    position: sticky;
-    top: max(var(--s-6), var(--header-clear));
+    display: flex;
+    align-items: center;
+    gap: var(--s-5);
     color: var(--ink-3);
-    transition: top var(--dur-reveal) var(--ease-out);
   }
-  @media (prefers-reduced-motion: reduce) {
-    .year-title {
-      transition: none;
-    }
+  .year-title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line-2);
   }
-  /* Entries on column 6, the line the case studies and Projects set their words on. */
   .entries {
-    grid-column: 6 / -1;
     display: grid;
-    gap: var(--s-7);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-9) var(--s-8);
+    margin-top: var(--s-7);
     list-style: none;
   }
-  /* The hairlines run to the column's end, like the footer's; the words keep to the measure. */
-  .entry > :not(.cover) {
-    max-width: var(--measure);
-  }
   .entry {
-    display: grid;
-    gap: var(--s-3);
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line-2);
-  }
-  /* An entry with a photo leads with it: the journal is where pictures carry the colour. */
-  .cover {
-    display: block;
-    margin-bottom: var(--s-3);
-    overflow: hidden;
-    border-radius: var(--r-surface);
-    background: var(--surface);
-  }
-  .cover :global(img) {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-    object-fit: cover;
-  }
-  .when {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: var(--s-4);
-  }
-  /* A draft waits on Aryan to publish it: the one place the signal colour marks writing. Only
-     drafts builds show it. */
-  .draft {
-    padding-inline: var(--s-2);
-    border-radius: var(--r-pill);
-    background: var(--signal);
-    color: var(--on-signal);
-  }
-  .title a {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.15em;
-    text-decoration-color: transparent;
-    transition: text-decoration-color var(--dur-hover) var(--ease-out);
-  }
-  @media (hover: hover) {
-    .title a:hover {
-      text-decoration-color: var(--ink);
-    }
-  }
-  .summary {
-    color: var(--ink-2);
-  }
-
-  @media (max-width: 1023px) {
-    .entries {
-      grid-column: 5 / -1;
-    }
+    position: relative;
   }
   @media (max-width: 767px) {
     .years {
       gap: var(--s-8);
       margin-top: var(--s-8);
     }
-    .year {
-      display: block;
-    }
-    .year-title {
-      position: static;
-      margin-bottom: var(--s-5);
+    .entries {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s-8);
+      margin-top: var(--s-6);
     }
   }
 </style>

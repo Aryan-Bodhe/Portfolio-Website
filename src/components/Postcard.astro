@@ -1,0 +1,425 @@
+---
+/**
+ * A journal entry as a postcard (docs/design.md, Journal): the list's item, and the way on at the
+ * foot of an entry.
+ *
+ * The front is the entry's cover photo, full bleed, with a postmark, and across its foot a line in
+ * the hand over a word or two in big block letters filled with the same photo, brighter, like the
+ * old large-letter cards ("Greetings from" the place, or the entry's own words). Where something
+ * can hover, hover it or tab to it and it turns over to the writing side in the site's dark: the
+ * summary in Monaspace Radon, a stamp cut from the photo, the postmark again and the address lines.
+ * Its title, date and reading time sit under it.
+ *
+ * The card is a picture of the entry, hidden from screen readers: the link is named by its title,
+ * and the summary follows it as text, read aloud everywhere and shown where nothing can hover.
+ * Needs the journal's fonts on the page (Base's `head` slot).
+ */
+import { Image, getImage } from "astro:assets";
+import { site } from "@/config/site";
+import { entryRead, fullDate, stampDate, type JournalEntry } from "@/lib/journal";
+
+interface Props {
+  entry: JournalEntry;
+  /** Its place in a row of cards, for its tilt: no two neighbours lean the same way. */
+  index?: number;
+  /** "h3" in the list, under its year; "p" where the page's outline has no place for it. */
+  heading?: "h3" | "p";
+  /** How wide the card shows, for the photo's sizes. */
+  sizes?: string;
+}
+
+const { entry, index = 0, heading: Heading = "h3", sizes = "(min-width: 1680px) 780px, (min-width: 768px) 46vw, 92vw" } = Astro.props;
+const { title, date, place, summary, cover, postcard, draft } = entry.data;
+const line = postcard?.line ?? "Greetings from";
+const word = postcard?.word ?? place ?? title;
+const href = `/journal/${entry.id}/`;
+const read = entryRead(entry);
+const host = new URL(site.url).host;
+// The big letters and the stamp share one copy of the photo, painted as a background.
+const photo = cover ? await getImage({ src: cover.src, width: 1000, format: "webp" }) : undefined;
+const TILTS = ["-1.1deg", "0.9deg", "0.7deg", "-0.9deg", "-0.8deg", "1deg"];
+// The big word's length in letters, the narrow ones (I, a space) counting for less and the wide
+// ones for more, so any word fills about the same share of the card.
+const WIDTHS: Record<string, number> = { I: 0.45, " ": 0.4, J: 0.8, M: 1.2, W: 1.3 };
+const length = [...word.toUpperCase()].reduce((sum, c) => sum + (WIDTHS[c] ?? 1), 0);
+const style = [
+  `--tilt: ${TILTS[index % TILTS.length]}`,
+  `--len: ${length}`,
+  `--pos: ${cover?.position ?? "50% 50%"}`,
+  photo ? `--photo: url("${photo.src}")` : "",
+]
+  .filter(Boolean)
+  .join("; ");
+const ring = (place ?? host).toUpperCase();
+const id = `postmark-${entry.id}`;
+const waves = [6, 18, 30, 42];
+---
+
+<a class="postcard" href={href}>
+  <div class="card" aria-hidden="true" {style}>
+    <div class="flip">
+      <div class="face front" class:list={{ plain: !photo }}>
+        {cover && <Image src={cover.src} alt="" widths={[640, 1000, 1400]} {sizes} />}
+        <svg class="postmark" viewBox="0 0 120 120">
+          <defs><path id={`${id}-front`} d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0" /></defs>
+          <circle cx="60" cy="60" r="54" stroke-width="2.2" />
+          <circle cx="60" cy="60" r="33" stroke-width="1.4" />
+          <text class="ring"><textPath href={`#${id}-front`}>{ring}</textPath></text>
+          <text class="day" x="60" y="57">{stampDate(date)}</text>
+          <text class="day" x="60" y="73">{date.getUTCFullYear()}</text>
+        </svg>
+        <span class="big edge">{word}</span>
+        {photo && <span class="big fill">{word}</span>}
+        <span class="line">{line}</span>
+      </div>
+      <div class="face back">
+        <div class="message">
+          <p>{summary}</p>
+          <span class="signature">Aryan</span>
+        </div>
+        <div class="address">
+          <div class="stamp"></div>
+          <svg class="postmark" viewBox="0 0 120 120">
+            <defs><path id={`${id}-back`} d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0" /></defs>
+            <circle cx="60" cy="60" r="54" stroke-width="2.2" />
+            <circle cx="60" cy="60" r="33" stroke-width="1.4" />
+            <text class="ring"><textPath href={`#${id}-back`}>{ring}</textPath></text>
+            <text class="day" x="60" y="57">{stampDate(date)}</text>
+            <text class="day" x="60" y="73">{date.getUTCFullYear()}</text>
+          </svg>
+          <svg class="waves" viewBox="0 0 160 44">
+            {waves.map((y) => <path d={`M0 ${y}q10-6 20 0t20 0 20 0 20 0 20 0 20 0 20 0 20 0`} />)}
+          </svg>
+          <span>To whoever’s reading</span>
+          <span>{host}/journal</span>
+          <span>{read}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <Heading class="title">{title}</Heading>
+  <span class="t-meta meta">
+    <time datetime={date.toISOString().slice(0, 10)}>{fullDate(date)}</time>
+    <span>{read}</span>
+    {draft && <span class="draft">Draft</span>}
+  </span>
+</a>
+<p class="summary">{summary}</p>
+
+<style>
+  /* Not selectable: on an iPhone a long press selected the whole card, and painted it in the
+     selection's yellow. */
+  .postcard {
+    display: block;
+    border-radius: var(--r-surface);
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* The card: a 3 by 2 postcard, leaning a little, and measured in its own width (cqi), so it
+     scales whole from a phone to a big screen. */
+  .card {
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    container-type: inline-size;
+    position: relative;
+    aspect-ratio: 3 / 2;
+    perspective: 1800px;
+    rotate: var(--tilt);
+    transition: rotate var(--dur-flip-settle) var(--ease-out);
+  }
+  .flip {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition: transform var(--dur-flip) var(--ease-in-out);
+  }
+  .face {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: 0.9cqi;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: 0 3cqi 5cqi -3cqi rgb(0 0 0 / 0.9);
+  }
+  /* Turned over, by the pointer or the keyboard, only where something can hover. On a phone the
+     summary is printed under the card, and Safari's long press (its link preview) turned the card
+     over. */
+  @media (hover: hover) {
+    .postcard:is(:hover, :focus-visible) .card {
+      rotate: 0deg;
+    }
+    .postcard:is(:hover, :focus-visible) .flip {
+      transform: rotateY(180deg);
+    }
+    .postcard:is(:hover, :focus-visible) .back {
+      visibility: visible;
+      transition-delay: 0s;
+    }
+  }
+
+  /* The front: the photo, and the words across its foot. The big word sizes itself to fit. */
+  .front {
+    /* the big word as large as fits: its letters run about 0.8 of their size wide, so it ends
+       near the card's right edge */
+    --fs: min(17cqi, calc(108cqi / var(--len)));
+    background: var(--surface-2) var(--grain);
+  }
+  .front :global(img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--pos);
+  }
+  /* its edge, so a dark photo still shows where the card ends on the black page */
+  .front::before {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--line-2);
+    pointer-events: none;
+  }
+  /* shade at the foot, under the words */
+  .front::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0.18) 48%, transparent 70%);
+  }
+  /* The big word, in two layers set exactly over each other. Under: the word in solid paper with a
+     stroke, its outer half the outline, and the shadow cast to the lower right. Over it: the same
+     word cut from the photo, aligned with it and a little brighter (a white wash in its background),
+     which covers the stroke's inner half, where Mona Sans's overlapping parts would show. No
+     filters: Safari drew only the last of a chain of drop shadows, and the letters vanished into
+     the photo on an iPhone. */
+  .big {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 0 5cqi 5.5cqi;
+    font-size: var(--fs);
+    line-height: 0.8;
+    font-weight: 820;
+    font-stretch: var(--wdth-marquee);
+    letter-spacing: 0.02em; /* a gap between the outlines, so no two letters merge on a phone */
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .edge {
+    color: var(--paper);
+    -webkit-text-stroke: 0.56cqi var(--paper);
+    text-shadow: 0.9cqi 0.9cqi 0 rgb(0 0 0 / 0.7);
+  }
+  .fill {
+    background:
+      linear-gradient(rgb(255 255 255 / 0.14) 0 0),
+      var(--photo) var(--pos) / cover;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+  /* No photo: white letters on the dark card, with their shadow. */
+  .plain .edge {
+    color: var(--ink);
+    -webkit-text-stroke: 0;
+  }
+  .line {
+    position: absolute;
+    z-index: 2;
+    left: 5.5cqi;
+    bottom: calc(5.5cqi + var(--fs) * 0.95); /* its descenders clear the big letters */
+    font-family: var(--font-hand);
+    font-size: 5.2cqi;
+    line-height: 1.2;
+    color: var(--ink);
+    rotate: -3deg;
+    transform-origin: left bottom;
+    text-shadow: 0 0.3cqi 1.4cqi rgb(0 0 0 / 0.6);
+  }
+  .postmark {
+    position: absolute;
+    z-index: 2;
+    fill: none;
+    stroke: currentColor;
+  }
+  .postmark text {
+    fill: currentColor;
+    stroke: none;
+    font-family: var(--font-sans);
+  }
+  .postmark .ring {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 1.6px;
+  }
+  .postmark .day {
+    font-size: 13px;
+    font-weight: 650;
+    text-anchor: middle;
+  }
+  .front .postmark {
+    top: 3.5cqi;
+    right: 4cqi;
+    width: 16cqi;
+    color: rgb(255 255 255 / 0.85);
+    rotate: -12deg;
+  }
+
+  /* The back: the writing side, in the site's dark. Hidden while the card lies face up, so nothing
+     can show it through the front: Safari's long-press preview draws the card without 3D, ignores
+     backface-visibility, and showed the back, mirrored, over the front. It shows the moment the card
+     starts to turn, and hides once it has turned back. */
+  .back {
+    visibility: hidden;
+    transition: visibility 0s linear var(--dur-flip);
+    transform: rotateY(180deg);
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 5cqi;
+    padding: 5cqi;
+    background: var(--surface-2) var(--grain);
+  }
+  .back::before {
+    content: "";
+    position: absolute;
+    top: 5cqi;
+    bottom: 5cqi;
+    left: 54%;
+    width: 1px;
+    background: var(--line-2);
+  }
+  .message {
+    display: flex;
+    flex-direction: column;
+    gap: 2cqi;
+    font-family: var(--font-postcard);
+    font-size: 2.9cqi;
+    line-height: 1.55;
+    color: var(--ink-read);
+  }
+  .signature {
+    margin-top: auto;
+    font-family: var(--font-signature);
+    font-size: 5.3cqi;
+    color: var(--ink);
+  }
+  .address {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3cqi;
+  }
+  .address > span {
+    display: block;
+    padding-bottom: 0.6cqi;
+    border-bottom: 1px solid var(--line-2);
+    font-family: var(--font-postcard);
+    font-size: 2.7cqi;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  /* A stamp cut from the photo: its edge perforated by a ring of holes punched with a mask. */
+  .stamp {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 13cqi;
+    aspect-ratio: 4 / 5;
+    padding: 1cqi;
+    background: var(--photo, var(--grain)) var(--pos) / cover content-box, var(--paper) border-box;
+    -webkit-mask:
+      radial-gradient(circle 0.55cqi at 0.55cqi 0.55cqi, #0000 97%, #000) -0.55cqi -0.55cqi / 1.6cqi 1.6cqi,
+      linear-gradient(#000 0 0) content-box;
+    mask:
+      radial-gradient(circle 0.55cqi at 0.55cqi 0.55cqi, #0000 97%, #000) -0.55cqi -0.55cqi / 1.6cqi 1.6cqi,
+      linear-gradient(#000 0 0) content-box;
+  }
+  .back .postmark {
+    top: 7cqi;
+    right: 9cqi;
+    width: 15cqi;
+    color: rgb(255 255 255 / 0.4);
+    rotate: 10deg;
+  }
+  .waves {
+    position: absolute;
+    top: 11cqi;
+    right: 22cqi;
+    width: 15cqi;
+    fill: none;
+    stroke: rgb(255 255 255 / 0.2);
+    stroke-width: 1.5;
+    rotate: 10deg;
+  }
+
+  /* Under the card: what it is and when. */
+  .title {
+    margin-top: var(--s-5);
+    font-size: var(--step-2);
+    line-height: var(--step-2-lh);
+    letter-spacing: var(--step-2-track);
+    font-weight: var(--w-display);
+    font-stretch: var(--wdth-h3);
+    text-wrap: balance;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.15em;
+    text-decoration-color: transparent;
+    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .postcard:hover .title {
+      text-decoration-color: var(--ink);
+    }
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: var(--s-4);
+    margin-top: var(--s-2);
+    color: var(--ink-2);
+  }
+  /* A draft waits on Aryan to publish it: the one place the signal colour marks writing. Only
+     drafts builds show it. */
+  .draft {
+    padding-inline: var(--s-2);
+    border-radius: var(--r-pill);
+    background: var(--signal);
+    color: var(--on-signal);
+  }
+  /* The summary is on the card's back. Where nothing can hover to turn it over, it's printed
+     under the title instead; elsewhere only screen readers hear it here. */
+  .summary {
+    margin-top: var(--s-3);
+    max-width: var(--measure);
+    color: var(--ink-2);
+  }
+  @media (hover: hover) {
+    .summary {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card,
+    .flip,
+    .back,
+    .title {
+      transition: none;
+    }
+  }
+</style>

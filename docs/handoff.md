@@ -1221,6 +1221,73 @@ Later:
 
 **Checks:** `astro check` 0/0/0, the build, and Playwright (counts in the PR). Screens are in `.screens/r91` (every case study, All projects and the journal, at 1440 and 390).
 
+## The first journal entry: making this site (20 Dec 2026)
+Branch `phase2/journal-making-of`, on top of `phase2/content-pass` (PR #22), which gives journal entries their reading time. Aryan asked for the journal's first entry to be the making of this site, written by Claude in an engaging, story-like voice rather than the case studies' technical one. He wants the journal looking as it should, so he can show it to people.
+
+- **The entry:** `src/content/journal/making-this-site.md`, published (no `draft`).
+  - It's written in Aryan's first person. It says he built the site with Claude Code and directed it, which is true, and the decisions it credits to him are his.
+  - **Its story:** why he wanted a site of his own; a brief of things not to do; one colour that means "waiting on a person"; treating the agent like a system (rules, handoff, a PR per change, tests, the blind critic); the critic's rounds 7–9 disagreeing about the phone art; the console (with a screenshot of its booking run) and the parked hero clips; launch and the friends' reviews; the aurora; what stayed his.
+  - Every fact comes from this file, `docs/design.md`, `docs/hero-video-brief.md` and the git log.
+  - It names no friend or teammate, and no company but LinkedIn, Cloudflare and Anthropic.
+- **Length:** about 1,045 words and one screenshot, which reads as 5 minutes at the journal's pace (230 a minute, plus 15 seconds for the picture). Adding about 45 words tips it to the next step, 10 minutes.
+- **The list with an entry in it** shows for the first time. Two side effects:
+  - the header's Journal link now leads somewhere real;
+  - the journal test's published branch, never run before, expected no robots tag at all, but indexable pages carry `max-image-preview`. It now checks for no `noindex`, and that the entry links with a trailing slash.
+- **Blind critique (r92), and what came of it:**
+  - Applied:
+    - **Lines ran to about 88 characters.** Mona Sans's `ch` is a wide zero, so `68ch` is wider than it sounds. The entry's column is now `--measure-story` (33em, about 70).
+    - **The entry was a wall of grey text that described the yellow without showing it.** A screenshot of the console's booking run now sits under the paragraph about it, with the yellow approval in frame. Images in an entry also got `height: auto`, since their capped width had squashed them.
+    - **Stock lines:** the summary's "the code was the easy part", "wasn't a clever prompt. It was…", "taste stops being something you can hand off" and "learn exactly once" are rewritten or cut.
+    - **The middle read like a product tour:** the Lucy aside, which needed an explanation, and the sky's performance numbers are cut.
+    - **Grammar:** the mail sentence's "which" pointed at the computer.
+    - **The yellow was explained three times;** now it's explained once, plus the ending.
+  - Declined:
+    - **The title as a label:** the journal's own template asks for a title that says what happened, not a teaser.
+    - **Subheads wrapping early on phones:** they are balanced (`text-wrap: balance`) by design.
+  - For Aryan: the list's subtitle (below).
+  - Later: case studies run to about 90 characters a line too, at `--measure` (`68ch`). Bringing them near 70 is a site-wide change, so it gets its own branch.
+- **For Aryan:**
+  - read it for voice;
+  - whether to name Claude Code;
+  - a cover photo, if he wants one (the schema takes `cover`);
+  - the journal's intro says it is for "what has happened outside the work", and this first entry is about work. The critique flagged the clash. The entry's last paragraph names it; changing the subtitle (for example, "outside the case studies") is his call.
+
+## The journal as postcards, and entries set for reading (20 Dec 2026)
+Branch `phase2/journal-postcards`, on top of `phase2/journal-making-of` (the first entry). Aryan asked for a journal that leans editorial and artistic rather than strictly professional: the linear list was "too boring", an entry "plain text on black". Three rounds of drafts (`local/drafts/journal-layouts/`, gitignored: A to E, then F and G, then H with a new entry) settled it, and his picks for the entry were "alegreya, 18, justified, soft, aurore". `docs/design.md` (Journal) has the full description.
+
+- **The list (H):** each entry is a postcard, two to a row under its year. The front is B's full-bleed photo with a postmark, plus G's big block letters cut from the photo under a line in the hand: "Greetings from" and the place, or the entry's own words (frontmatter `postcard: { line, word }`; the first entry's is "Five days on / This site", over Lucy's spiral). Hover or keyboard focus turns it over to the writing side: the summary in Monaspace Radon, a stamp cut from the photo, the postmark, the address lines and the signature. Title, date and reading time sit under it. On phones, where nothing hovers, the summary is printed under the title.
+- **An entry:** the sky with only words over it (Aryan: no cover or polaroid on the mountains), "No. 1" and the date, the title and summary in Alegreya, the byline. The story is Alegreya at 18px on every screen (Base's new `reading` prop keeps the big-screen scaling off the page, so only zoom changes it), justified from 761px, in `--ink-read` (#e3e3e3) with white headings. Sections are numbered from 1 in the margin, the opening has a drop cap with its first words in small capitals, and it is signed "Aryan" on the right. The entries either side follow as postcards.
+- **Hyphens at build time:** Chrome on Linux and Windows doesn't hyphenate (`hyphens: auto` did nothing on Aryan's laptop), and justified text without hyphens opens gaps. `src/lib/journal-plugin.mjs`, a Sätteri plugin for journal Markdown only, puts in soft hyphens (`hyphen` package, British patterns), never in a name like LinkedIn, an address, a heading or a caption. The same plugin wraps the opening words and turns pictures into figures.
+- **Pictures:** `![alt](./x.jpg "Caption")` is a figure with a caption (the console screenshot now has one). `"Polaroid: …"` makes a polaroid, for personal photos of people only: in the side margins on a wide screen, in the column with the words round it under 1180px, centred on phones. Every picture now gets `widths` and `sizes`, so none loads at full size. The making-of entry has no personal photo, so no polaroid; the draft guide shows one, with a photo from About.
+- **Fonts:** Alegreya (400, italic, 500), La Belle Aurore and Monaspace Radon, OFL, Latin subsets, loaded only on journal pages (`JournalFonts.astro` through Base's new `head` slot); Alegreya's regular is preloaded on entries. The footer's colophon on an entry says "Set in Alegreya and Mona Sans" (Footer's new `faces` prop).
+- **Other changes:** the cover is now the postcard's photo, not shown on the entry (schema `cover.position` for the crop); JournalArt takes `caption={false}`; `tsconfig.json` excludes `local/`, since the drafts' 9.7 MB of vendored hyphen patterns ran `astro check` out of memory.
+- **Gotcha:** Astro's content cache doesn't notice a change to the plugin's own file. After editing `journal-plugin.mjs`, delete `node_modules/.astro/data-store.json` before building, or the old render is reused. Cloudflare builds from scratch, so the live site is never stale.
+- **Blind critique (r93, r94; screenshots in `.screens/`, drafts build), and what came of it:**
+  - Applied:
+    - **The big word's fit:** "THIS SITE" filled 58% of its card and "HYDERABAD" 80%, and the outlines touched on phones. The word is now sized by a weighted letter count (an I or a space counts for less), tracked out 0.02em, and the handwritten line sits higher, clear of the letters.
+    - **Inline code opened gaps in justified lines.** A paragraph with code stays ragged, and code is set at 0.8em to sit level with Alegreya's short lowercase.
+    - **The drop cap sat tight** against its lines: 6px of room now.
+    - **Section numbers jumped:** Alegreya's old-style "3" dropped below the line. The margin numbers use lining figures.
+  - Not issues: a blank screenshot on phones was the full-page capture's lazy loading; "No. 2" came from the drafts build (production counts published entries only).
+  - Declined:
+    - the sky stopping at the 1680px page box on a 1920 screen: the site's rule for its art, as on the home page and the list;
+    - card titles in Mona Sans while an entry's title is Alegreya, and the polaroid overhanging the column on tablets: both as in the approved draft;
+    - the list's caption position and subtitle, and the plain no-cover card: unchanged by this branch, and drafts are the only entries without a cover;
+    - nits: ragged and justified paragraphs side by side in a code-heavy entry (only the guide has one), and the I and T nearly touching at 390.
+  - For Aryan: the entry's header sits on the page's margin, like every page's title, while the story is centred. The critic read that as two layouts at 1920. Aligning the header with the story column is a small change if he prefers it.
+- **Aryan's follow-ups:**
+  - **The sign-off:** "Yours," in the hand over the name didn't look right to him. Each entry now ends with a closing line, as letters do: frontmatter `signoff`, "Until next time," by default, set in Alegreya italic over "Aryan" in the hand (`.screens/r95/ending-*`). The draft guide lists others ("More soon,", "Take care,", "Till then,").
+  - **The postcards' big letters were empty on his iPhone:** Safari drew only the last of the four chained drop shadows that made the white outline, so the letters, cut from the same photo behind them, disappeared. They are now two layers with no filter (`docs/design.md`), checked in Playwright's WebKit and Chrome, and a test keeps filters off them.
+  - **A long press on a postcard on his iPhone** turned it over with the writing mirrored, under Safari's link preview, and once the preview closed the whole card was yellow. Two causes, both fixed in `Postcard.astro`: Safari draws the lifted link without 3D, so `backface-visibility` doesn't hold and the back showed through the front, mirrored (Playwright's Linux WebKit did the same, which earlier looked like the test browser's fault); and the long press selected the card, which the site's `::selection` paints yellow. The back is now hidden while the card lies face up (visible the moment it starts to turn, hidden once it's back, so a turn looks as before), the card isn't selectable, and it turns only where something can hover, keyboard focus included, since a phone prints the summary under the card anyway. The test checks all three. Safari's preview itself stays, as on every link (Open, Copy link, Share); turning it off for the cards is one line (`-webkit-touch-callout: none`) if he'd rather.
+  - **The signature's hand:** his shortlist (Augustia, Southampton, Holland, Stampson and the rest) are commercial fonts, free only for personal use. A specimen of "Aryan" in 19 free (OFL) signature hands is in `local/drafts/journal-layouts/shots/r4-signature-1440.png`, the closest to his list being Hurricane, Comforter and Mrs Saint Delafield. He chose between Waterfall and Allison; Allison it is (more like a real signature), for the name at an entry's end and on a postcard's back. La Belle Aurore stays the hand everywhere else.
+  - **Block scrolling on the list,** as on All projects: on a desktop each wheel notch or key press brings the next row of postcards wholly into view, a year's first row with its year. `glide.ts` now takes a block as a group of elements (a function returning groups) besides a selector, and with blocks it runs from one block up (the page's top and end are either side).
+- **Tests:** a postcard turns over on hover and reads as its title (with the summary printed on phones), a wheel notch on the list brings the first row in whole with its year, a story is 18px at 1210×643, 1920×1200, 2560×1440 and 390×844 and justified only where wide enough, and soft hyphens are present but never in a name, an address or a heading; axe on the list and an entry.
+- **For Aryan:**
+  - the header's alignment (above);
+  - the old journal rule said "no chapters or numbering", to stay clear of your friend's archive. Section numbers are your ask; "No. 1" over the title came from my draft. If "No." reads like his chapters to you, it goes;
+  - a photo of people for a polaroid in the making-of entry, if you want one there;
+  - whether case studies should get the fixed reading size too (they run to about 90 characters a line at `68ch`).
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
@@ -1235,7 +1302,7 @@ Later:
 3. **Claude:** the rest of the art pass (Lucy's and the journal's are done); page transitions; hero type B on its own branch; media weight. (The live-site check, with Lighthouse on a phone and the blind critique owed since round 12, is done: see "Live-site check".)
 4. **You decide:** the structure questions above, the gate-3 calls, and whether other pages should scroll by blocks too.
 5. **Deferred:** hero videos (parked), a light theme, project demo videos.
-6. **Next (20 Dec):** the content pass is done (above). Then the home page's content, and the first journal entry: the making of this site, in a story-like voice.
+6. **Next (20 Dec):** the content pass (PR #22), the first journal entry and the journal's postcards (above) are done. Next, the home page's content: Aryan will say what to change. Then the fixes listed in `FIXES.md` in the Lucy and NovaPlay repos, and the Lucy screens retaken after them.
 
 ## Gate 3: notes for your sign-off (deferred items, see "Gate 3 outcome")
 - **Copy I wrote that you can revert:**

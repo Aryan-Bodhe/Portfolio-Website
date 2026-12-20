@@ -16,10 +16,20 @@
   --halo: 0 0 0.12em var(--canvas), 0 0 0.3em var(--canvas), 0 0 0.6em var(--canvas);
   --signal: #ffe14d;
   --on-signal: #000000;
+  /* The journal (docs/design.md). A story's running text is a softer white than the site's ink:
+     long reading in pure white on black glares. Headings stay --ink. */
+  --ink-read: #e3e3e3;
+  --paper: #ecebe6; /* a polaroid's frame, a stamp's edge, the outline round a postcard's big letters */
+  --pen: #1f2430; /* the hand on a polaroid */
 
   /* Families (CSS variables provided by Astro's <Font />) */
   --font-sans: var(--font-mona), ui-sans-serif, system-ui, sans-serif;
   --font-code: var(--font-monaspace), ui-monospace, "SFMono-Regular", monospace;
+  /* Loaded on the journal's pages only: the story, the hand, the signature and the back of a postcard */
+  --font-story: var(--font-alegreya), Georgia, serif;
+  --font-hand: var(--font-aurore), cursive;
+  --font-signature: var(--font-allison), cursive; /* the name, signed */
+  --font-postcard: var(--font-radon), var(--font-code);
 
   /* Type scale — size / line-height / tracking / weight / width */
   --step--1: 0.875rem;
@@ -62,6 +72,12 @@
   --wdth-marquee: 125%;
 
   --measure: 68ch;
+  /* A journal story: Alegreya at a fixed 18px on every screen (only zoom changes it), the size a
+     book is read at. 31em keeps a line near 70 characters. */
+  --step-read: 1.125rem;
+  --step-read-lh: 1.62;
+  --step-title-story: clamp(2.75rem, 1.5rem + 3vw, 4.5rem); /* an entry's title, in the story's face */
+  --measure-story: 31em;
 
   /* Space (4px base) */
   --s-1: 0.25rem;
@@ -123,6 +139,8 @@
   --project-interval: 7s; /* the projects loop moving on by itself */
   --step-interval: 1.2s; /* one "Let’s talk" step lit while its line fills (Contact.astro) */
   --dur-comet: 2.6s; /* the comet's flight through Experience (read by Experience.astro's script) */
+  --dur-flip: 950ms; /* a journal postcard turning over */
+  --dur-flip-settle: 600ms; /* and straightening as it does */
 
   /* Focus */
   --focus-ring: 2px solid var(--signal);

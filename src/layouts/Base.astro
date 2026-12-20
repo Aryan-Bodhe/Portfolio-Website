@@ -24,6 +24,9 @@ interface Props {
   dock?: boolean;
   /** Keeps the page out of search results: one that is up before its content, like an empty journal. */
   noindex?: boolean;
+  /** A page for long reading (a journal entry): its text keeps the browser's own size on a big
+      screen too (global.css), so only zoom changes it. */
+  reading?: boolean;
 }
 
 const {
@@ -36,6 +39,7 @@ const {
   schema = [],
   dock = false,
   noindex = false,
+  reading = false,
 } = Astro.props;
 const pageTitle = title ? `${title} | ${site.name}` : `${site.name}, ${site.role}`;
 const canonical = new URL(Astro.url.pathname, Astro.site ?? site.url).href;
@@ -69,7 +73,7 @@ const graph = { "@context": "https://schema.org", "@graph": [person, website, ..
 ---
 
 <!doctype html>
-<html lang="en" class:list={{ "no-dock": !dock }}>
+<html lang="en" class:list={{ "no-dock": !dock, reading }}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -111,6 +115,8 @@ const graph = { "@context": "https://schema.org", "@graph": [person, website, ..
 
     <Font cssVariable="--font-mona" preload />
     <Font cssVariable="--font-monaspace" />
+    <!-- What only some pages need, like the journal's own fonts. -->
+    <slot name="head" />
 
     <script type="application/ld+json" set:html={JSON.stringify(graph)} />
   </head>

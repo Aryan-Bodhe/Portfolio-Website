@@ -1,29 +1,38 @@
 ---
 /**
- * One journal entry, from src/content/journal/<slug>.md: written to be read, in one column at a
- * comfortable measure, with its date, place and reading time above the title and the neighbouring
- * entries below.
+ * One journal entry, from src/content/journal/<slug>.md, set to be read (docs/design.md, Journal).
+ *
+ * The journal's sky heads it, with only words over it: the way back, the entry's number, date and
+ * place, its title, its summary and who wrote it. The story follows in one column of Alegreya at a
+ * fixed 18px on every screen (Base's `reading`), justified on wider screens with hyphens put in at
+ * build time (src/lib/journal-plugin.mjs), in a softer white than the site's. Its sections are
+ * numbered from 1 in the margin, the opening has a drop cap, personal photos are polaroids held in
+ * the side margins, and it's signed at the end. The entries either side follow as postcards.
  */
 import { render } from "astro:content";
-import { Image } from "astro:assets";
 import Base from "@/layouts/Base.astro";
 import Footer from "@/components/Footer.astro";
-import { minRead, STORY_PACE } from "@/lib/reading";
 import Icon from "@/components/Icon.astro";
-import { journalEntries, fullDate } from "@/lib/journal";
+import JournalArt from "@/components/JournalArt.astro";
+import JournalFonts from "@/components/JournalFonts.astro";
+import NewTab from "@/components/NewTab.astro";
+import Postcard from "@/components/Postcard.astro";
+import { site } from "@/config/site";
+import { newTab } from "@/lib/links";
+import { entryRead, journalEntries, fullDate } from "@/lib/journal";
 import { abs, breadcrumbs, personRef } from "@/lib/schema";
 
 export async function getStaticPaths() {
   const entries = await journalEntries();
-  // Newest first, so the entry before one in the list is the newer one.
+  // Newest first, so the entry before one in the list is the newer one, and the oldest is No. 1.
   return entries.map((entry, i) => ({
     params: { slug: entry.id },
-    props: { entry, newer: entries[i - 1], older: entries[i + 1] },
+    props: { entry, number: entries.length - i, newer: entries[i - 1], older: entries[i + 1] },
   }));
 }
 
-const { entry, newer, older } = Astro.props;
-const { title, date, place, summary, cover, draft } = entry.data;
+const { entry, number, newer, older } = Astro.props;
+const { title, date, place, summary, cover, draft, signoff } = entry.data;
 const { Content } = await render(entry);
 
 const schema = [
@@ -34,6 +43,7 @@ const schema = [
     description: summary,
     datePublished: date.toISOString().slice(0, 10),
     author: personRef,
+    ...(cover && { image: abs(cover.src.src) }),
   },
   breadcrumbs([
     { name: "Journal", path: "/journal/" },
@@ -42,53 +52,60 @@ const schema = [
 ];
 ---
 
-<Base title={title} description={summary} type="article" published={date} {schema}>
+<Base title={title} description={summary} type="article" published={date} {schema} reading>
+  <JournalFonts slot="head" story />
   <article class="entry">
-    <header class="page head">
+    <header class="page head art-host">
+      <JournalArt caption={false} />
       <a class="btn back" href="/journal/"><Icon name="back" />All entries</a>
-      <p class="t-meta when">
+      <p class="t-meta kicker">
+        <span class="number">No. {number}</span>
         <time datetime={date.toISOString().slice(0, 10)}>{fullDate(date)}</time>
         {place && <span>{place}</span>}
-        <span>{minRead(`${summary}\n\n${entry.body}`, cover ? 1 : 0, STORY_PACE)}</span>
         {draft && <span class="draft">Draft</span>}
       </p>
-      <h1 class="t-h1 title">{title}</h1>
+      <h1 class="title">{title}</h1>
+      <p class="dek">{summary}</p>
+      <p class="t-meta byline">
+        <span>By <span class="name">{site.name}</span></span>
+        <span>{entryRead(entry)}</span>
+      </p>
     </header>
 
-    {
-      cover && (
-        <div class="page">
-          <Image class="cover" src={cover.src} alt={cover.alt} widths={[800, 1400, 2000]} sizes="(min-width: 1440px) 1296px, 92vw" />
-        </div>
-      )
-    }
-
     <div class="page">
-      <div class="prose body">
+      <div class="prose story">
         <Content />
+        <p class="signature"><span class="closing">{signoff}</span><span class="name">Aryan</span></p>
       </div>
     </div>
 
     {
       (newer || older) && (
-        <nav class="page neighbours" aria-label="More entries">
-          {older && (
-            <a href={`/journal/${older.id}/`}>
-              <span class="t-meta">Earlier</span>
-              <span class="t-h3 n-title">{older.data.title}</span>
-            </a>
-          )}
-          {newer && (
-            <a class="newer" href={`/journal/${newer.id}/`}>
-              <span class="t-meta">Later</span>
-              <span class="t-h3 n-title">{newer.data.title}</span>
-            </a>
-          )}
+        <nav class="page" aria-label="More entries">
+          <div class="neighbours">
+            {older && (
+              <div class="neighbour">
+                <p class="t-meta">Earlier</p>
+                <Postcard entry={older} index={1} heading="p" />
+              </div>
+            )}
+            {newer && (
+              <div class="neighbour newer">
+                <p class="t-meta">Later</p>
+                <Postcard entry={newer} index={0} heading="p" />
+              </div>
+            )}
+          </div>
         </nav>
       )
     }
   </article>
-  <Footer slot="footer" />
+  <Footer slot="footer" faces="Alegreya and Mona Sans">
+    <Fragment slot="credit">
+      {" "}Stars from the <a href="https://github.com/astronexus/HYG-Database" {...newTab}>HYG database<NewTab /></a> by David Nash,{" "}
+      <a href="https://creativecommons.org/licenses/by-sa/4.0/" {...newTab}>CC BY-SA 4.0<NewTab /></a>.
+    </Fragment>
+  </Footer>
 </Base>
 
 <script>
@@ -99,96 +116,292 @@ const schema = [
   .entry {
     padding-bottom: var(--scene-y);
   }
-  /* Clear the site header, which sits over the top of every page. */
+
+  /* The head: the sky over the top of the screen, its skyline just above the way back, and the
+     words under it, left on the page's line as every page's title is. */
   .head {
-    padding-top: var(--page-top);
+    display: flex;
+    flex-direction: column;
+    min-height: 80svh;
+  }
+  @media (max-width: 560px), (max-aspect-ratio: 4/5) {
+    .head {
+      min-height: auto;
+    }
   }
   /* As a case study's: a button back to the list, the chevron nearer the pill's rounded end. */
   .back {
+    align-self: flex-start;
     margin-bottom: var(--s-6);
     padding-left: calc(var(--control-px) - var(--s-1));
   }
-  .when {
+  .kicker,
+  .byline {
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--s-4);
+    color: var(--ink-2);
+  }
+  .number,
+  .name {
+    color: var(--ink);
   }
   .draft {
     padding-inline: var(--s-2);
     border-radius: var(--r-pill);
     background: var(--signal);
     color: var(--on-signal);
+    text-shadow: none;
   }
+  /* The title and its summary in the story's face, so the reading starts here. */
   .title {
-    max-width: 18ch;
+    max-width: 18em;
     margin-top: var(--s-4);
+    font-family: var(--font-story);
+    font-size: var(--step-title-story);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
   }
-  .cover {
+  .dek {
+    max-width: 30em;
+    margin-top: var(--s-4);
+    font-family: var(--font-story);
+    font-size: var(--step-1);
+    font-style: italic;
+    line-height: var(--step-1-lh);
+    color: var(--ink-2);
+    text-wrap: pretty;
+  }
+  .byline {
+    margin-top: var(--s-5);
+  }
+
+  /* The story: one column in the middle of the page, at one size on every screen. */
+  .story {
+    max-width: var(--measure-story);
+    margin: var(--s-9) auto 0;
+    font-family: var(--font-story);
+    font-size: var(--step-read);
+    line-height: var(--step-read-lh);
+    color: var(--ink-read);
+    counter-reset: section;
+  }
+  .story > :global(* + *) {
+    margin-top: 0.9em;
+  }
+  .story :global(p) {
+    hyphens: manual;
+    text-wrap: pretty;
+  }
+  /* Justified where the column is wide enough to take it; the hyphens keep its spaces even. Code
+     can't be hyphenated, so a paragraph with any in it stays ragged instead of opening gaps. */
+  @media (min-width: 761px) {
+    .story :global(p:not(:has(code))) {
+      text-align: justify;
+    }
+  }
+  /* Alegreya's small letters are short: code a size down, to sit level with them. */
+  .story :global(code) {
+    font-size: 0.8em;
+  }
+  /* Sections numbered from 1, the number out in the left margin. It's a mark for the eye; the
+     heading reads as itself. */
+  .story :global(h2) {
+    position: relative;
+    margin-top: 2.6em;
+    font-family: inherit;
+    font-size: 1.4em;
+    font-weight: 500;
+    font-stretch: normal;
+    line-height: 1.2;
+    letter-spacing: -0.005em;
+    counter-increment: section;
+  }
+  .story :global(h2 + *) {
+    margin-top: 0.55em;
+  }
+  .story :global(h2::before) {
+    content: counter(section) / "";
+    position: absolute;
+    right: calc(100% + 0.8em);
+    top: -0.1em;
+    font-size: 1.57em;
+    font-weight: 400;
+    font-variant-numeric: lining-nums; /* Alegreya's own figures rise and fall; a number stands on the line */
+    line-height: 1;
+    color: var(--ink-3);
+  }
+  .story :global(strong) {
+    font-weight: 500;
+  }
+  .story :global(blockquote) {
+    padding-left: 1.2em;
+    border-left: 2px solid var(--line-2);
+    font-style: italic;
+    color: var(--ink);
+  }
+  /* The opening: its first words in small capitals, and a drop cap three lines deep. */
+  .story :global(.lead-in) {
+    color: var(--ink);
+    font-variant-caps: small-caps;
+    letter-spacing: 0.04em;
+  }
+  .story :global(p:has(> .lead-in)::first-letter) {
+    float: left;
+    margin: 0.06em 0.1em 0 -0.02em;
+    font-size: 3.55em;
+    font-weight: 500;
+    line-height: 0.82;
+    color: var(--ink);
+  }
+  @supports (initial-letter: 3) {
+    .story :global(p:has(> .lead-in)::first-letter) {
+      float: none;
+      margin: 0 0.35em 0 0; /* in the paragraph's em: about 6px clear of the lines beside it */
+      font-size: 1em;
+      line-height: inherit;
+      initial-letter: 3;
+    }
+  }
+
+  /* A picture on its own line: full column width, its height from its own proportions. */
+  .story :global(img) {
     display: block;
     width: 100%;
     height: auto;
-    margin-top: var(--s-8);
-    border-radius: var(--r-media);
-    background: var(--surface);
-  }
-  /* Long-form reading: a size up from the site's body text, in one column. */
-  .body {
-    max-width: var(--measure);
-    margin-top: var(--s-8);
-    font-size: var(--step-1);
-    line-height: var(--step-0-lh);
-    color: var(--ink-2);
-  }
-  .body > :global(* + *) {
-    margin-top: var(--s-5);
-  }
-  .body :global(h2) {
-    margin-top: var(--s-8);
-  }
-  .body :global(blockquote) {
-    padding-left: var(--s-5);
-    border-left: 2px solid var(--line-2);
-    color: var(--ink);
-  }
-  .body :global(img) {
     border-radius: var(--r-surface);
   }
-  .neighbours {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--gutter);
-    margin-top: var(--scene-y);
+  .story :global(figure.shot) {
+    margin-block: 2em;
   }
-  .neighbours a {
+  .story :global(figure.shot figcaption) {
+    margin-top: var(--s-3);
+    font-family: var(--font-sans);
+    font-size: var(--step--1);
+    line-height: var(--step--1-lh);
+    color: var(--ink-2);
+  }
+
+  /* A polaroid: a personal photo, never a screenshot, in its white frame with the caption written
+     on it. Instant film's proportions: a square picture, a narrow border on three sides and a deep
+     one at the foot. It leans a little, and on a wide screen it sits out in the margin, beside the
+     words it goes with, the text column untouched (a float with a negative margin as wide as
+     itself). */
+  .story :global(figure.polaroid) {
+    --w: clamp(10.5rem, 15vw, 15rem);
+    container-type: inline-size;
+    width: var(--w);
+    margin: 0.3em calc(-1 * (var(--w) + 3.5em)) 1em 0;
+    /* the film's border, 5.4% of the card's width (the picture and caption measure the card's inside, cqi) */
+    padding: calc(var(--w) * 0.054) calc(var(--w) * 0.054) 0;
+    float: right;
+    clear: right;
+    rotate: var(--tilt);
+    background: var(--paper)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    border-radius: 2px;
+    box-shadow:
+      0 1px 2px rgb(0 0 0 / 0.5),
+      0 1.2em 2em -0.8em rgb(0 0 0 / 0.9);
+  }
+  .story :global(figure.polaroid--left) {
+    margin: 0.3em 0 1em calc(-1 * (var(--w) + 5em));
+    float: left;
+    clear: left;
+  }
+  .story :global(figure.polaroid img) {
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 0;
+  }
+  .story :global(figure.polaroid figcaption) {
+    display: grid;
+    place-items: center;
+    height: 25cqi;
+    padding-inline: 2cqi;
+    font-family: var(--font-hand);
+    font-size: 8.5cqi;
+    line-height: 1.1;
+    text-align: center;
+    color: var(--pen);
+  }
+  .story :global(figure.polaroid figcaption span) {
+    rotate: -1.5deg;
+  }
+  /* A screen too narrow for the margins: the polaroid moves into the column, the words round it. */
+  @media (max-width: 1180px) {
+    .story :global(figure.polaroid) {
+      --w: 40%;
+      margin: 0.4em -6% 1em 1.4em;
+    }
+    .story :global(figure.polaroid--left) {
+      margin: 0.4em 1.4em 1em -6%;
+    }
+  }
+
+  /* Signed off at the end, on the right, as a letter is: the entry's closing line in the story's
+     italic, and the name under it in the hand, leaning a little. */
+  .story .signature {
     display: flex;
     flex-direction: column;
-    gap: var(--s-2);
-    padding-top: var(--s-5);
-    border-top: 1px solid var(--line-2);
-  }
-  .neighbours .newer {
-    grid-column: 2;
+    align-items: flex-end;
+    margin-top: 1.8em;
     text-align: right;
   }
-  .n-title {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 0.15em;
-    text-decoration-color: transparent;
-    transition: text-decoration-color var(--dur-hover) var(--ease-out);
+  .closing {
+    font-style: italic;
   }
-  @media (hover: hover) {
-    .neighbours a:hover .n-title {
-      text-decoration-color: var(--ink);
+  .signature .name {
+    font-family: var(--font-signature);
+    font-size: 3em;
+    line-height: 1.25;
+    color: var(--ink);
+    rotate: -4deg;
+  }
+
+  /* The entries either side, as postcards. */
+  .neighbours {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-8);
+    margin-top: var(--scene-y);
+    padding-top: var(--s-8);
+    border-top: 1px solid var(--line-2);
+  }
+  .neighbour {
+    position: relative;
+  }
+  .neighbour > .t-meta {
+    margin-bottom: var(--s-5);
+  }
+  .neighbour.newer {
+    grid-column: 2;
+  }
+
+  /* Phones: the column the screen's width, left-aligned, the numbers above their headings, and
+     polaroids centred between paragraphs. */
+  @media (max-width: 760px) {
+    .story :global(h2::before) {
+      position: static;
+      display: block;
+      margin-bottom: 0.1em;
+      font-size: 1.3em;
+    }
+    .story :global(figure.polaroid),
+    .story :global(figure.polaroid--left) {
+      --w: 72%;
+      margin: 1.6em auto;
+      float: none;
     }
   }
   @media (max-width: 767px) {
     .neighbours {
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
     }
-    .neighbours .newer {
+    .neighbour.newer {
       grid-column: auto;
-      text-align: left;
     }
   }
 </style>

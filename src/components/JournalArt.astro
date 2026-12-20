@@ -20,6 +20,12 @@
  * never repaints. Under reduced motion it is still. Off screen it isn't drawn.
  */
 import art from "@/assets/art/journal-aurora.json";
+
+interface Props {
+  /** The line naming the scene. An entry's page leaves it to the list: its head is the entry's. */
+  caption?: boolean;
+}
+const { caption = true } = Astro.props;
 ---
 
 <div class="night" aria-hidden="true" style={`--aspect:${art.aspect};--low:${art.low};--rise:${art.rise}`}>
@@ -46,13 +52,17 @@ import art from "@/assets/art/journal-aurora.json";
     <svg class="land" viewBox={art.viewBox} set:html={art.land} />
   </div>
 </div>
-<p class="caption">
-  <span class="long">
-    The northern lights low over the ridges north of Rohtang Pass on 11&nbsp;May 2024, when the strongest solar storm in twenty
-    years carried them as far south as Ladakh.
-  </span>
-  <span class="short">Northern lights over Rohtang Pass, 11&nbsp;May 2024.</span>
-</p>
+{
+  caption && (
+    <p class="caption">
+      <span class="long">
+        The northern lights low over the ridges north of Rohtang Pass on 11&nbsp;May 2024, when the strongest solar storm in
+        twenty years carried them as far south as Ladakh.
+      </span>
+      <span class="short">Northern lights over Rohtang Pass, 11&nbsp;May 2024.</span>
+    </p>
+  )
+}
 
 <style>
   /* The host: its own stacking context, so the art can sit behind the words, and the measure of

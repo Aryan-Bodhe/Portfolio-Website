@@ -902,7 +902,9 @@ test.describe("pages", () => {
       await expect(page.getByRole("link", { name: "See all projects" })).toHaveAttribute("href", "/projects/");
       await expect(robots).toHaveAttribute("content", "noindex");
     } else {
-      await expect(robots).toHaveCount(0);
+      // Indexable pages carry robots too (max-image-preview), just never noindex.
+      await expect(robots).not.toHaveAttribute("content", /noindex/);
+      await expect(page.locator(".entry a").first()).toHaveAttribute("href", /^\/journal\/[\w-]+\/$/);
     }
     await page.goto("/");
     const nav = await pagesNav(page);
@@ -982,6 +984,104 @@ test.describe("pages", () => {
     await page.goto("/journal/");
     expect(await page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".night")).length)).toBe(0);
     await expect(page.locator(".night .skyline")).toHaveCSS("stroke-dashoffset", "0px");
+  });
+
+  // The published entries, from the list (none until the first is up).
+  const journalLinks = async (page: Page) => {
+    await page.goto("/journal/");
+    return page.locator(".entry .postcard").evaluateAll((els) => els.map((el) => el.getAttribute("href")!));
+  };
+
+  test("journal: each entry is a postcard that turns over to its summary, named by its title", async ({ page, isMobile }) => {
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    const first = page.locator(".entry").first();
+    // the card is a picture of the entry: the link reads as the title, date and reading time
+    await expect(first.locator(".card")).toHaveAttribute("aria-hidden", "true");
+    const title = (await first.locator(".title").textContent())!.trim();
+    await expect(first.getByRole("link")).toHaveAccessibleName(new RegExp(`^${title}`));
+    // its big word draws its outline and shadow without a CSS filter: Safari drew only the last of a
+    // chain of drop shadows, and on an iPhone the letters vanished into the photo
+    for (const big of await first.locator(".big").all()) await expect(big).toHaveCSS("filter", "none");
+    // A long press on an iPhone selected the whole card in yellow, and Safari's link preview, drawn
+    // without 3D, showed the back mirrored over the front: the card isn't selectable, and its back
+    // is hidden while it lies face up.
+    await expect(first.locator(".postcard")).toHaveCSS("user-select", "none");
+    const back = first.locator(".back");
+    await expect(back).toHaveCSS("visibility", "hidden");
+    const turned = () => first.locator(".flip").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).m11);
+    expect(await turned()).toBeCloseTo(1);
+    if (isMobile) {
+      // nothing to hover with: the summary is printed under the card, and the card stays face up,
+      // even with focus
+      await expect(first.locator(".summary")).toHaveCSS("position", "static");
+      expect((await first.locator(".summary").boundingBox())!.height).toBeGreaterThan(20);
+      await first.locator(".postcard").focus();
+      expect(await turned()).toBeCloseTo(1);
+      await expect(back).toHaveCSS("visibility", "hidden");
+    } else {
+      await expect(first.locator(".summary")).toHaveCSS("position", "absolute");
+      await first.locator(".postcard").hover();
+      await expect(back).toHaveCSS("visibility", "visible");
+      await expect.poll(turned).toBeCloseTo(-1);
+      // and it hides again only once the card is face up
+      await page.mouse.move(0, 0);
+      await expect.poll(turned).toBeCloseTo(1);
+      await expect(back).toHaveCSS("visibility", "hidden");
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test("journal: a story is read at 18px on any screen, justified where it's wide enough, with no serious accessibility violations", async ({ page, isMobile }) => {
+    test.skip(isMobile, "the sizes are set here, a phone's among them");
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    // Aryan's laptop at 100%, a big desktop (where the rest of the site scales up), and a phone
+    for (const [width, height] of [[1210, 643], [1920, 1200], [2560, 1440], [390, 844]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(links[0]);
+      const at = `${width} × ${height}`;
+      const p = page.locator(".story > p").first();
+      await expect(p, at).toHaveCSS("font-size", "18px");
+      await expect(p, at).toHaveCSS("text-align", width > 760 ? "justify" : "start");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), at).toBe(0);
+    }
+    const results = await new AxeBuilder({ page }).analyze();
+    const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(serious.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+  });
+
+  test("journal: hyphens are put in at build time, never inside a name, an address or a heading", async ({ page }) => {
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    await page.goto(links[0]);
+    const text = await page.locator(".story").evaluate((el) => el.textContent!);
+    expect(text).toContain("\u00AD");
+    // a capital after the first letter (LinkedIn), or a dot between letters (aryanbodhe.com)
+    const words = text.match(/[\p{L}\u00AD.]+/gu)!.filter((w) => w.includes("\u00AD"));
+    expect(words.filter((w) => /\p{Ll}\u00AD?\p{Lu}|\.\p{L}/u.test(w))).toEqual([]);
+    expect(await page.locator(".story h2, figcaption").evaluateAll((els) => els.filter((el) => el.textContent!.includes("\u00AD")).length)).toBe(0);
+  });
+
+  test("desktop: on the journal, a wheel notch brings the next row of postcards in whole, its year with it", async ({ page, isMobile }) => {
+    test.skip(isMobile, "phones keep plain momentum scrolling");
+    const links = await journalLinks(page);
+    test.skip(links.length === 0, "no entry is up yet");
+    await page.mouse.move(720, 450);
+    await page.mouse.wheel(0, 100);
+    expect(await restingY(page)).toBeGreaterThan(0);
+    const year = (await page.locator(".year-title").first().boundingBox())!;
+    const row = await page.locator(".year").first().locator(".entry").evaluateAll((els) =>
+      els.filter((el) => el.getBoundingClientRect().top === els[0]!.getBoundingClientRect().top).map((el) => el.getBoundingClientRect().bottom),
+    );
+    expect(year.y).toBeGreaterThanOrEqual(0);
+    for (const bottom of row) expect(bottom).toBeLessThanOrEqual(900);
+    // and back up to the top of the page
+    await page.keyboard.press("ArrowUp");
+    expect(await restingY(page)).toBe(0);
   });
 
   test("every link to a page of the site ends in a slash, the address the page is served at", async ({ page }) => {
