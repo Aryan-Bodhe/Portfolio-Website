@@ -18,8 +18,13 @@
  * the aurora and its curtain rises and settles. Everything that keeps moving is its own HTML box
  * animating opacity or transform, one animation per box, so the compositor plays it and the page
  * never repaints. Under reduced motion it is still. Off screen it isn't drawn.
+ *
+ * The page carries only its frame: the drawing is a file of its own (src/lib/journal-art.ts) that a
+ * script right after the frame asks for as soon as the page's head has arrived, and it draws in as
+ * it lands. Without JavaScript the head has no art; it is decorative.
  */
 import art from "@/assets/art/journal-aurora.json";
+import { nightUrl } from "@/lib/journal-art";
 
 interface Props {
   /** The line naming the scene. An entry's page leaves it to the list: its head is the entry's. */
@@ -29,28 +34,20 @@ const { caption = true } = Astro.props;
 ---
 
 <div class="night" aria-hidden="true" style={`--aspect:${art.aspect};--low:${art.low};--rise:${art.rise}`}>
-  <div class="frame">
-    {art.stars.map((s) => <svg class="stars" viewBox={art.viewBox} style={`--b:${s.b}`} set:html={s.paths} />)}
+  <div class="frame" data-night={nightUrl}></div>
+  {/* Inline, so it runs as the parser reaches it: a module script would wait for the whole page. A
+      failed request is tried again twice, a few seconds apart. */}
+  <script is:inline>
     {
-      art.twinkle.map(([l, t, w, o, b, tw, td]) => (
-        <i class="tw" style={`left:${l}%;top:${t}%;width:${w}%;--o:${o};--b:${b};--tw:${tw}s;--td:${td}s`}>
-          <i />
-        </i>
-      ))
+      const frame = document.currentScript.previousElementSibling;
+      const fill = (tries) =>
+        fetch(frame.dataset.night)
+          .then((r) => (r.ok ? r.text() : Promise.reject(r.status)))
+          .then((html) => frame.insertAdjacentHTML("beforeend", html))
+          .catch(() => tries > 0 && setTimeout(fill, 4000, tries - 1));
+      fill(2);
     }
-    {
-      art.strips.map(([l, t, w, h, x, r, viewBox, paths]) => (
-        <div class="strip" style={`left:${l}%;top:${t}%;width:${w}%;height:${h}%;--x:${x};--r:${r}`}>
-          <div class="wave">
-            <div class="lift">
-              <svg viewBox={String(viewBox)} preserveAspectRatio="none" set:html={String(paths)} />
-            </div>
-          </div>
-        </div>
-      ))
-    }
-    <svg class="land" viewBox={art.viewBox} set:html={art.land} />
-  </div>
+  </script>
 </div>
 {
   caption && (
@@ -128,40 +125,41 @@ const { caption = true } = Astro.props;
     translate: -50% calc(-100% * var(--low));
     content-visibility: auto;
   }
-  .stars,
-  .land {
+  /* The drawing's layers come from the fetched file, without this component's scope attribute. */
+  .frame :global(.stars),
+  .frame :global(.land) {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     max-width: none;
   }
-  .stars {
+  .frame :global(.stars) {
     fill: none;
     stroke: var(--ink);
     stroke-linecap: round;
   }
-  .tw {
+  .frame :global(.tw) {
     position: absolute;
     aspect-ratio: 1;
   }
-  .tw > i {
+  .frame :global(.tw > i) {
     position: absolute;
     inset: 0;
     border-radius: 50%;
     background: rgb(255 255 255 / var(--o));
   }
-  .strip,
-  .wave,
-  .lift {
+  .frame :global(.strip),
+  .frame :global(.wave),
+  .frame :global(.lift) {
     position: absolute;
     transform-origin: 50% 100%;
   }
-  .wave,
-  .lift {
+  .frame :global(.wave),
+  .frame :global(.lift) {
     inset: 0;
   }
-  .lift svg {
+  .frame :global(.lift svg) {
     display: block;
     width: 100%;
     height: 100%;
@@ -173,7 +171,7 @@ const { caption = true } = Astro.props;
   }
   /* The land fades out behind the words: the only layer that reaches them, as the rays and the
      stars stop at the skyline. */
-  .land {
+  .frame :global(.land) {
     -webkit-mask-image: linear-gradient(
       to bottom,
       #000 calc(var(--low) * 100% + 1.5%),
@@ -187,14 +185,14 @@ const { caption = true } = Astro.props;
       transparent calc(var(--low) * 100% + 30%)
     );
   }
-  .land :global(.ridge) {
+  .frame :global(.ridge) {
     fill: var(--canvas);
     stroke: var(--ink);
     stroke-opacity: var(--o);
     stroke-width: var(--w);
     stroke-linejoin: round;
   }
-  .land :global(.skyline) {
+  .frame :global(.skyline) {
     fill: none;
     stroke: var(--ink);
     stroke-opacity: 0.9;
@@ -230,7 +228,7 @@ const { caption = true } = Astro.props;
       flex: 0 0 auto;
       height: max(var(--min), 36svh);
     }
-    .land :global(.skyline) {
+    .frame :global(.skyline) {
       stroke-width: 5;
     }
     .caption {
@@ -286,29 +284,29 @@ const { caption = true } = Astro.props;
   }
   /* It moves only for those who haven't asked for less motion; otherwise it is still, drawn in full. */
   @media (prefers-reduced-motion: no-preference) {
-    .land :global(.ridge) {
+    .frame :global(.ridge) {
       animation: show calc(var(--t-ridge) / var(--pace)) var(--ease-out) calc(var(--i) * var(--ridge-step) / var(--pace)) backwards;
     }
-    .land :global(.skyline) {
+    .frame :global(.skyline) {
       animation: draw calc(var(--t-skyline) / var(--pace)) var(--ease-in-out) calc(var(--at-skyline) / var(--pace)) backwards;
     }
-    .stars,
-    .tw {
+    .frame :global(.stars),
+    .frame :global(.tw) {
       animation: show calc(var(--t-star) / var(--pace)) var(--ease-out) calc((var(--at-star) + var(--b) * var(--star-step)) / var(--pace)) backwards;
     }
     /* a twinkling star fades in (its box), then twinkles (the dot inside), from where the fade ends */
-    .tw > i {
+    .frame :global(.tw > i) {
       animation: twinkle var(--tw) var(--ease-in-out) calc((var(--at-star) + var(--t-star) + var(--b) * var(--star-step)) / var(--pace) + var(--td)) infinite;
     }
     /* each strip of the aurora rises from the ridge, left to right; inside it, a wave of light rolls
        across the page and the curtain rises and settles, on periods that never line up */
-    .strip {
+    .frame :global(.strip) {
       animation: rise calc(var(--t-rise) / var(--pace)) var(--ease-out) calc((var(--at-rise) + var(--x) * var(--rise-sweep)) / var(--pace)) backwards;
     }
-    .wave {
+    .frame :global(.wave) {
       animation: wave var(--t-wave) var(--ease-in-out) calc(var(--x) * -1 * var(--wave-span) - var(--r) * var(--wave-jitter)) infinite;
     }
-    .lift {
+    .frame :global(.lift) {
       animation: lift var(--t-lift) var(--ease-in-out) calc(var(--x) * var(--lift-span) - var(--t-lift) - var(--r) * var(--lift-jitter)) infinite;
     }
   }

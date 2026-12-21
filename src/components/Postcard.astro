@@ -14,7 +14,7 @@
  * and the summary follows it as text, read aloud everywhere and shown where nothing can hover.
  * Needs the journal's fonts on the page (Base's `head` slot).
  */
-import { Image, getImage } from "astro:assets";
+import { Picture, getImage } from "astro:assets";
 import { site } from "@/config/site";
 import { entryRead, fullDate, stampDate, type JournalEntry } from "@/lib/journal";
 
@@ -59,7 +59,7 @@ const waves = [6, 18, 30, 42];
   <div class="card" aria-hidden="true" {style}>
     <div class="flip">
       <div class="face front" class:list={{ plain: !photo }}>
-        {cover && <Image src={cover.src} alt="" widths={[640, 1000, 1400]} {sizes} />}
+        {cover && <Picture src={cover.src} alt="" formats={["avif"]} fallbackFormat="webp" widths={[640, 1000, 1400]} {sizes} />}
         <svg class="postmark" viewBox="0 0 120 120">
           <defs><path id={`${id}-front`} d="M60 60m-43 0a43 43 0 1 1 86 0a43 43 0 1 1-86 0" /></defs>
           <circle cx="60" cy="60" r="54" stroke-width="2.2" />
