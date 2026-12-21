@@ -758,6 +758,33 @@ test.describe("home", () => {
     expect(await states()).toEqual(["finished"]);
   });
 
+  test("no comet when the page is flung past the Expedia row without stopping on it", async ({ page }) => {
+    await page.goto("/");
+    const section = page.locator("[data-experience]");
+    const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+    const h = await page.evaluate(() => window.innerHeight);
+    // A quick fling, about six screens a second, from a screen above the row to two below it.
+    await page.evaluate(
+      ([from, to]) =>
+        new Promise<void>((done) => {
+          const step = (y: number) => {
+            window.scrollTo({ top: y, behavior: "instant" });
+            if (y >= to) return done();
+            setTimeout(step, 16, Math.min(to, y + window.innerHeight / 10));
+          };
+          step(from!);
+        }),
+      [Math.round(row - h), Math.round(row + h * 2)],
+    );
+    await page.waitForTimeout(800);
+    await expect(section).not.toHaveClass(/comet-on/);
+    // And stopping on it the next time down still brings one.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.waitForTimeout(200);
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - h * 0.4));
+    await expect(section).toHaveClass(/comet-on/);
+  });
+
   test("the comet burns out inside the Expedia row, even on a screen far wider than the page", async ({ page, isMobile }) => {
     if (!isMobile) await page.setViewportSize({ width: 2560, height: 1440 });
     await page.goto("/");

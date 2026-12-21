@@ -82,9 +82,9 @@ const tail = Array.from({ length: 16 }, (_, i) => {
 </section>
 
 <script>
-  // A comet each time the first row comes up to the middle of the screen, on the way down the page
-  // (its top still on screen), so the top of the row, where it flies, is in view. On the way back
-  // up, it reaches that line from above, and nothing flies.
+  // A comet each time the page comes down onto the first row and stops there: the row's top has to
+  // come up past the middle of the screen on the way down (on the way back up it reaches that line
+  // from above, and nothing flies), and the page has to come to rest with the row in view.
   const section = document.querySelector<HTMLElement>("[data-experience]");
   const first = section?.querySelector(".role");
   if (section && first && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
@@ -189,9 +189,29 @@ const tail = Array.from({ length: 16 }, (_, i) => {
       );
       section.classList.add("comet-on");
     };
+    // Coming down past the middle of the screen only readies it. It flies once the page has been
+    // still for REST ms (a wheel's glide and a phone's momentum both count as moving) with most of
+    // the band its flight takes on screen; stopped anywhere else, it stands down. So a page flung
+    // past the row, or a pause on the way somewhere else, gets nothing.
+    const REST = 350;
+    let ready = false;
+    let rest = 0;
+    const settle = () => {
+      ready = false;
+      const { top, width, height } = first.getBoundingClientRect();
+      const band = Math.min(height, width * 0.6);
+      if (top >= -band / 4 && top + band * 0.6 <= innerHeight) fly();
+    };
+    const wait = () => {
+      clearTimeout(rest);
+      rest = window.setTimeout(settle, REST);
+    };
+    addEventListener("scroll", () => ready && wait(), { passive: true });
     new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting && e.boundingClientRect.top > 0)) fly();
+        if (!entries.some((e) => e.isIntersecting && e.boundingClientRect.top > 0)) return;
+        ready = true;
+        wait();
       },
       { rootMargin: "0px 0px -50% 0px" },
     ).observe(first);
