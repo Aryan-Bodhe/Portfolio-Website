@@ -16,6 +16,7 @@ import HeroArt from "@/components/hero/HeroArt.astro";
 import lucyScene from "@/assets/scenes/lucy.jpg";
 import flightScene from "@/assets/scenes/flight-pricing.jpg";
 import novaplayScene from "@/assets/scenes/novaplay.jpg";
+import cardScene from "@/assets/scenes/card-servicing-agent.jpg";
 
 /* The projects marked for it; one whose write-up is still to come is on Projects only. */
 const projects = await projectsInOrder((p) => p.data.carousel && !p.data.soon);
@@ -24,11 +25,20 @@ const total = projects.length;
 /* Scene photos, by project: generated pictures of the work in use. The site says so under the
    carousel, and each alt text starts "A generated scene" (tests/home.spec.ts checks both). The
    equation solver's and the ball tree's stay in src/assets/scenes/, not imported (so not built)
-   while their projects are off the carousel; they took { light: true } and { focusX: "75%" }. */
-const scenes: Record<string, { src: ImageMetadata; alt: string; light?: boolean; focusX?: string }> = {
+   while their projects are off the carousel; they took { light: true } and { focusX: "75%" }.
+   `focusX` anchors a photo the card crops; `besideX` does so only where the copy sits beside the
+   photo (the card servicing agent's, so its drawing clears the title; stacked, it is centred, so
+   the person drawing stays whole). */
+const scenes: Record<string, { src: ImageMetadata; alt: string; light?: boolean; focusX?: string; besideX?: string }> = {
   lucy: { src: lucyScene, alt: "A generated scene: Lucy running in a terminal on a laptop at an evening desk, asking to run a shell command." },
   "flight-pricing": { src: flightScene, alt: "A generated scene: a passenger at a night window seat with the flight network map open on a laptop." },
   novaplay: { src: novaplayScene, alt: "A generated scene: a couple on a sofa, the NovaPlay logo on the TV." },
+  "card-servicing-agent": {
+    src: cardScene,
+    alt: "A generated scene: someone drawing the agent's workflow on a glass wall, three requests into a policy check that either carries one out or passes it to a person, on a yellow note.",
+    light: true,
+    besideX: "0%",
+  },
 };
 const hasScenes = projects.some((p) => p.id in scenes);
 ---
@@ -59,7 +69,7 @@ const hasScenes = projects.some((p) => p.id in scenes);
         return (
         <li class:list={["slide", { "has-scene": scene }]} aria-label={`${i + 1} of ${total}: ${project.data.title}`} data-slide>
           {scene ? (
-            <div class:list={["slide-art slide-scene", { "is-light": scene.light }]} style={scene.focusX && `--focus-x: ${scene.focusX}`}>
+            <div class:list={["slide-art slide-scene", { "is-light": scene.light }]} style={[scene.focusX && `--focus-x: ${scene.focusX}`, scene.besideX && `--beside-x: ${scene.besideX}`].filter(Boolean).join("; ") || undefined}>
               <Picture src={scene.src} alt={scene.alt} formats={["avif"]} fallbackFormat="webp" widths={[960, 1440, 1920, 2720]} sizes="(min-width: 1100px) 68rem, 100vw" />
             </div>
           ) : (
@@ -310,7 +320,7 @@ const hasScenes = projects.some((p) => p.id in scenes);
     height: 100%;
     max-width: none;
     object-fit: cover;
-    object-position: var(--focus-x, 50%) 50%;
+    object-position: var(--beside-x, var(--focus-x, 50%)) 50%;
   }
   .slide-scene::after {
     content: "";
@@ -320,7 +330,7 @@ const hasScenes = projects.some((p) => p.id in scenes);
       linear-gradient(to right, rgb(0 0 0 / 0.82) 0%, rgb(0 0 0 / 0.64) 38%, rgb(0 0 0 / 0) 66%),
       linear-gradient(to top, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0) 45%);
   }
-  /* A daylight photo (the solver's) is far brighter under the copy than the evening ones: its shade
+  /* A daylight photo (the card servicing agent's) is far brighter under the copy than the evening ones: its shade
      is deeper and runs further, so the line doesn't sit on the handwriting. */
   .slide-scene.is-light::after {
     background:
@@ -334,6 +344,7 @@ const hasScenes = projects.some((p) => p.id in scenes);
       display: none;
     }
     .slide-scene :global(img) {
+      object-position: var(--focus-x, 50%) 50%;
       mask-image: linear-gradient(to bottom, #000 calc(100% - var(--s-10)), transparent);
     }
   }
