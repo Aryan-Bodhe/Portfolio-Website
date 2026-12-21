@@ -693,7 +693,7 @@ test.describe("home", () => {
     for (const kind of [".disc", ".glow", ".spike"]) expect(await page.locator(`.proofs ${kind}`).count()).toBeGreaterThan(0);
   });
 
-  test("a comet crosses each time the page comes down onto the Expedia row, not on the way up", async ({ page }) => {
+  test("a comet crosses the Expedia row each time the page comes down onto it, not on the way up", async ({ page }) => {
     await page.goto("/");
     const section = page.locator("[data-experience]");
     const comet = page.locator(".comet");
@@ -714,18 +714,29 @@ test.describe("home", () => {
           [...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.finished),
         ).then(() => true),
       );
-    await to(row - h * 0.5);
+    await to(row - h * 0.4);
     await expect(section).toHaveClass(/comet-on/);
     expect(await states()).toEqual(["running"]);
-    // A curve that starts on screen and ends past the left edge.
+    // It flies in the row's own box (a friend found it distracting across the whole screen), on a
+    // curve that starts and ends inside it.
+    // (both measured at once: the Ask console above can still change height and move the row; the
+    // row's box inside its hairline)
+    const [frame, box] = await page.evaluate(() => {
+      const row = document.querySelector<HTMLElement>("#experience .role")!;
+      const r = row.getBoundingClientRect();
+      return [document.querySelector(".comet")!.getBoundingClientRect().toJSON(), { left: r.left, top: r.top + row.clientTop, width: r.width, height: r.height - row.clientTop }];
+    });
+    expect([frame.left, frame.top, frame.width, frame.height].map(Math.round)).toEqual([box.left, box.top, box.width, box.height].map(Math.round));
     const path = await comet.locator("path").first().evaluate((el) => {
       const p = el as SVGPathElement;
       const [a, b] = [p.getPointAtLength(0), p.getPointAtLength(p.getTotalLength())];
-      return { curve: /C/.test(p.getAttribute("d") ?? ""), start: [a.x, a.y], end: b.x };
+      return { curve: /C/.test(p.getAttribute("d") ?? ""), points: [a.x, a.y, b.x, b.y] };
     });
     expect(path.curve).toBe(true);
-    expect(path.start[0]).toBeGreaterThan(0);
-    expect(path.end).toBeLessThan(0);
+    for (const [i, v] of path.points.entries()) {
+      expect(v).toBeGreaterThan(0);
+      expect(v).toBeLessThan(i % 2 ? frame.height : frame.width);
+    }
     // It flies in front of the words for a moment, but never takes a click.
     for (const part of [".comet", ".comet-head"]) {
       expect(await page.locator(part).evaluate((el) => getComputedStyle(el).pointerEvents)).toBe("none");
@@ -734,7 +745,7 @@ test.describe("home", () => {
     // Back to the top and down again: another one.
     await to(0);
     await page.waitForTimeout(200);
-    await to(row - h * 0.5);
+    await to(row - h * 0.4);
     await expect.poll(states).toEqual(["running"]);
     await landed();
     // From below, coming back up onto the row: none.
@@ -747,21 +758,26 @@ test.describe("home", () => {
     expect(await states()).toEqual(["finished"]);
   });
 
-  test("desktop: on a screen wider than the page, the comet still crosses the whole screen and leaves it", async ({ page, isMobile }) => {
-    test.skip(isMobile, "a desktop monitor");
-    await page.setViewportSize({ width: 2560, height: 1440 });
+  test("the comet burns out inside the Expedia row, even on a screen far wider than the page", async ({ page, isMobile }) => {
+    if (!isMobile) await page.setViewportSize({ width: 2560, height: 1440 });
     await page.goto("/");
+    const h = await page.evaluate(() => window.innerHeight);
     const row = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
-    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - 720));
+    await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), Math.round(row - h * 0.4));
     await expect(page.locator("[data-experience]")).toHaveClass(/comet-on/);
-    const sky = await page.locator(".comet").evaluate((el) => el.getBoundingClientRect().toJSON());
-    expect([sky.left, sky.width]).toEqual([0, 2560]);
     await page.evaluate(() =>
       Promise.all([...document.querySelectorAll(".comet, .comet-head")].flatMap((el) => el.getAnimations({ subtree: true })).map((a) => a.finished)),
     );
-    // Its head comes to rest past the screen's left edge, not in the margin beside the page (it
-    // stayed there, a ball of light, while the comet kept to the page's box).
-    expect(await page.locator(".comet-head").evaluate((el) => el.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
+    // Nothing is left: no ball of light resting in the row, no tail.
+    const box = await page.locator("#experience .role").first().evaluate((el) => el.getBoundingClientRect().toJSON());
+    const head = await page.locator(".comet-head").evaluate((el) => ({ ...el.getBoundingClientRect().toJSON(), opacity: getComputedStyle(el).opacity }));
+    expect(head.opacity).toBe("0");
+    expect(await page.locator(".comet").evaluate((el) => getComputedStyle(el).opacity)).toBe("0");
+    const [cx, cy] = [head.left + head.width / 2, head.top + head.height / 2];
+    expect(cx).toBeGreaterThan(box.left);
+    expect(cx).toBeLessThan(box.right);
+    expect(cy).toBeGreaterThan(box.top);
+    expect(cy).toBeLessThan(box.bottom);
   });
 
   test("has no serious accessibility violations", async ({ page }) => {
