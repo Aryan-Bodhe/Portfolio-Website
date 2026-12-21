@@ -34,7 +34,7 @@ const total = heroSlides.length;
                 <source src={s.video.mp4} type="video/mp4" />
               </video>
             ) : (
-              <HeroArt art={s.art} playing={i === 0} />
+              <HeroArt art={s.art} playing={i === 0} eager={i === 0} />
             )}
           </div>
           <div class="scrim" aria-hidden="true" />

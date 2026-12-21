@@ -788,6 +788,57 @@ test.describe("home", () => {
   });
 });
 
+// A friend on a slow connection saw the hero's slides piled up, unstyled: the page's stylesheet
+// hadn't come. These hold the fixes in place (src/lib/art.ts, src/lib/modulepreload.mjs,
+// src/lib/journal-art.ts).
+test.describe("slow connections", () => {
+  test("a page's styles come in its HTML, and its head asks for every script it runs", async ({ request }) => {
+    for (const path of ["/", "/projects/", "/projects/lucy/", "/journal/"]) {
+      const html = await (await request.get(path)).text();
+      expect(html, path).not.toMatch(/<link[^>]+rel="stylesheet"/);
+      expect(html, path).toContain("<style>");
+      const head = html.slice(0, html.indexOf("</head>"));
+      for (const [, src] of html.matchAll(/<script type="module" src="([^"]+)"/g)) expect(head, `${path}: ${src}`).toContain(`<link rel="modulepreload" href="${src}">`);
+    }
+  });
+
+  test("the home page draws only the first hero slide's art inline; the others arrive as they come near", async ({ page, request }) => {
+    const html = await (await request.get("/")).text();
+    const files = [...html.matchAll(/data-art(?:-portrait)?="(\/art\/[^"]+\.svg)"/g)].map((m) => m[1]);
+    expect(files.length).toBeGreaterThan(4);
+    for (const file of new Set(files)) {
+      const res = await request.get(file);
+      expect(res.status(), file).toBe(200);
+      expect(res.headers()["content-type"], file).toContain("image/svg+xml");
+    }
+    await page.goto("/");
+    // the hero's other slides are fetched once the page has loaded, before they come round, and
+    // drawn as they do (the frame for this screen: src/scripts/lazy-art.ts)
+    const wanted = await page.locator("[data-hero] .art[data-art]").evaluateAll((boxes) =>
+      (boxes as HTMLElement[]).map((box) => (box.dataset.artPortrait && matchMedia("(max-aspect-ratio: 4/5) and (max-width: 560px)").matches ? box.dataset.artPortrait : box.dataset.art)!),
+    );
+    expect(wanted).toHaveLength(2);
+    await expect.poll(() => page.evaluate((urls) => urls.filter((url) => !performance.getEntriesByType("resource").some((e) => e.name.endsWith(url))), wanted)).toEqual([]);
+    for (const n of [2, 3]) {
+      await page.locator("[data-bar]").nth(n - 1).click();
+      await expect(activeSlide(page).locator(".art svg").first()).toBeAttached();
+    }
+    await page.locator("#projects").scrollIntoViewIfNeeded();
+    const slides = page.locator("#projects .slide-art .art");
+    for (let i = 0; i < (await slides.count()); i++) await expect(slides.nth(i).locator("svg").first()).toBeAttached();
+  });
+
+  test("the journal's drawing is a file of its own, fetched by each journal page", async ({ page, request }) => {
+    for (const path of ["/journal/", "/journal/making-this-site/"]) {
+      const html = await (await request.get(path)).text();
+      expect(html, path).not.toContain('class="land"');
+      expect(html, path).toMatch(/data-night="\/art\/night\.\w+\.txt"/);
+      await page.goto(path);
+      await expect(page.locator(".night .land .skyline"), path).toBeAttached();
+    }
+  });
+});
+
 test.describe("missing pages", () => {
   test("an unknown address gets the site's own page, sized for the screen", async ({ page }) => {
     const res = await page.goto("/no-such-page");
@@ -982,6 +1033,7 @@ test.describe("pages", () => {
   test("journal: the art's life runs on the compositor, one animation to a box, and under reduced motion it is still and whole", async ({ page, isMobile }) => {
     test.skip(isMobile, "the same art as on a desktop");
     await page.goto("/journal/");
+    await page.locator(".night .land").waitFor({ state: "attached" }); // the drawing is fetched
     // Every animation that keeps going (twinkles, the aurora's wave and lift) is on an HTML box of
     // its own and moves only opacity or transform, which the compositor plays without the page
     // repainting; on one drawing of ~4,000 shapes they made Chrome repaint all of it every frame.
@@ -999,6 +1051,7 @@ test.describe("pages", () => {
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/journal/");
+    await page.locator(".night .land").waitFor({ state: "attached" });
     expect(await page.evaluate(() => document.getAnimations().filter((a) => (a.effect as KeyframeEffect).target?.closest(".night")).length)).toBe(0);
     await expect(page.locator(".night .skyline")).toHaveCSS("stroke-dashoffset", "0px");
   });
