@@ -17,7 +17,7 @@
  * send one. Not under reduced motion: the sky is still then.
  */
 import { getCollection, render } from "astro:content";
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import { monthRange } from "@/lib/format";
 import Sky from "@/components/Sky.astro";
 
@@ -51,8 +51,10 @@ const tail = Array.from({ length: 16 }, (_, i) => {
               <p class="title">{role}</p>
               <p class="when t-meta">{monthRange(start, end)}</p>
               {photo && (
-                <Image
+                <Picture
                   class="photo"
+                  formats={["avif"]}
+                  fallbackFormat="webp"
                   src={photo.src}
                   alt={photo.alt}
                   widths={[320, 640]}

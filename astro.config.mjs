@@ -5,6 +5,7 @@ import sitemap from "@astrojs/sitemap";
 import { satteri } from "@astrojs/markdown-satteri";
 import { newTabLinks } from "./src/lib/new-tab-plugin.mjs";
 import { journalStory } from "./src/lib/journal-plugin.mjs";
+import modulePreload from "./src/lib/modulepreload.mjs";
 import { readdirSync, readFileSync } from "node:fs";
 
 // Placeholder until the domain is bought; update in src/config/site.ts too.
@@ -22,9 +23,15 @@ const journalLive =
   readdirSync(JOURNAL).some((f) => f.endsWith(".md") && !/^draft:\s*true\s*$/m.test(frontmatter(f)));
 
 export default defineConfig({
+  // Every page's CSS goes in the page itself, not in linked files. On a poor connection a linked
+  // stylesheet could fail on its own and leave the page drawn without it (a friend saw the hero's
+  // slides piled up, 21 Dec), and each one cost a round trip before the first paint. The CSS is
+  // about 17 KB compressed for the home page.
+  build: { inlineStylesheets: "always" },
   site: SITE,
   compressHTML: true,
   integrations: [
+    modulePreload(), // a page's scripts' imports fetched with them (src/lib/modulepreload.mjs)
     mdx(),
     sitemap({ filter: (page) => journalLive || !new URL(page).pathname.startsWith("/journal/") }),
   ],
