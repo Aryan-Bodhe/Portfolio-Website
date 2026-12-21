@@ -16,9 +16,11 @@ interface Props {
   href?: string;
   /** The frame behind the picture; a thumb on a raised panel sits on the canvas instead. */
   inset?: boolean;
+  /** Draw the art into the page, where it's on screen as the page opens (HeroArt). */
+  eager?: boolean;
 }
 
-const { art, shot, href, inset = false } = Astro.props;
+const { art, shot, href, inset = false, eager = false } = Astro.props;
 const Tag = href ? "a" : "div";
 ---
 
@@ -27,7 +29,7 @@ const Tag = href ? "a" : "div";
     shot ? (
       <Image class="shot" src={shot.src} alt="" widths={[640, 1000]} sizes="(min-width: 768px) 30vw, 92vw" />
     ) : (
-      <HeroArt art={art} frame="thumb" />
+      <HeroArt art={art} frame="thumb" {eager} />
     )
   }
 </Tag>

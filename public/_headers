@@ -4,3 +4,7 @@
 # Pages, the résumé and the icons keep the default (checked on every visit), so updates show at once.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# The code-drawn arts, fetched as they come into view (src/lib/art.ts): hashed names too.
+/art/*
+  Cache-Control: public, max-age=31536000, immutable

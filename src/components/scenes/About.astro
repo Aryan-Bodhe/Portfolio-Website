@@ -10,7 +10,7 @@
  * Expedia and Rainbow Money isn't repeated: Experience, just above, tells it. On phones the photo
  * is a square under the title, and the words follow.
  */
-import { Image } from "astro:assets";
+import { Picture } from "astro:assets";
 import { Content as Words } from "@/data/about.md";
 import photo from "@/assets/photos/mountains.jpg";
 import { degree, ranks } from "@/data/education";
@@ -20,8 +20,10 @@ import { degree, ranks } from "@/data/education";
   <div class="page grid">
     <div class="side">
       <h2 class="t-h2" id="about-title">About</h2>
-      <Image
+      <Picture
         class="photo"
+        formats={["avif"]}
+        fallbackFormat="webp"
         src={photo}
         alt="Aryan Bodhe in profile on a mountain ledge, prayer flags strung below him and clouds behind."
         widths={[480, 720, 960]}

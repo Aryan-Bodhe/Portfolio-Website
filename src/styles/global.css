@@ -36,12 +36,16 @@ body {
   font-optical-sizing: auto;
 }
 img,
-picture,
 video,
 svg,
 canvas {
   display: block;
   max-width: 100%;
+}
+/* A photo's <picture> (AVIF with a WebP fallback) takes no box: its <img> is styled and laid out as
+   though it were the only element. */
+picture {
+  display: contents;
 }
 input,
 button,
