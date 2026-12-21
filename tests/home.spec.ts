@@ -253,6 +253,24 @@ test.describe("home", () => {
     await expect(dock.locator("a.home")).toHaveClass(/is-active/);
   });
 
+  test("on the home page, the name takes you back to the top, even from the foot of the page", async ({ page }) => {
+    await page.goto("/");
+    const header = page.locator("header[data-header]");
+    // Still the page's one h1, read as before.
+    await expect(page.locator("h1")).toHaveText("Aryan Bodhe, AI engineer");
+    // To the foot (twice: art drawn on the way can make the page longer), then a little way back up.
+    const foot = () => page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+    await foot();
+    await page.waitForTimeout(500);
+    await foot();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollBy({ top: -300, behavior: "instant" }));
+    await expect(header).toHaveAttribute("data-state", "shown");
+    await header.locator("h1 a").click();
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeLessThan(2);
+    await expect(header).toHaveAttribute("data-state", "top");
+  });
+
   test("dock: at the end of the page the last section stays lit", async ({ page }) => {
     await page.goto("/");
     await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));

@@ -2,7 +2,8 @@
 /**
  * The header: who this is, on every page, and the site's other pages. The name and role are the
  * first thing read, so the role is never more than a glance away. On the home page they are the
- * page's one h1 (the hero's slides rotate, so a slide can't hold it); elsewhere they link home.
+ * page's one h1 (the hero's slides rotate, so a slide can't hold it), and a link back to the top
+ * (Aryan, 21 Dec: at the foot of the page there was no quick way up); elsewhere they link home.
  * The links are the same on every page: only the places that aren't a section of the home page
  * (the dock is that page's table of contents), so the two never repeat each other. The name is
  * the way home.
@@ -44,10 +45,12 @@ const current = (href: string) => {
   {
     isHome ? (
       <h1 class="byline">
-        <span class="name">
-          {site.name}<span class="visually-hidden">,</span>
-        </span>
-        <span class="role">{site.role}</span>
+        <a href="/#top">
+          <span class="name">
+            {site.name}<span class="visually-hidden">,</span>
+          </span>
+          <span class="role">{site.role}</span>
+        </a>
       </h1>
     ) : (
       <a class="byline" href="/" aria-label={`${site.name}, ${site.role}: home`}>
@@ -237,6 +240,16 @@ const current = (href: string) => {
     font-stretch: var(--wdth-h1);
     letter-spacing: -0.02em;
     line-height: 1;
+  }
+  /* On the home page the lockup is the h1, and the link to the top inside it takes its padding, so
+     the whole lockup is the target. */
+  h1.byline {
+    padding-block: 0;
+  }
+  h1.byline > a {
+    display: grid;
+    gap: inherit;
+    padding-block: var(--s-1);
   }
   .role {
     font-size: var(--step--1);
