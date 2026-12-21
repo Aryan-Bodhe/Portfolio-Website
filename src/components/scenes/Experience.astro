@@ -7,14 +7,16 @@
  *
  * The proofs scene's night sky carries on behind the roles (Sky.astro) and fades out into
  * Projects. Each time the page comes down onto the first row (Expedia, where Aryan built COMET), a
- * comet streaks across the screen, in front of everything in the section: it lights up small and far off
- * a little left of centre, high up, runs right while it drops a little, through the open sky above
- * the row's sentence, rounds a wide bend near the right edge, slowing through it, then swooshes left
- * across the screen, growing, thickening and gathering speed as it comes at you, and leaves past the
- * left edge. Its pace comes from the curve itself (a script reads how sharply the path turns at each
- * point), so it never moves at one even speed. It is fixed to the screen, not the page, so a glide
- * onto the section (glide.ts) doesn't carry it along mid-flight. Coming back up onto the row doesn't
- * send one. Not under reduced motion: the sky is still then.
+ * comet streaks across that row, and only that row, in front of its words: it lights up small and
+ * far off above the start of the row's sentence, runs right in the gap above it, rounds a wide bend
+ * near the row's right edge, slowing through it, then swooshes back left and down, growing,
+ * thickening and gathering speed as it comes at you, and burns out before the photo. On a phone,
+ * where the photo is beside who and when, it keeps to their side. Its pace
+ * comes from the curve itself (a script reads how sharply the path turns at each point), so it
+ * never moves at one even speed. It belongs to the row, so it scrolls with it. Coming back up onto
+ * the row doesn't send one. Not under reduced motion: the sky is still then.
+ * (Until 21 Dec it was fixed to the screen and crossed all of it; a friend found that distracting,
+ * and Aryan kept it to the COMET block.)
  */
 import { getCollection, render } from "astro:content";
 import { Picture } from "astro:assets";
@@ -36,16 +38,20 @@ const tail = Array.from({ length: 16 }, (_, i) => {
 
 <section class="experience scene" id="experience" aria-labelledby="experience-title" data-experience>
   <Sky seed={23} rows={14} class="experience-sky" />
-  <svg class="comet" aria-hidden="true" focusable="false">
-    {tail.map(({ l, w0, w1 }) => <path pathLength="1000" style={`--l:${l};--w0:${w0}px;--w1:${w1}px`} />)}
-  </svg>
-  <span class="comet-head" aria-hidden="true"><span></span></span>
   <div class="page">
     <h2 class="t-h2" id="experience-title">Experience</h2>
     <ol role="list" class="roles">
       {
-        entries.map(({ org, role, start, end, summary, photo, Content }) => (
+        entries.map(({ org, role, start, end, summary, photo, Content }, i) => (
           <li class="role">
+            {i === 0 && (
+              <div class="comet-frame" aria-hidden="true">
+                <svg class="comet" focusable="false">
+                  {tail.map(({ l, w0, w1 }) => <path pathLength="1000" style={`--l:${l};--w0:${w0}px;--w1:${w1}px`} />)}
+                </svg>
+                <span class="comet-head"><span></span></span>
+              </div>
+            )}
             <div class="who">
               <h3 class="org">{org}</h3>
               <p class="title">{role}</p>
@@ -76,27 +82,30 @@ const tail = Array.from({ length: 16 }, (_, i) => {
 </section>
 
 <script>
-  // A comet each time the first row comes up to about a third of the way from the screen's foot,
-  // on the way down the page (its top still on screen). On the way back up, it reaches that line
-  // from above, and nothing flies.
+  // A comet each time the page comes down onto the first row and stops there: the row's top has to
+  // come up past the middle of the screen on the way down (on the way back up it reaches that line
+  // from above, and nothing flies), and the page has to come to rest with the row in view.
   const section = document.querySelector<HTMLElement>("[data-experience]");
   const first = section?.querySelector(".role");
   if (section && first && matchMedia("(prefers-reduced-motion: no-preference)").matches) {
-    const comet = section.querySelector<SVGSVGElement>(".comet")!;
+    const comet = first.querySelector<SVGSVGElement>(".comet")!;
     const layers = [...comet.querySelectorAll<SVGPathElement>("path")];
-    const head = section.querySelector<HTMLElement>(".comet-head")!;
+    const head = first.querySelector<HTMLElement>(".comet-head")!;
     const glow = head.firstElementChild as HTMLElement;
-    // The path, in this screen's pixels, kept to a band of the screen's height (on a tall, narrow
-    // screen, a band a little taller than the screen is wide): from a little left of centre, high
-    // up, right and a little down, above where the first row's sentence sits once you're reading it,
-    // round a wide bend near the right edge, then back across and down, off the left edge.
+    // The path, in the row's pixels, kept to a band at the row's top (as tall as the row, or a little
+    // over half its width where the row is tall and narrow, on a phone). Side by side: in along the
+    // gap above the sentence, so it never strikes through the words about to be read, round a wide
+    // bend near the row's right edge, then back across and down, burning out before the photo.
+    // Stacked (a phone): the photo is at the top right, so it keeps to the left, over who and when,
+    // and never crosses Aryan's face.
+    const stacked = matchMedia("(max-width: 767px)");
     const draw = () => {
       const { width: w, height: h } = comet.getBoundingClientRect();
-      const band = Math.min(h, w * 1.1);
-      const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(h / 2 + (y - 0.5) * band)}`;
-      const d =
-        `M${at(0.4, 0.13)}C${at(0.66, 0.15)} ${at(0.98, 0.2)} ${at(0.96, 0.4)}` +
-        `C${at(0.942, 0.58)} ${at(0.62, 0.66)} ${at(-0.2, 0.74)}`;
+      const band = Math.min(h, w * 0.6);
+      const at = (x: number, y: number) => `${Math.round(x * w)} ${Math.round(y * band)}`;
+      const d = stacked.matches
+        ? `M${at(0.04, 0.05)}C${at(0.25, 0.04)} ${at(0.56, 0.08)} ${at(0.57, 0.38)}C${at(0.58, 0.66)} ${at(0.38, 0.8)} ${at(0.02, 0.92)}`
+        : `M${at(0.4, 0.018)}C${at(0.72, 0.018)} ${at(0.96, 0.03)} ${at(0.945, 0.3)}C${at(0.95, 0.56)} ${at(0.62, 0.7)} ${at(0.14, 0.84)}`;
       comet.setAttribute("viewBox", `0 0 ${Math.round(w)} ${Math.round(h)}`);
       for (const layer of layers) layer.setAttribute("d", d);
       head.style.offsetPath = `path("${d}")`;
@@ -104,11 +113,17 @@ const tail = Array.from({ length: 16 }, (_, i) => {
     };
     // When the head is where: the path in equal steps of length, each crossed at a speed that grows
     // as the comet comes nearer and drops where the path bends (a turn whose radius is a third of
-    // the screen's shorter side halves it). "along" is in the path's 1000 units, and runs past its end while the
-    // tail (the longest layer, 300) follows the head off; "near" goes from 0, far off, to 1. Once
-    // past the bend's sharpest point it also thickens, by half again over the next fifth of the
-    // path ("thick"), so the swoosh carries more weight than the run in.
+    // the row's shorter side halves it). "along" is in the path's 1000 units, and runs past its end while the
+    // tail (the longest layer, 300) drains into it; "near" goes from 0, far off, to 1. Once past the
+    // bend's sharpest point it also thickens, by half again over the next fifth of the path
+    // ("thick"), so the swoosh carries more weight than the run in. "left" is how much light is left:
+    // the head goes out over the last sixth of the path, and the tail as it drains.
     const TAIL = 300;
+    /** 1 before `from`, 0 after `to`, easing between. */
+    const fade = (x: number, from: number, to: number) => {
+      const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+      return 1 - t * t * (3 - 2 * t);
+    };
     const plan = (side: number) => {
       const path = layers[0]!;
       const n = 120;
@@ -133,13 +148,14 @@ const tail = Array.from({ length: 16 }, (_, i) => {
         if (i > 0) time += 1 / speed;
         const past = Math.min(1, Math.max(0, (i - peak) / (n * 0.2)));
         const thick = 1 + 0.5 * past * past * (3 - 2 * past);
-        steps.push({ time, along: (i / n) * 1000, near: along ** 1.4, thick });
+        const along1000 = (i / n) * 1000;
+        steps.push({ time, along: along1000, near: along ** 1.4, thick, out: fade(along1000, 830, 1000), drain: fade(along1000, 960, 1000 + TAIL) });
       }
       return steps.map((s) => ({ ...s, at: s.time / time }));
     };
     const fly = () => {
       const side = draw();
-      for (const a of [...layers, head, glow].flatMap((el) => el.getAnimations())) a.cancel();
+      for (const a of [comet, ...layers, head, glow].flatMap((el) => el.getAnimations())) a.cancel();
       const style = getComputedStyle(section);
       const scale = parseFloat(style.getPropertyValue("--comet-scale")) || 1;
       const timing: KeyframeAnimationOptions = {
@@ -159,8 +175,12 @@ const tail = Array.from({ length: 16 }, (_, i) => {
           timing,
         );
       }
+      comet.animate(
+        steps.map((s) => ({ offset: s.at, opacity: s.drain })),
+        timing,
+      );
       head.animate(
-        steps.map((s) => ({ offset: s.at, offsetDistance: `${Math.min(s.along / 10, 100)}%`, opacity: Math.min(1, s.at / 0.05) })),
+        steps.map((s) => ({ offset: s.at, offsetDistance: `${Math.min(s.along / 10, 100)}%`, opacity: Math.min(1, s.at / 0.05) * s.out })),
         timing,
       );
       glow.animate(
@@ -169,18 +189,38 @@ const tail = Array.from({ length: 16 }, (_, i) => {
       );
       section.classList.add("comet-on");
     };
+    // Coming down past the middle of the screen only readies it. It flies once the page has been
+    // still for REST ms (a wheel's glide and a phone's momentum both count as moving) with most of
+    // the band its flight takes on screen; stopped anywhere else, it stands down. So a page flung
+    // past the row, or a pause on the way somewhere else, gets nothing.
+    const REST = 350;
+    let ready = false;
+    let rest = 0;
+    const settle = () => {
+      ready = false;
+      const { top, width, height } = first.getBoundingClientRect();
+      const band = Math.min(height, width * 0.6);
+      if (top >= -band / 4 && top + band * 0.6 <= innerHeight) fly();
+    };
+    const wait = () => {
+      clearTimeout(rest);
+      rest = window.setTimeout(settle, REST);
+    };
+    addEventListener("scroll", () => ready && wait(), { passive: true });
     new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting && e.boundingClientRect.top > 0)) fly();
+        if (!entries.some((e) => e.isIntersecting && e.boundingClientRect.top > 0)) return;
+        ready = true;
+        wait();
       },
-      { rootMargin: "0px 0px -35% 0px" },
+      { rootMargin: "0px 0px -50% 0px" },
     ).observe(first);
   }
 </script>
 
 <style>
-  /* Back to front: the sky, the text's plates, the words and photos, then the comet over all of
-     them. The section's own stacking context keeps all of it above the page's black, and under the
+  /* Back to front: the sky, the text's plates, the words and photos, then the comet over the first
+     row. The section's own stacking context keeps all of it above the page's black, and under the
      proofs cards above and the dock. */
   .experience {
     --comet-scale: 1; /* its widths */
@@ -218,13 +258,20 @@ const tail = Array.from({ length: 16 }, (_, i) => {
      as it comes nearer. Before and after a flight each dash is off the curve's ends, so nothing
      shows. The head is a soft ball of light that rides the same curve (a CSS motion path) at the
      same pace, and swells as it comes. The script below plays all of it, from one plan. */
+  /* The comet's frame is the first row's box, over its words and photo. */
+  .comet-frame {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    pointer-events: none;
+  }
   .comet {
     --a: 0.11; /* each layer's share of the light: sixteen stack to about 0.85 near the head */
-    position: fixed;
-    z-index: 1;
+    position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
+    overflow: visible;
     pointer-events: none;
     color: var(--ink);
   }
@@ -238,8 +285,7 @@ const tail = Array.from({ length: 16 }, (_, i) => {
     stroke-dashoffset: calc(var(--l) * 1px);
   }
   .comet-head {
-    position: fixed;
-    z-index: 1;
+    position: absolute;
     left: 0;
     top: 0;
     width: calc(var(--s-9) * var(--comet-scale));
@@ -267,6 +313,7 @@ const tail = Array.from({ length: 16 }, (_, i) => {
     margin-top: var(--s-7);
   }
   .role {
+    position: relative; /* the comet's frame, on the first */
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     column-gap: var(--gutter);
@@ -321,9 +368,9 @@ const tail = Array.from({ length: 16 }, (_, i) => {
   }
   /* Phones and small tablets: who and when above, what below. */
   @media (max-width: 767px) {
-    /* A smaller comet on a small screen. */
+    /* A smaller comet on a small screen, in a smaller frame. */
     .experience {
-      --comet-scale: 0.75;
+      --comet-scale: 0.55;
     }
     .role {
       display: block;
