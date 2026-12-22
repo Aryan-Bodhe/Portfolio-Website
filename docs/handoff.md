@@ -1336,6 +1336,9 @@ Branch `phase2/comet-in-block`.
 - **The name goes to the top on the home page.** Aryan: at the foot of the home page there was no quick way back up, and the name did nothing there (it was the page's h1 and only linked home from other pages). It is still the h1, now with a link to `/#top` inside it, which glides up like the dock's mark. A test scrolls to the foot, back up a little to bring the header in, and clicks it.
 - Screens: `.screens/r102` (the comet at 0.5, 1.1, 1.7, 2.3 and 3.2 s, at 1440 and 390).
 
+## NovaPlay's page follows its code (22 Dec 2026)
+Branch `content/novaplay-subtitles`. NovaPlay's PR #1 (merged) replaced the player's audio delay with subtitle timing and made a magnet link ask before it downloads. The case study and its diagram now say subtitle timing, the magnet paragraph says it asks first, and "What's next" drops those two. Lucy's PR #12 (session numbering, Markdown answers, the key checked at login) is with Aryan; its screenshots on the Lucy page get retaken once it merges.
+
 ## Launch: live at https://aryanbodhe.com (17 Dec 2026)
 - **Hosting:** the `portfolio-website` Worker serves `dist/` as static files (`wrangler.jsonc`). Workers Builds rebuilds and deploys it on every push to `main` (build `npm run build`, deploy `npx wrangler deploy`). Branches get preview links, deployed with `wrangler preview` (in beta), which refuses to run without a `previews` block in `wrangler.jsonc`: every branch build failed until it was added on 18 Dec. `workers_dev: false` keeps the production workers.dev address off; without it, each deploy turned that address back on.
 - **Domain:** `aryanbodhe.com` is a Custom Domain on the Worker (a Route was tried first: it creates no DNS record, so the domain didn't resolve). `www` is a proxied AAAA record to `100::` with the "Redirect from WWW to root" rule (301, path and query kept), and Always Use HTTPS sends `http://` to `https://`.
