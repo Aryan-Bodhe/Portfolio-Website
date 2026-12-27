@@ -1336,13 +1336,15 @@ Branch `phase2/comet-in-block`.
 - **The name goes to the top on the home page.** Aryan: at the foot of the home page there was no quick way back up, and the name did nothing there (it was the page's h1 and only linked home from other pages). It is still the h1, now with a link to `/#top` inside it, which glides up like the dock's mark. A test scrolls to the foot, back up a little to bring the header in, and clicks it.
 - Screens: `.screens/r102` (the comet at 0.5, 1.1, 1.7, 2.3 and 3.2 s, at 1440 and 390).
 
-## The dock on phones; Home in the header and Menu (27 Dec 2026)
+## The dock on phones; Home in the header and Menu; a tap on the hero (27 Dec 2026)
 Branch `fix/dock-and-home` (on top of `content/novaplay-subtitles`).
 - **The dock didn't work at times on phones** (Aryan). Two causes, both fixed, each with a test that fails without its fix:
   - A link's glide stopped on any window resize, and a phone's toolbar settling as you scroll up (which is what brings the dock back) resizes the window: the glide stopped a few frames in, short of the section. Now only a change of width stops a glide; its target is measured every frame anyway.
   - A tap on the dock while the page still coasts from that flick only stops the coasting: phones send no click. A short, still touch on a dock link now counts as the click, and the browser's own click, when it does come, is dropped, so nothing fires twice. A touch that moves is left as a scroll; a long press is left to the browser.
   - Not reproducible here: iOS Safari itself. If it still misses on his iPhone, the next suspect is Safari's collapsed bottom bar taking taps near the screen's foot.
 - **Home is back** in the header and the phone's Menu (Aryan: easier to go home; the name still does too). On the home page it is the current page and glides to the top; a Menu link that moves the page shuts the sheet first. Four links fit beside the name from 700px, the Menu fits a 320px phone, and without JavaScript they still stand in two rows.
+- **A tap on the hero moves on** (Aryan), on a touch screen, anywhere but its links and buttons; a swipe still goes either way, and a mouse keeps the side zones. Quick taps each count: the double-click rule (no move on a second click, which selects a word) now holds for a mouse only, as a phone reports a quick second tap the same way. No grey tap flash over the hero on iOS. The test fails without either half.
+- **The journal's aurora not moving** (Aryan: on the journal's list page, "when in focus"): not reproduced. It moves on the list and on an entry in Chrome and WebKit, at desktop and phone sizes, after scrolling away and back, after another tab was in front, and after Back from an entry. Waiting on which device and browser, and what "in focus" was.
 - Screens: `.screens/r103` (the header at 1440 and 700, the Menu at 390 and 320).
 
 ## NovaPlay's page follows its code (22 Dec 2026)

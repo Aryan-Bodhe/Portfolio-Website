@@ -99,10 +99,12 @@ const total = heroSlides.length;
     isolation: isolate;
     container-type: inline-size;
   }
+  /* A tap on it moves on (hero.ts): the slide's change is the answer, so no grey tap flash. */
   .slides {
     position: absolute;
     inset: 0;
     touch-action: pan-y;
+    -webkit-tap-highlight-color: transparent;
   }
   /* With a mouse, the hero's two sides move back and on, and the cursor says which (hero.ts sets
      data-edge). Links keep their own pointer. */

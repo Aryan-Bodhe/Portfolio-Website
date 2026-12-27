@@ -72,7 +72,7 @@ test.describe("home", () => {
   });
 
   test("hero: with a mouse, its two sides go back and on", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the click zones are for a mouse; touch swipes");
+    test.skip(isMobile, "the click zones are for a mouse; touch taps and swipes");
     await page.goto("/");
     const hero = page.locator("[data-hero]");
     const cursor = () => page.locator("[data-slides]").evaluate((el) => getComputedStyle(el).cursor);
@@ -91,6 +91,31 @@ test.describe("home", () => {
     await expect(hero).toHaveAttribute("data-edge", "");
     await page.mouse.click(720, 300);
     await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+  });
+
+  test("hero: on a touch screen, a tap anywhere moves on, and quick taps each count", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "taps are for touch; a mouse has the side zones");
+    await page.goto("/");
+    const at = async (selector: string) => {
+      const box = (await page.locator(`[data-slide].is-active ${selector}`).boundingBox())!;
+      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    // The headline: words, not a link.
+    const [x, y] = await at(".headline");
+    await page.touchscreen.tap(x, y);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
+    // Two taps in quick succession: each moves on, and the last wraps round to the first.
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+    // The art above the words moves on too.
+    const hero = (await page.locator("[data-hero]").boundingBox())!;
+    await page.touchscreen.tap(hero.x + hero.width / 2, hero.y + hero.height * 0.4);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
+    // The slide's button keeps its own tap: the page goes where it says, the slide stays.
+    await page.touchscreen.tap(...(await at(".cta")));
+    expect(await restingY(page)).toBeGreaterThan(0);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
   });
 
   test("hero holds while keyboard focus is inside it", async ({ page, isMobile }) => {
