@@ -1336,6 +1336,15 @@ Branch `phase2/comet-in-block`.
 - **The name goes to the top on the home page.** Aryan: at the foot of the home page there was no quick way back up, and the name did nothing there (it was the page's h1 and only linked home from other pages). It is still the h1, now with a link to `/#top` inside it, which glides up like the dock's mark. A test scrolls to the foot, back up a little to bring the header in, and clicks it.
 - Screens: `.screens/r102` (the comet at 0.5, 1.1, 1.7, 2.3 and 3.2 s, at 1440 and 390).
 
+## The dock on phones; Home in the header and Menu (27 Dec 2026)
+Branch `fix/dock-and-home` (on top of `content/novaplay-subtitles`).
+- **The dock didn't work at times on phones** (Aryan). Two causes, both fixed, each with a test that fails without its fix:
+  - A link's glide stopped on any window resize, and a phone's toolbar settling as you scroll up (which is what brings the dock back) resizes the window: the glide stopped a few frames in, short of the section. Now only a change of width stops a glide; its target is measured every frame anyway.
+  - A tap on the dock while the page still coasts from that flick only stops the coasting: phones send no click. A short, still touch on a dock link now counts as the click, and the browser's own click, when it does come, is dropped, so nothing fires twice. A touch that moves is left as a scroll; a long press is left to the browser.
+  - Not reproducible here: iOS Safari itself. If it still misses on his iPhone, the next suspect is Safari's collapsed bottom bar taking taps near the screen's foot.
+- **Home is back** in the header and the phone's Menu (Aryan: easier to go home; the name still does too). On the home page it is the current page and glides to the top; a Menu link that moves the page shuts the sheet first. Four links fit beside the name from 700px, the Menu fits a 320px phone, and without JavaScript they still stand in two rows.
+- Screens: `.screens/r103` (the header at 1440 and 700, the Menu at 390 and 320).
+
 ## NovaPlay's page follows its code (22 Dec 2026)
 Branch `content/novaplay-subtitles`. NovaPlay's PR #1 (merged) replaced the player's audio delay with subtitle timing and made a magnet link ask before it downloads. The case study and its diagram now say subtitle timing, the magnet paragraph says it asks first, and "What's next" drops those two. Lucy's PR #12 (session numbering, Markdown answers, the key checked at login) is with Aryan; its screenshots on the Lucy page get retaken once it merges.
 

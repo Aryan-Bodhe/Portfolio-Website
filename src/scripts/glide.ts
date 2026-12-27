@@ -325,7 +325,20 @@ export function initGlide(blocks?: string | (() => HTMLElement[][])): void {
     { passive: true },
   );
   window.addEventListener("touchstart", stop, { passive: true });
-  window.addEventListener("resize", stop, { passive: true });
+  // A real resize (a turned phone, a resized window) stops a glide, but not a phone's toolbar
+  // sliding in or out, which changes only the height: scrolling up to bring the dock back brings
+  // the toolbar back too, and a tap on the dock just after had its glide stopped a few frames in.
+  // The target is measured every frame, so a change of height doesn't throw it off.
+  let width = window.innerWidth;
+  window.addEventListener(
+    "resize",
+    () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      stop();
+    },
+    { passive: true },
+  );
 
   // ---- In-page links, on every device ----
   document.addEventListener("click", (e) => {

@@ -51,6 +51,49 @@ const items = [
       { passive: true },
     );
     dock.addEventListener("focusin", () => dock.classList.remove("is-hidden"));
+
+    // A flick up brings the dock back, and a tap on it while the page still coasts only stops the
+    // coasting on a phone: the browser sends no click, so the tap seemed to do nothing. A short
+    // touch on a link that doesn't move is the click itself, as on an app's tab bar. Its own
+    // click, when the browser does send one, is then dropped, so a link never fires twice.
+    let touch: { x: number; y: number; t: number } | null = null;
+    let tapped = -Infinity;
+    dock.addEventListener(
+      "touchstart",
+      (e) => {
+        const t = e.touches[0];
+        touch = e.touches.length === 1 && t ? { x: t.clientX, y: t.clientY, t: e.timeStamp } : null;
+      },
+      { passive: true },
+    );
+    dock.addEventListener(
+      "touchmove",
+      (e) => {
+        const t = e.touches[0];
+        if (touch && t && Math.hypot(t.clientX - touch.x, t.clientY - touch.y) > 10) touch = null;
+      },
+      { passive: true },
+    );
+    dock.addEventListener("touchend", (e) => {
+      const start = touch;
+      touch = null;
+      const link = (e.target as Element).closest<HTMLAnchorElement>("a");
+      // A long press is left to the browser (a link's menu or preview).
+      if (!link || !start || e.timeStamp - start.t > 500) return;
+      if (e.cancelable) e.preventDefault();
+      tapped = performance.now();
+      link.click();
+    });
+    dock.addEventListener(
+      "click",
+      (e) => {
+        if (e.isTrusted && performance.now() - tapped < 600) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      },
+      { capture: true },
+    );
   }
 
   const links = [...document.querySelectorAll<HTMLAnchorElement>(".dock a[data-section]")];
