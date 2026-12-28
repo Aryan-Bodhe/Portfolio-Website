@@ -305,13 +305,19 @@ test.describe("home", () => {
     });
     await restingY(page);
     expect(await page.locator("#projects").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
-    // An ordinary tap goes once: one step in the history, not two.
+    // An ordinary tap goes once, one step in the history, and by the browser's own click: a glide
+    // started any earlier, while the touch was still ending, was stopped a frame in on an iPhone.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    const before = await page.evaluate(() => history.length);
+    const before = await page.evaluate(() => {
+      (window as unknown as { clicks: boolean[] }).clicks = [];
+      document.addEventListener("click", (e) => (window as unknown as { clicks: boolean[] }).clicks.push(e.isTrusted));
+      return history.length;
+    });
     await page.locator(".dock").getByRole("link", { name: "About" }).tap();
     await restingY(page);
     expect(await page.locator("#about").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
     expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    expect(await page.evaluate(() => (window as unknown as { clicks: boolean[] }).clicks)).toEqual([true]);
     // A touch that moves is a scroll, not a tap.
     const y = await page.evaluate(() => window.scrollY);
     await link.evaluate((a) => {

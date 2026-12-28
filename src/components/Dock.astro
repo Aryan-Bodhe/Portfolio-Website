@@ -54,9 +54,14 @@ const items = [
 
     // A flick up brings the dock back, and a tap on it while the page still coasts only stops the
     // coasting on a phone: the browser sends no click, so the tap seemed to do nothing. A short
-    // touch on a link that doesn't move is the click itself, as on an app's tab bar. Its own
-    // click, when the browser does send one, is then dropped, so a link never fires twice.
+    // touch on a link that doesn't move is a tap; if no click follows it soon after, the link is
+    // clicked for it. The browser's own click, when it comes, is left alone: a glide started while
+    // the touch is still ending (inside touchend) was stopped by an iPhone a frame in, as if
+    // someone else had scrolled. A late click after the stand-in is dropped, so a link never
+    // fires twice.
+    const CLICK_WAIT = 350; // ms: a phone's own click comes well within this
     let touch: { x: number; y: number; t: number } | null = null;
+    let pending = 0;
     let tapped = -Infinity;
     dock.addEventListener(
       "touchstart",
@@ -74,20 +79,31 @@ const items = [
       },
       { passive: true },
     );
-    dock.addEventListener("touchend", (e) => {
-      const start = touch;
-      touch = null;
-      const link = (e.target as Element).closest<HTMLAnchorElement>("a");
-      // A long press is left to the browser (a link's menu or preview).
-      if (!link || !start || e.timeStamp - start.t > 500) return;
-      if (e.cancelable) e.preventDefault();
-      tapped = performance.now();
-      link.click();
-    });
+    dock.addEventListener(
+      "touchend",
+      (e) => {
+        const start = touch;
+        touch = null;
+        const link = (e.target as Element).closest<HTMLAnchorElement>("a");
+        // A long press is left to the browser (a link's menu or preview).
+        if (!link || !start || e.timeStamp - start.t > 500) return;
+        clearTimeout(pending);
+        pending = window.setTimeout(() => {
+          pending = 0;
+          tapped = performance.now();
+          link.click();
+        }, CLICK_WAIT);
+      },
+      { passive: true },
+    );
     dock.addEventListener(
       "click",
       (e) => {
-        if (e.isTrusted && performance.now() - tapped < 600) {
+        if (!e.isTrusted) return;
+        if (pending) {
+          clearTimeout(pending); // the browser's own click came: it does the work
+          pending = 0;
+        } else if (performance.now() - tapped < 600) {
           e.preventDefault();
           e.stopPropagation();
         }
