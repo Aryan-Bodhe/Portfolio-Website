@@ -289,6 +289,30 @@ test.describe("home", () => {
     expect(await page.locator("#projects").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
   });
 
+  test("dock: on a phone, the browser shifting the page mid-glide doesn't stop it, and the dock stays", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "on a desktop, someone else's scroll (the scrollbar, find in page) takes over");
+    await page.goto("/");
+    await page.locator(".dock").getByRole("link", { name: "Experience" }).tap();
+    // An iPhone's toolbar shrinking as the page goes down moves it a little, by itself: a glide
+    // used to take that for someone else's scroll and stop, near the top, with the dock hidden.
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollBy({ top: 40, behavior: "instant" }));
+    await restingY(page);
+    expect(await page.locator("#experience").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+    await expect(page.locator(".dock")).not.toHaveClass(/is-hidden/);
+    // A touch still takes over: the page stays where it was caught, short of the section.
+    await page.locator(".dock").getByRole("link", { name: "About" }).tap();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      const t = new Touch({ identifier: 3, target: document.body, clientX: 200, clientY: 400 });
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t], changedTouches: [t] }));
+    });
+    const caught = await restingY(page);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(caught);
+    expect(await page.locator("#about").evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(100);
+  });
+
   test("dock: a tap that the browser doesn't turn into a click (the page still coasting) still works, and only once", async ({ page, isMobile }) => {
     test.skip(!isMobile, "touch");
     await page.goto("/");

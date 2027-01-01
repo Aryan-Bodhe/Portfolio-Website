@@ -316,11 +316,14 @@ export function initGlide(blocks?: string | (() => HTMLElement[][])): void {
     else begin({ kind: "free", pos: window.scrollY, vel: run ? speed : 0, goal, last: lastFrame || performance.now() });
   };
 
-  // Anyone else's scroll (a touch, the scrollbar, find in page) takes over.
+  // Anyone else's scroll (the scrollbar, find in page) takes over. Not on a touch screen, where a
+  // person takes over with a touch (below) and the browser moves the page a little by itself: an
+  // iPhone's toolbar shrinking as the page goes down shifted it mid-glide, and a dock link's glide
+  // stopped near the top of the page, its dock hidden, until a second tap (2 Jan).
   window.addEventListener(
     "scroll",
     () => {
-      if (run && Math.abs(window.scrollY - lastSet) > EDGE) stop();
+      if (run && desktop.matches && Math.abs(window.scrollY - lastSet) > EDGE) stop();
     },
     { passive: true },
   );
