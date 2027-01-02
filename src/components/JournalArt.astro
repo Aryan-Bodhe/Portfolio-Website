@@ -17,7 +17,10 @@
  * the ridge, left to right), then lives: the brighter stars twinkle, a wave of light rolls across
  * the aurora and its curtain rises and settles. Everything that keeps moving is its own HTML box
  * animating opacity or transform, one animation per box, so the compositor plays it and the page
- * never repaints. Under reduced motion it is still. Off screen it isn't drawn.
+ * never repaints. Under reduced motion it is still. It has no `content-visibility: auto`: on an
+ * iPhone, the bounce at the top of the page froze the aurora for good (28 Dec), most likely WebKit
+ * pausing the animations inside that box and never starting them again. Off screen nothing of it
+ * is painted anyway; only the compositor's clock runs on.
  *
  * The page carries only its frame: the drawing is a file of its own (src/lib/journal-art.ts) that a
  * script right after the frame asks for as soon as the page's head has arrived, and it draws in as
@@ -123,7 +126,6 @@ const { caption = true } = Astro.props;
     width: var(--art-w);
     aspect-ratio: 1 / var(--aspect);
     translate: -50% calc(-100% * var(--low));
-    content-visibility: auto;
   }
   /* The drawing's layers come from the fetched file, without this component's scope attribute. */
   .frame :global(.stars),

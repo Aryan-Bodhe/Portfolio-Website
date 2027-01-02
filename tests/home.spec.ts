@@ -72,7 +72,7 @@ test.describe("home", () => {
   });
 
   test("hero: with a mouse, its two sides go back and on", async ({ page, isMobile }) => {
-    test.skip(isMobile, "the click zones are for a mouse; touch swipes");
+    test.skip(isMobile, "the click zones are for a mouse; touch taps and swipes");
     await page.goto("/");
     const hero = page.locator("[data-hero]");
     const cursor = () => page.locator("[data-slides]").evaluate((el) => getComputedStyle(el).cursor);
@@ -91,6 +91,31 @@ test.describe("home", () => {
     await expect(hero).toHaveAttribute("data-edge", "");
     await page.mouse.click(720, 300);
     await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+  });
+
+  test("hero: on a touch screen, a tap anywhere moves on, and quick taps each count", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "taps are for touch; a mouse has the side zones");
+    await page.goto("/");
+    const at = async (selector: string) => {
+      const box = (await page.locator(`[data-slide].is-active ${selector}`).boundingBox())!;
+      return [box.x + box.width / 2, box.y + box.height / 2] as const;
+    };
+    // The headline: words, not a link.
+    const [x, y] = await at(".headline");
+    await page.touchscreen.tap(x, y);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
+    // Two taps in quick succession: each moves on, and the last wraps round to the first.
+    await page.touchscreen.tap(x, y);
+    await page.touchscreen.tap(x, y);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "1 of 3");
+    // The art above the words moves on too.
+    const hero = (await page.locator("[data-hero]").boundingBox())!;
+    await page.touchscreen.tap(hero.x + hero.width / 2, hero.y + hero.height * 0.4);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
+    // The slide's button keeps its own tap: the page goes where it says, the slide stays.
+    await page.touchscreen.tap(...(await at(".cta")));
+    expect(await restingY(page)).toBeGreaterThan(0);
+    await expect(activeSlide(page)).toHaveAttribute("aria-label", "2 of 3");
   });
 
   test("hero holds while keyboard focus is inside it", async ({ page, isMobile }) => {
@@ -251,6 +276,106 @@ test.describe("home", () => {
     await dock.getByRole("link", { name: "Back to the top" }).click();
     expect(await restingY(page)).toBe(0);
     await expect(dock.locator("a.home")).toHaveClass(/is-active/);
+  });
+
+  test("dock: a phone's toolbar settling mid-glide doesn't stop it short of the section", async ({ page }) => {
+    await page.goto("/");
+    await page.locator(".dock").getByRole("link", { name: "Projects" }).click();
+    // Scrolling up to bring the dock back brings a phone's toolbar back too, and the window's
+    // height changes as it settles: a glide used to stop there, a few frames in.
+    await page.waitForTimeout(150);
+    await page.evaluate(() => window.dispatchEvent(new Event("resize")));
+    await restingY(page);
+    expect(await page.locator("#projects").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+  });
+
+  test("dock: on a phone, the browser shifting the page mid-glide doesn't stop it, and the dock stays", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "on a desktop, someone else's scroll (the scrollbar, find in page) takes over");
+    await page.goto("/");
+    await page.locator(".dock").getByRole("link", { name: "Experience" }).tap();
+    // An iPhone's toolbar shrinking as the page goes down moves it a little, by itself: a glide
+    // used to take that for someone else's scroll and stop, near the top, with the dock hidden.
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollBy({ top: 40, behavior: "instant" }));
+    await restingY(page);
+    expect(await page.locator("#experience").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+    await expect(page.locator(".dock")).not.toHaveClass(/is-hidden/);
+    // A touch still takes over: the page stays where it was caught, short of the section.
+    await page.locator(".dock").getByRole("link", { name: "About" }).tap();
+    await page.waitForTimeout(200);
+    await page.evaluate(() => {
+      const t = new Touch({ identifier: 3, target: document.body, clientX: 200, clientY: 400 });
+      document.body.dispatchEvent(new TouchEvent("touchstart", { bubbles: true, touches: [t], changedTouches: [t] }));
+    });
+    const caught = await restingY(page);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => Math.round(window.scrollY))).toBe(caught);
+    expect(await page.locator("#about").evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThan(100);
+  });
+
+  test("dock: a tap that the browser doesn't turn into a click (the page still coasting) still works, and only once", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "touch");
+    await page.goto("/");
+    const link = page.locator(".dock").getByRole("link", { name: "Projects" });
+    // A tap while the page coasts from a flick: the touch arrives, the browser's click doesn't.
+    await link.evaluate((a) => {
+      const box = a.getBoundingClientRect();
+      const at = (type: string) => {
+        const t = new Touch({ identifier: 1, target: a, clientX: box.x + 10, clientY: box.y + 10 });
+        a.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] }));
+      };
+      at("touchstart");
+      at("touchend");
+    });
+    await restingY(page);
+    expect(await page.locator("#projects").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+    // An ordinary tap goes once, one step in the history, and by the browser's own click: a glide
+    // started any earlier, while the touch was still ending, was stopped a frame in on an iPhone.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const before = await page.evaluate(() => {
+      (window as unknown as { clicks: boolean[] }).clicks = [];
+      document.addEventListener("click", (e) => (window as unknown as { clicks: boolean[] }).clicks.push(e.isTrusted));
+      return history.length;
+    });
+    await page.locator(".dock").getByRole("link", { name: "About" }).tap();
+    await restingY(page);
+    expect(await page.locator("#about").evaluate((el) => Math.abs(el.getBoundingClientRect().top))).toBeLessThan(1);
+    expect(await page.evaluate(() => history.length)).toBe(before + 1);
+    expect(await page.evaluate(() => (window as unknown as { clicks: boolean[] }).clicks)).toEqual([true]);
+    // A touch that moves is a scroll, not a tap.
+    const y = await page.evaluate(() => window.scrollY);
+    await link.evaluate((a) => {
+      const box = a.getBoundingClientRect();
+      const at = (type: string, dy: number) => {
+        const t = new Touch({ identifier: 2, target: a, clientX: box.x + 10, clientY: box.y + 10 + dy });
+        a.dispatchEvent(new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [t], changedTouches: [t] }));
+      };
+      at("touchstart", 0);
+      at("touchmove", -40);
+      at("touchend", -40);
+    });
+    await page.waitForTimeout(400);
+    expect(await page.evaluate(() => window.scrollY)).toBe(y);
+  });
+
+  test("Home is in the phone menu too, and on the home page it shuts the sheet and goes back to the top", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto("/");
+    await page.evaluate(() => window.scrollTo({ top: 2000, behavior: "instant" }));
+    await page.waitForTimeout(200);
+    await page.evaluate(() => window.scrollBy({ top: -300, behavior: "instant" }));
+    await expect(page.locator("header[data-header]")).toHaveAttribute("data-state", "shown");
+    await page.getByRole("button", { name: "Menu" }).click();
+    const sheet = page.getByRole("dialog", { name: "Menu" });
+    await expect(sheet.getByRole("link")).toHaveText(["Home", "All projects", "Journal", "Résumé (opens in a new tab)", "Email", "GitHub (opens in a new tab)", "LinkedIn (opens in a new tab)"]);
+    await sheet.getByRole("link", { name: "Home" }).click();
+    await expect(sheet).toBeHidden();
+    await expect.poll(() => page.evaluate(() => window.scrollY), { timeout: 5000 }).toBeLessThan(2);
+    // From another page, it goes home.
+    await page.goto("/projects/lucy");
+    await page.getByRole("button", { name: "Menu" }).click();
+    await sheet.getByRole("link", { name: "Home" }).click();
+    await expect(page).toHaveURL(/\/$/);
   });
 
   test("on the home page, the name takes you back to the top, even from the foot of the page", async ({ page }) => {
@@ -948,12 +1073,18 @@ test.describe("pages", () => {
     await page.goto("/projects/lucy");
     nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "All projects" })).toHaveAttribute("aria-current", "page");
+    // Home, as well as the name: not everyone thinks to press the name (Aryan, 27 Dec).
+    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/");
+    await expect(nav.getByRole("link", { name: "Home" })).not.toHaveAttribute("aria-current", "page");
     await page.goto("/");
     nav = await pagesNav(page);
     await expect(nav.getByRole("link", { name: "All projects" })).not.toHaveAttribute("aria-current", "page");
-    // Only the places that aren't a section of the home page: the dock reaches those, and the
-    // name goes home (a friend's review found Home and About repeating the dock).
-    await expect(nav.getByRole("link")).toHaveText(["All projects", "Journal", "Résumé (opens in a new tab)"]);
+    // On the home page, Home is the page you're on, and goes back to the top.
+    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Home" })).toHaveAttribute("href", "/#top");
+    // Then only the places that aren't a section of the home page: the dock reaches those (a
+    // friend's review found About repeating the dock).
+    await expect(nav.getByRole("link")).toHaveText(["Home", "All projects", "Journal", "Résumé (opens in a new tab)"]);
     await expect(nav.getByRole("link", { name: /^Résumé/ })).toHaveAttribute("target", "_blank");
   });
 
@@ -1221,8 +1352,8 @@ test.describe("pages", () => {
         await expect(beside, at).toBeInViewport({ ratio: 1 });
         expect((await beside.boundingBox())!.x, at).toBeGreaterThan(byline!.x + byline!.width);
         const links = (await pagesNav(page)).getByRole("link");
-        await expect(links).toHaveCount(3);
-        for (let i = 0; i < 3; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
+        await expect(links).toHaveCount(4);
+        for (let i = 0; i < 4; i++) await expect(links.nth(i), at).toBeInViewport({ ratio: 1 });
         // One row in the bar: "All projects" broke over two lines at 600px before the Menu took over.
         if (width >= 700) expect(new Set(await links.evaluateAll((as) => as.map((a) => Math.round(a.getBoundingClientRect().height)))).size, at).toBe(1);
         if (width < 700) await page.keyboard.press("Escape");
@@ -1662,9 +1793,9 @@ test.describe("without JavaScript", () => {
     await page.goto("/projects/lucy");
     await expect(page.getByRole("button", { name: "Menu" })).toBeHidden();
     const links = page.getByRole("navigation", { name: "Pages" }).getByRole("link");
-    // Two rows, the name's height: a third hit the hero. The name beside the block links home.
-    await expect(links).toHaveText(["All projects", "Journal", "Résumé (opens in a new tab)"]);
-    for (let i = 0; i < 3; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
+    // Two rows, the name's height: a third hit the hero. The name beside the block links home too.
+    await expect(links).toHaveText(["Home", "All projects", "Journal", "Résumé (opens in a new tab)"]);
+    for (let i = 0; i < 4; i++) await expect(links.nth(i)).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole("link", { name: "Aryan Bodhe, AI engineer: home" })).toBeVisible();
   });
 });

@@ -6,8 +6,9 @@
  *   progress. Hover doesn't: nothing shows that it pauses, so it read as a glitch. The visible
  *   pause button is the way to stop it.
  * - Arrow keys (while the hero is on screen, focused or not: arrow-keys.ts) and horizontal swipes
- *   move between slides. With a mouse, the hero's two sides are
- *   click zones: an arrow cursor over either, and a click moves back or on.
+ *   move between slides. On a touch screen a tap anywhere but a link or button moves on, as a story
+ *   does. With a mouse, the hero's two sides are click zones: an arrow cursor over either, and a
+ *   click moves back or on.
  * - On phones, --band (the free height above the tightest slide's copy) sizes one art box shared
  *   by every slide; when it is too small for any art, the hero goes type-only (.is-cramped).
  */
@@ -150,8 +151,12 @@ export function initHero(): void {
 
   let start: { x: number; y: number } | null = null;
   let swiped = false;
+  let pointer = ""; // the kind of pointer that pressed last: a click doesn't say in every browser
   const surface = hero.querySelector<HTMLElement>("[data-slides]");
-  surface?.addEventListener("pointerdown", (e) => (start = { x: e.clientX, y: e.clientY }));
+  surface?.addEventListener("pointerdown", (e) => {
+    start = { x: e.clientX, y: e.clientY };
+    pointer = e.pointerType;
+  });
   surface?.addEventListener("pointerup", (e) => {
     if (!start) return;
     const dx = e.clientX - start.x;
@@ -178,9 +183,13 @@ export function initHero(): void {
   });
   surface?.addEventListener("pointerleave", () => (hero.dataset.edge = ""));
   surface?.addEventListener("click", (e) => {
+    // A tap moves on, wherever it lands: a story's way, and the bars are small under a thumb. Taps
+    // in quick succession each count (on touch, a second tap selects nothing).
+    const touch = pointer === "touch" || pointer === "pen";
     // Not after a drag, a double click or a text selection, which are reading, not asking to move.
-    if (swiped || e.detail > 1 || !window.getSelection()?.isCollapsed) return;
+    if (swiped || (!touch && e.detail > 1) || !window.getSelection()?.isCollapsed) return;
     if ((e.target as Element).closest("a, button")) return;
+    if (touch) return go(index + 1);
     const edge = edgeAt(e.clientX);
     if (edge) go(index + (edge === "next" ? 1 : -1));
   });

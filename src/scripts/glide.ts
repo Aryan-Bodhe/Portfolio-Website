@@ -316,16 +316,32 @@ export function initGlide(blocks?: string | (() => HTMLElement[][])): void {
     else begin({ kind: "free", pos: window.scrollY, vel: run ? speed : 0, goal, last: lastFrame || performance.now() });
   };
 
-  // Anyone else's scroll (a touch, the scrollbar, find in page) takes over.
+  // Anyone else's scroll (the scrollbar, find in page) takes over. Not on a touch screen, where a
+  // person takes over with a touch (below) and the browser moves the page a little by itself: an
+  // iPhone's toolbar shrinking as the page goes down shifted it mid-glide, and a dock link's glide
+  // stopped near the top of the page, its dock hidden, until a second tap (2 Jan).
   window.addEventListener(
     "scroll",
     () => {
-      if (run && Math.abs(window.scrollY - lastSet) > EDGE) stop();
+      if (run && desktop.matches && Math.abs(window.scrollY - lastSet) > EDGE) stop();
     },
     { passive: true },
   );
   window.addEventListener("touchstart", stop, { passive: true });
-  window.addEventListener("resize", stop, { passive: true });
+  // A real resize (a turned phone, a resized window) stops a glide, but not a phone's toolbar
+  // sliding in or out, which changes only the height: scrolling up to bring the dock back brings
+  // the toolbar back too, and a tap on the dock just after had its glide stopped a few frames in.
+  // The target is measured every frame, so a change of height doesn't throw it off.
+  let width = window.innerWidth;
+  window.addEventListener(
+    "resize",
+    () => {
+      if (window.innerWidth === width) return;
+      width = window.innerWidth;
+      stop();
+    },
+    { passive: true },
+  );
 
   // ---- In-page links, on every device ----
   document.addEventListener("click", (e) => {
